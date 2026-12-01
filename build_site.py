@@ -1829,6 +1829,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
               f'<span>Get the app</span></a>'
               f'</div>'
               f'<nav aria-label="Sections">{drawer}'
+              f'<a href="/roblox-updates">Roblox updates this week</a>'
               f'<a href="/busiest-hours">When is Roblox busiest?</a>'
               f'<a href="/about">About</a></nav>'
               # Last of all, under its own rule: it is the one row nobody comes to the
@@ -1912,6 +1913,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
 <a href="/popular">Most played</a><a href="/trending">Trending</a>
 <a href="/growing">Growing</a><a href="/shrinking">Shrinking</a>
 <a href="/busiest-hours">When is Roblox busiest?</a>
+<a href="/roblox-updates">Roblox updates this week</a>
 <a href="/events">Event calendar</a><a href="/compare">Compare games</a>
 <a href="/plan">Plan a session</a>
 <a href="/about">About</a><a href="/install">Get the app</a><a href="/privacy">Privacy Policy</a>
@@ -3793,6 +3795,88 @@ def similar_updates_html(card, cards, latest, now):
             + grid(picks,
                    href=lambda c: f'/updates/{c["slug"]}',
                    meta=lambda c: f'<span>{ago(latest[c["slug"]], now)}</span>'))
+
+
+WEEK_URL = "/roblox-updates"
+
+
+def week_updates_page(items, expected, cards, now):
+    """/roblox-updates: every update announced across the site in the last 7 days.
+
+    Search Console, Nov 2026: nine of the top ten searches reaching this site are
+    about game updates, and each game's /updates/ page answers for one game. This
+    answers "what got updated on Roblox this week" across all of them at once, and
+    links every row to that game's own changelog, so it is also the one page that
+    reaches all of those.
+
+    items     past events that STARTED in the last 7 days, each carrying game/slug.
+              Started, not finished: an update that went out three days ago and is
+              still running is very much this week's news.
+    expected  (when, name, slug) for games whose usual rhythm puts the next update
+              inside the next three days. A pattern, and the page says so.
+
+    Days are grouped in UTC, like every other date the builder writes, and the
+    heading says so. Nothing here is invented: titles, kinds and descriptions are
+    the creators' own, and the "expected" list is update_pattern's, labelled as a
+    guess.
+    """
+    items = sorted(items, key=lambda e: -e["start"])
+    games = len({e["slug"] for e in items})
+    today = int(now // 86400)
+    rows, day_open = [], None
+    for e in items:
+        d = int(e["start"] // 86400)
+        if d != day_open:
+            if day_open is not None:
+                rows.append("</ul>")
+            label = ("Today" if d == today else "Yesterday" if d == today - 1
+                     else datetime.fromtimestamp(e["start"], timezone.utc).strftime("%A ")
+                     + when(e["start"]).split(" ", 1)[1])
+            rows.append(f'<h2 class="wkday">{label}</h2><ul class="evt wk">')
+            day_open = d
+        desc = clean_desc(e.get("description") or "")
+        if len(desc) > 280:
+            desc = desc[:280].rsplit(" ", 1)[0] + "…"
+        kind = event_kind(e.get("category"))
+        rows.append(
+            f'<li><b><a href="/updates/{e["slug"]}">{html.escape(e["game"])}</a>: '
+            f'{html.escape(e["title"])}</b>'
+            + (f'<span class="ptag">{html.escape(kind)}</span>' if kind else "")
+            + f'<span class="d">{ago(e["start"], now)}'
+            + (' &middot; still running' if (e["end"] or e["start"]) > now else '')
+            + '</span>'
+            + (f'<p>{html.escape(desc)}</p>' if says_something(desc) else "")
+            + '</li>')
+    if day_open is not None:
+        rows.append("</ul>")
+    soon = ""
+    if expected:
+        li = "".join(
+            f'<li><b><a href="/updates/{sl}">{html.escape(nm)}</a></b>'
+            f'<span class="d">most likely {when(t)}'
+            + (f' around {hour12(int(datetime.fromtimestamp(t, timezone.utc).hour))} UTC'
+               if has_hour else '') + '</span></li>'
+            for t, nm, sl, has_hour in sorted(expected)[:20])
+        soon = ('<h2>Roblox updates expected in the next few days</h2>'
+                '<p class="mut small">Worked out from when each game\'s creators usually '
+                'post an update. It is a pattern, not an announcement, so the creators can '
+                'always change it.</p>'
+                f'<ul class="evt wk">{li}</ul>')
+    if items:
+        lede = (f'{len(items)} update{"s" if len(items) != 1 else ""} from {games} '
+                f'Roblox game{"s" if games != 1 else ""} in the last 7 days, newest first. '
+                f'Tap a game to see every one of its updates in order.')
+    else:
+        lede = ('None of the games we track has announced an update in the last 7 days. '
+                'Check back soon.')
+    body = (f'<div class="hero"><h1>Roblox updates this week</h1>'
+            f'<p class="lede">{lede}</p>'
+            f'<p class="mut small">This page is refreshed four times a day from the '
+            f'updates the game creators post on Roblox. Days are in UTC.</p></div>'
+            + "".join(rows) + soon
+            + '<p><a href="/events">Events happening now and coming up</a> &middot; '
+              '<a href="/">All Roblox player counts</a></p>')
+    return body, len(items)
 
 
 def pass_tags(p, cheapest, newest):
@@ -6496,6 +6580,7 @@ def main():
 
     # Second pass: the game pages themselves.
     all_events = []
+    week_items, week_expected = [], []
     last_update = {}
     for c in cards:
         uid, name, s, a = c["uid"], c["name"], c["slug"], c["a"]
@@ -6528,6 +6613,13 @@ def main():
         c["events"], c["upcoming"] = len(events or []), len(upcoming)
         vlabel, vcol, vtext, _ = verdict(a)
         pattern = update_pattern(events, a["spikes"], now)
+        # For /roblox-updates: what this game announced in the last 7 days, and
+        # whether its usual rhythm puts the next one inside the next three days.
+        week_items += [dict(e, game=name, slug=s) for e in (events or [])
+                       if now - 7 * 86400 <= e["start"] <= now]
+        nxt_week = next_update(pattern, now)
+        if nxt_week and nxt_week - now <= 3 * 86400:
+            week_expected.append((nxt_week, name, s, pattern.get("hour") is not None))
         facts = week_facts(a["week"])
         c["facts"] = facts
         best_txt, quiet_txt = short_answer(name, facts)
@@ -6765,7 +6857,8 @@ def main():
                       'enough to spot a jump in players. Check back soon.</p></div>')
             + calendar_html(name, events, now)
             + similar_updates_html(c, cards, latest_update, now)
-            + f'<p><a href="/game/{s}">&larr; Back to {html.escape(name)}</a></p>'
+            + f'<p><a href="/game/{s}">&larr; Back to {html.escape(name)}</a> &middot; '
+              f'<a href="{WEEK_URL}">Every Roblox update this week</a></p>'
             + f'<script>{SHARED_JS}</script>'
             + f'<script>var P={jsdata(pattern)};'
             + PATTERN_JS + 'ptCountdowns();</script>'
@@ -7011,6 +7104,17 @@ def main():
                        + '</li>')
         return f'<ul class="evt">{"".join(out)}</ul>' if out else ""
 
+    wk_body, wk_n = week_updates_page(week_items, week_expected, cards, now)
+    write("roblox-updates.html", page(
+        seo_title("Roblox Updates This Week: Every New Game Update",
+                  "Roblox Updates This Week", "Roblox Updates"),
+        wk_body,
+        clip(f"Every Roblox game update from the last 7 days, newest first: {wk_n} "
+             f"updates across the games we track, plus which games are likely to update "
+             f"next. Refreshed four times a day."),
+        canon=WEEK_URL, noindex=not wk_n, modified=iso_day(now),
+        trail=[("All games", "/"), ("Roblox updates this week", WEEK_URL)]))
+
     write("events.html", page(
         seo_title("Roblox Events Today & Next: Game Events Calendar",
                   "Roblox Events Today & Next"),
@@ -7152,6 +7256,7 @@ def main():
     for u in [u for _, _, u in TABS if u not in ("/", "/popular")]:
         pages.append((u, "0.7", today))
     pages.append(("/busiest-hours", "0.8", today))
+    pages.append((WEEK_URL, "0.8", today))
     pages += [(u, "0.7", today) for _, u in cat_pages]
     for c in cards:
         if not index_ok(c):
