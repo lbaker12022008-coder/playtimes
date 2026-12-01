@@ -18,6 +18,7 @@ import { LIGHT, DARK } from "./theme.js";
 import { handleAuth } from "./auth.js";
 import { handlePush, runPushCron } from "./push.js";
 import { readOps, syncOps } from "./ops.js";
+import { kickJobs } from "./kick.js";
 import { readAnalytics, windowFor } from "./analytics.js";
 import { buildInsights } from "./insights.js";
 import { buildExport, csvResponse } from "./export.js";
@@ -122,6 +123,16 @@ export default {
    * goes to the log instead, where observability will show it.
    */
   async scheduled(event, env, ctx) {
+    /* First, and in its own try: start any GitHub job that is due now. GitHub's own
+       timer stopped firing reliably on 30 Nov 2026 (see kick.js), and this is what
+       keeps player counts coming in. It is quick - one request per due job, and on
+       most runs none are due - so it does not hold the notifications up. */
+    try {
+      const kicked = await kickJobs(env, new Date(event.scheduledTime || Date.now()));
+      if (kicked.due.length) console.log("started jobs", JSON.stringify(kicked));
+    } catch (err) {
+      console.error("starting jobs failed", err && err.stack || err);
+    }
     try {
       const origin = env.SITE_ORIGIN || "https://playtimestats.com";
       const out = await runPushCron(env, origin);
