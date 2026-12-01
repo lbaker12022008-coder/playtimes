@@ -1,6 +1,6 @@
 // Written by build_site.py on every build. Do not edit by hand.
 export default {
- "built_at": "2026-12-01T07:22:46Z",
+ "built_at": "2026-12-01T16:00:08Z",
  "site": {
   "noindex": false,
   "min_samples": 200,
@@ -14,7 +14,7 @@ export default {
   "samples": 341440,
   "trend_ready": 158,
   "with_events": 232,
-  "upcoming_events": 249
+  "upcoming_events": 250
  },
  "games": [
   {
@@ -105,7 +105,7 @@ export default {
    "avg7": 150589,
    "trend": 10.6,
    "verdict": "Slowly growing",
-   "events": 33,
+   "events": 31,
    "upcoming": 2
   },
   {
@@ -846,8 +846,8 @@ export default {
    "avg7": 20069,
    "trend": -20.1,
    "verdict": "Losing players fast",
-   "events": 10,
-   "upcoming": 2
+   "events": 11,
+   "upcoming": 3
   },
   {
    "id": "10774497765",
@@ -1016,7 +1016,7 @@ export default {
    "trend": null,
    "verdict": "Too new to say",
    "events": 3,
-   "upcoming": 2
+   "upcoming": 1
   },
   {
    "id": "10775166914",
@@ -1314,8 +1314,8 @@ export default {
    "avg7": 14023,
    "trend": -36.8,
    "verdict": "Losing players fast",
-   "events": 2,
-   "upcoming": 0
+   "events": 3,
+   "upcoming": 1
   },
   {
    "id": "10769464063",
@@ -1900,7 +1900,7 @@ export default {
    "trend": 5.0,
    "verdict": "Too new to say",
    "events": 1,
-   "upcoming": 1
+   "upcoming": 0
   },
   {
    "id": "10769580813",
@@ -2420,7 +2420,7 @@ export default {
    "trend": -32.5,
    "verdict": "Losing players fast",
    "events": 6,
-   "upcoming": 2
+   "upcoming": 1
   },
   {
    "id": "6682487255",
@@ -2653,8 +2653,8 @@ export default {
    "avg7": 5380,
    "trend": -32.6,
    "verdict": "Losing players fast",
-   "events": 8,
-   "upcoming": 1
+   "events": 9,
+   "upcoming": 2
   },
   {
    "id": "10772689425",
@@ -3017,8 +3017,8 @@ export default {
    "avg7": 2743,
    "trend": -28.3,
    "verdict": "Losing players fast",
-   "events": 6,
-   "upcoming": 0
+   "events": 7,
+   "upcoming": 1
   },
   {
    "id": "10770593871",
