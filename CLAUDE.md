@@ -794,12 +794,48 @@ standing rule rather than a rewrite waiting to happen.
     wrong and silence would have been worse. It reads "We use Google AdSense to
     show ads"; **do not reword it to "shows ads"**. `POLICY_DATE` moved to
     1 Dec 2026.
-  - **Still to do, and only the owner can**: finish the AdSense sign-up, press
-    "I've pasted the code", wait for approval, then make three display units
-    called left, right and bottom and put their slot ids in `AD_SLOTS`. Worth
-    checking the bottom strip in a real browser on a phone the day ads first
-    serve, since a clipped ad is a policy breach and nothing here can test it
-    before Google fills it.
+  - **`AD_SLOTS` is filled in and the rails are live** (1 Dec 2026): left
+    `7173455884`, right `2225874822`, bottom `8599711482`. The units were made as
+    AdSense's default **responsive** ones; the two side rails are nonetheless
+    asked for at a fixed 160x600 in the page code, which is allowed - the slot id
+    is an identifier, not a size.
+  - **An ad that does not arrive must leave NOTHING behind, and that needed
+    fixing before the slots could go in.** `.railb` painted its glass, blur and
+    border unconditionally, so an unfilled request left a grey bar across the
+    bottom of every page. **This is not a review-period problem**: the site is
+    tagged as directed to children and therefore serves non-personalised ads
+    only, which have less demand behind them, so an unfilled request is ordinary
+    here. There are **two** ways for nothing to turn up and each needs its own
+    rule:
+    - AdSense answered and had nothing: it writes `data-ad-status="unfilled"` on
+      the `<ins>`, and `.railb:has(>ins[data-ad-status="unfilled"])` collapses the
+      strip.
+    - AdSense never answered at all - blocked, offline, or the site not approved
+      yet - and **writes no attribute ever**, so a rule waiting on `unfilled`
+      waits for good. The paint therefore lives on
+      `.railb:has(>ins[data-ad-status="filled"])` and not on `.railb`, and
+      anything else is invisible empty space.
+    - **The strip must keep its size and stay in the layout until then.** AdSense
+      measures the box to choose an ad, so a box hidden before the ad loads
+      measures zero width and is **never filled at all**. Collapse after, never
+      hide before.
+    - The side rails need none of this: they carry no background, so an unfilled
+      one is invisible margin on a wide screen.
+    - These are the one place in this stylesheet where a later single-class rule
+      does **not** win, because `:has()` carries its argument's specificity.
+  - **The CSS was proved in a browser with FAKE `<ins>` elements and no AdSense
+    script on the page**, across all four states (filled, unfilled, never
+    answered, preview placeholder). That is the only way to test it: a real page
+    load would have scored real ad impressions, which is the very invalid traffic
+    the preview guard exists to prevent. **For the same reason, do not point
+    puppeteer at the live site now that ads serve** - check the markup with curl,
+    which runs no JavaScript, and leave the visual check to the owner.
+  - **Still to do, and only the owner can**: the site was at "Requires review"
+    on 1 Dec 2026 with ownership verified. Until Google approves it, every unit
+    comes back unfilled or unanswered and the page looks exactly as it did
+    before - which is the whole point of the rules above. Worth one look at the
+    bottom strip on a real phone the day ads first serve, since a clipped ad is
+    a policy breach and nothing here can test that before Google fills it.
 - **Ads**: `ad_rail()` gives a left rail, a right rail and a sticky bottom strip, sized but empty, with ids `ad-left`, `ad-right`, `ad-bottom`. The AdSense loader belongs in `ADS` and goes in the page head **once**; the rails must never repeat it. `SHOW_RAILS` means the slots show dashed outlines in previews and are left out of the live site until `ADS` is filled in, so visitors never see empty grey boxes. Rails need 1480px of screen. **The bottom strip runs at every width**, 66px on a phone or a tablet and 98px from 900px up, and it is the only slot a phone ever sees. It used to start at 900px too, on the reasoning that phones should stay clean - which meant every phone and an iPad held upright carried no advertising at all, and since this audience is overwhelmingly on phones that was most of the site's income switched off. It would have shown up only after AdSense was live and the earnings made no sense. 66px is about a 50px banner once the padding and the rule are taken off: a bar on an 844px-tall phone is spending screen the visitor came for, so it takes as little as an ad can take and still be one. `z-index:8` keeps it under the header (9), the scrim (25) and the drawer and sheet (30), so an open menu covers it; `position:sticky` rather than `fixed` means it still takes its space at the end of the page, so the footer is never left hidden underneath it. Measured on emulated devices at 390, 768, 1024, 1280 and 1920 across four page types: present at all twenty, rails still only from 1480, nothing scrolls sideways. **The middle track is capped at the width the page actually uses** - 820px, or 1400px when `page()` adds `wideads` alongside `ads` - rather than `1fr`. A `1fr` middle track swallows every spare pixel, so on a 2560px monitor the reading column stayed 820px in the centre while the ads sat nearly 700px out at the edges, reading as two stray boxes instead of a page; capping it lets `justify-content:center` centre all three together. It must stay `minmax(0,Npx)` and never a flat width, or a screen between 1480 and 1776px scrolls sideways on the wide pages.
 - **The bar is ONE width, 1200px, on every page and at every screen size** (19 Nov
   2026, owner's call: "why does the header get smooshed when i go to a new tab").
@@ -2050,14 +2086,17 @@ Launch checklist, in order:
      settle near the live count rather than the old 304.
    - **Re-submitting the same address in Search Console -> Sitemaps is what forces a fresh fetch.** Worth doing after any change that moves the page count a long way - the Nov 2026 split, which gave every game its own Events, Questions, What-costs-money and Updates pages, more than doubled the site and none of those were in the list Google held.
    - Still worth checking which property is being looked at. **`www` no longer serves a duplicate** - re-measured 20 Nov 2026, every `www` address 301s to the bare name - but a `www` property in Search Console would still be a separate property reporting on redirects.
-5. **AdSense** - **half done, 1 Dec 2026.** The publisher id is in, the loader is
-   on every page, `ads.txt` is served and the child-directed tag is on every slot;
-   see the Ads bullet under "Look and layout" for the whole shape of it. **What is
-   left is all Google's or the owner's**: finish the sign-up, press "I've pasted
-   the code", wait for the review, then make three display units and put their ids
-   in `AD_SLOTS`, which is the single change that turns advertising on.
+5. **AdSense** - **everything on our side is done, 1 Dec 2026.** Publisher id in,
+   loader on every page, `ads.txt` served, all three ad units live, and the
+   child-directed tag on every slot; see the Ads bullet under "Look and layout".
+   **What is left is Google's**: the site is at "Requires review" with ownership
+   verified, and nothing in this repo can move that along. Until it passes, every
+   unit comes back unfilled and the pages look exactly as they did before.
    **Search Console says which pages to care about**: the `/updates/` pages carry
    the traffic, so that is where advertising will actually be seen.
+   If the review is refused, the likeliest reason for a site shaped like this one
+   is "low value content" - 1,139 pages generated from four templates - and the
+   answer to that is a reply naming what Google actually said, not a guess.
 6. Check `POLICY_DATE` is right whenever the Privacy Policy or Terms change.
 
 Waiting on data, nothing to do:
