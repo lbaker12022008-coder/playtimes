@@ -452,6 +452,7 @@
 <url><loc>https://playtimestats.com/questions/vox-seas</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/game/realistic-ragdoll-mma</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
 <url><loc>https://playtimestats.com/updates/realistic-ragdoll-mma</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
+<url><loc>https://playtimestats.com/events/realistic-ragdoll-mma</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/questions/realistic-ragdoll-mma</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/game/1-venom-evolution</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
 <url><loc>https://playtimestats.com/updates/1-venom-evolution</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
@@ -649,7 +650,7 @@
 <url><loc>https://playtimestats.com/events/ball-vs-ball</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/questions/ball-vs-ball</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/game/warnetopia-internet-cafe</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
-<url><loc>https://playtimestats.com/events/warnetopia-internet-cafe</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
+<url><loc>https://playtimestats.com/updates/warnetopia-internet-cafe</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/passes/warnetopia-internet-cafe</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/questions/warnetopia-internet-cafe</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/game/grapple-sniper-arena</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
@@ -1028,6 +1029,7 @@
 <url><loc>https://playtimestats.com/questions/car-dealership-tycoon</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/game/feed-a-mosquito</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
 <url><loc>https://playtimestats.com/updates/feed-a-mosquito</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
+<url><loc>https://playtimestats.com/events/feed-a-mosquito</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/passes/feed-a-mosquito</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/questions/feed-a-mosquito</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://playtimestats.com/game/realistic-ragdoll-engine</loc><lastmod>2026-12-01</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>

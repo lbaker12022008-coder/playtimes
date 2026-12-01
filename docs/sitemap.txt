@@ -450,6 +450,7 @@ https://playtimestats.com/passes/vox-seas
 https://playtimestats.com/questions/vox-seas
 https://playtimestats.com/game/realistic-ragdoll-mma
 https://playtimestats.com/updates/realistic-ragdoll-mma
+https://playtimestats.com/events/realistic-ragdoll-mma
 https://playtimestats.com/questions/realistic-ragdoll-mma
 https://playtimestats.com/game/1-venom-evolution
 https://playtimestats.com/updates/1-venom-evolution
@@ -647,7 +648,7 @@ https://playtimestats.com/updates/ball-vs-ball
 https://playtimestats.com/events/ball-vs-ball
 https://playtimestats.com/questions/ball-vs-ball
 https://playtimestats.com/game/warnetopia-internet-cafe
-https://playtimestats.com/events/warnetopia-internet-cafe
+https://playtimestats.com/updates/warnetopia-internet-cafe
 https://playtimestats.com/passes/warnetopia-internet-cafe
 https://playtimestats.com/questions/warnetopia-internet-cafe
 https://playtimestats.com/game/grapple-sniper-arena
@@ -1026,6 +1027,7 @@ https://playtimestats.com/passes/car-dealership-tycoon
 https://playtimestats.com/questions/car-dealership-tycoon
 https://playtimestats.com/game/feed-a-mosquito
 https://playtimestats.com/updates/feed-a-mosquito
+https://playtimestats.com/events/feed-a-mosquito
 https://playtimestats.com/passes/feed-a-mosquito
 https://playtimestats.com/questions/feed-a-mosquito
 https://playtimestats.com/game/realistic-ragdoll-engine
