@@ -3535,6 +3535,29 @@ def event_habits(name, events, now):
             + "".join(f"<li>{b}</li>" for b in bits) + '</ul></div>')
 
 
+def checked_line(now, what="updates"):
+    """When we last asked Roblox, said on the page rather than only in the markup.
+
+    The pages that bring people here are the updates ones: nine of the top ten
+    searches reaching this site are about game updates, and /updates/dandy-s-world
+    alone had 3,356 impressions in its first 29 days. Somebody typing "dandy's
+    world updates" wants the newest thing, and the first question they have on
+    arriving is whether this page knows about today.
+
+    It had no answer. The sitemap carried a lastmod and the head carried
+    article:modified_time, so the machines could tell; the reader could not, and
+    Google says it reads the date shown on the page.
+
+    The wording is "last looked", not "last updated", and that distinction is the
+    whole point. This page really is rebuilt four times a day and really does ask
+    Roblox each time - that is true and worth saying. Claiming the CONTENT changed
+    when nothing has would be the fake freshness Google demotes sites for, and it
+    would be a lie to the reader as well.
+    """
+    return (f'<p class="mut small">We last looked for new {what} on '
+            f'<b>{when(now)}</b>. We check four times a day.</p>')
+
+
 def next_update_line():
     """An empty line PATTERN_JS fills with a countdown, when it can predict one.
 
@@ -5975,8 +5998,18 @@ def update_history(was, cards, had_events):
     # An address that is live again is not an old address. A game can be renamed back.
     for live in now_slugs.values():
         old.pop(live, None)
-    ever = sorted(set(was["had_events"]) | {str(u) for u in had_events})
-    return {"slugs": now_slugs, "old": old, "had_events": ever}
+    ever = set(was["had_events"]) | {str(u) for u in had_events}
+    # A page we have ALREADY PUBLISHED is proof that game once had events, whatever
+    # Roblox says today. Without this the memory only knows what it has watched
+    # since it was written, so a game whose events had already aged out before then
+    # - /events/durian-garden, /events/ragdoll-soccer - would be pruned on the very
+    # next build and 404 on an address Google has indexed. Reading docs/ makes the
+    # memory bootstrap itself from the live site instead of needing to be seeded by
+    # hand, and it costs one directory listing a build.
+    for c in cards:
+        if os.path.exists(f"docs/events/{c['slug']}.html"):
+            ever.add(str(c["uid"]))
+    return {"slugs": now_slugs, "old": old, "had_events": sorted(ever)}
 
 
 def write_bytes(path, data):
@@ -6709,8 +6742,13 @@ def main():
         # Google had indexed. The history remembers, so the page stays.
         if events:
             had_events_now.append(uid)
+        # Three ways to know this game should have an events page: Roblox is
+        # listing some now, the history remembers it did, or we have already
+        # published one. The third is what catches a game whose events aged out
+        # before the history existed - see update_history.
         has = {"updates": bool(upd),
-               "events": bool(events) or str(uid) in hist["had_events"],
+               "events": bool(events) or str(uid) in hist["had_events"]
+                         or os.path.exists(f"docs/events/{s}.html"),
                "passes": bool(par_b), "questions": bool(faq)}
         # The sitemap only asks Google to look at a page that has something on it.
         for folder, yes in has.items():
@@ -6749,7 +6787,8 @@ def main():
                  "Events"),
                 f"Every event the creators have put on Roblox&rsquo;s calendar for "
                 f"{html.escape(name)}, with a live countdown to the next one.",
-                cal_b + event_habits(name, events, now), play, trail,
+                checked_line(now, "events") + cal_b + event_habits(name, events, now),
+                play, trail,
                 extra_schema=event_schema(c, upcoming, now),
                 # This page has the events bell on it and the countdown to the next
                 # one, so it needs what drives both. The other two side pages have
@@ -6852,6 +6891,7 @@ def main():
             f'<button class="fav" id="fav" data-s="{s}" aria-pressed="false">'
             f'&#9734; Save</button></div>'
             f'{game_tabs(s, has, "updates")}</div></div>'
+            + checked_line(now)
             + (upd or '<div class="card"><p class="none">The creators have not announced any '
                       'updates on Roblox for this game yet, and we have not been watching long '
                       'enough to spot a jump in players. Check back soon.</p></div>')
