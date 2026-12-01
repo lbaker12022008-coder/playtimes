@@ -746,6 +746,60 @@ standing rule rather than a rewrite waiting to happen.
     goes with it loads every page type and fires both triggers, because `FAVJS` is
     in the head of all of them.
 - **Game switcher** (top left, `CHROME_JS`): the last 8 games viewed, kept in `pt_recent`. Each game page sets `window.PT_GAME` near the end of its body, which must stay *before* the `CHROME_JS` tag at the end of the page. `CHROME_JS` is on every page, so it may only use helpers from `FAVJS` (which is in the head) such as `ptEsc` - not `esc` from `SHARED_JS`, which only chart pages load.
+- **AdSense is set up as far as it can go without approval** (1 Dec 2026). The
+  publisher id is `ca-pub-5612498722015958` and it is **not a secret** - it is in
+  every page and in `ads.txt`, which anybody can read.
+  - **`ADS` and `AD_SLOTS` are deliberately two settings.** `AD_CLIENT` builds the
+    loader into the head of every page, which is all Google's review needs;
+    `AD_SLOTS` holds the three real ad unit ids and is what `SHOW_RAILS` reads. So
+    the live site carries no rails at all while the review runs, rather than three
+    blank boxes for however many days it takes. **Filling in `AD_SLOTS` is the one
+    change that turns advertising on.**
+  - **`ads.txt` is written by the build from `AD_CLIENT`**, and the id in it is
+    `pub-...` while the id in the page is `ca-pub-...`. That difference is the IAB
+    spec's and Google's, not a typo, and getting it wrong is the usual reason
+    AdSense goes on reporting the file as missing - so it is derived, never typed
+    twice. `prune()` only deletes `.html` and `.ics`, so a top-level file is safe.
+  - **Every unit carries `data-tag-for-age-treatment="1"`, and it must never come
+    off.** Much of this audience is nine years old. **TFCD is deprecated** - TFAT
+    is what replaced it - and Google's own docs say a tag on the request **beats
+    any site-level setting**, which is why it is written per unit rather than
+    trusted to a switch in a dashboard that nothing in this repo can check. It
+    turns off personalised advertising and remarketing, so **the site earns less
+    than it otherwise would**; that is the deal, and the Privacy Policy now says
+    so in as many words.
+  - **Manual units, not Auto ads, and that was a decision.** Auto ads are one
+    script and Google places the ads itself, but Google's documentation says
+    nothing about whether the child tag reaches them, and this is not a thing to
+    guess at. Manual units are documented, and the three rails were already
+    fixed-size slots.
+  - **A preview NEVER renders a real unit**, whatever `AD_SLOTS` holds
+    (`slot = AD_SLOTS.get(where) if OUT == "docs" else None`). Real ads on a page
+    nobody is reading are **invalid traffic**, which Google counts against the
+    account and has closed accounts over.
+  - **The side rails ask for a fixed 160x600 and the bottom strip is responsive**,
+    because of the boxes they sit in. A rail is 168px wide, 600px tall and
+    `overflow:hidden`, so a responsive unit can come back taller than its box and
+    be **clipped - which is a policy breach, not a cosmetic fault**. The bottom
+    strip is 66px on a phone and 98px from 900px up, so that one has to be told to
+    fit the width it is given. `AD_SHAPE` holds the two answers.
+  - **No `aria-hidden` on a real unit.** An ad is a focusable iframe, and hiding a
+    focusable thing from a screen reader while the keyboard still tabs into it is
+    worse than not hiding it. The empty placeholder box keeps `aria-hidden`,
+    because there genuinely is nothing in it. The rails carried it unconditionally
+    until this change.
+  - **The Privacy Policy switches wording on `ADS`, so it changed the day the
+    loader went live rather than the day the first ad appears** - Google's code is
+    running on the page throughout the review, so "we show ads" would have been
+    wrong and silence would have been worse. It reads "We use Google AdSense to
+    show ads"; **do not reword it to "shows ads"**. `POLICY_DATE` moved to
+    1 Dec 2026.
+  - **Still to do, and only the owner can**: finish the AdSense sign-up, press
+    "I've pasted the code", wait for approval, then make three display units
+    called left, right and bottom and put their slot ids in `AD_SLOTS`. Worth
+    checking the bottom strip in a real browser on a phone the day ads first
+    serve, since a clipped ad is a policy breach and nothing here can test it
+    before Google fills it.
 - **Ads**: `ad_rail()` gives a left rail, a right rail and a sticky bottom strip, sized but empty, with ids `ad-left`, `ad-right`, `ad-bottom`. The AdSense loader belongs in `ADS` and goes in the page head **once**; the rails must never repeat it. `SHOW_RAILS` means the slots show dashed outlines in previews and are left out of the live site until `ADS` is filled in, so visitors never see empty grey boxes. Rails need 1480px of screen. **The bottom strip runs at every width**, 66px on a phone or a tablet and 98px from 900px up, and it is the only slot a phone ever sees. It used to start at 900px too, on the reasoning that phones should stay clean - which meant every phone and an iPad held upright carried no advertising at all, and since this audience is overwhelmingly on phones that was most of the site's income switched off. It would have shown up only after AdSense was live and the earnings made no sense. 66px is about a 50px banner once the padding and the rule are taken off: a bar on an 844px-tall phone is spending screen the visitor came for, so it takes as little as an ad can take and still be one. `z-index:8` keeps it under the header (9), the scrim (25) and the drawer and sheet (30), so an open menu covers it; `position:sticky` rather than `fixed` means it still takes its space at the end of the page, so the footer is never left hidden underneath it. Measured on emulated devices at 390, 768, 1024, 1280 and 1920 across four page types: present at all twenty, rails still only from 1480, nothing scrolls sideways. **The middle track is capped at the width the page actually uses** - 820px, or 1400px when `page()` adds `wideads` alongside `ads` - rather than `1fr`. A `1fr` middle track swallows every spare pixel, so on a 2560px monitor the reading column stayed 820px in the centre while the ads sat nearly 700px out at the edges, reading as two stray boxes instead of a page; capping it lets `justify-content:center` centre all three together. It must stay `minmax(0,Npx)` and never a flat width, or a screen between 1480 and 1776px scrolls sideways on the wide pages.
 - **The bar is ONE width, 1200px, on every page and at every screen size** (19 Nov
   2026, owner's call: "why does the header get smooshed when i go to a new tab").
@@ -1820,6 +1874,10 @@ reads them.
 **The three that prevent confusion:**
 7. **Your own preview folder** (`SITE_OUT=preview2`). Two builds writing into one
    folder produce a jumble that reads convincingly as a code bug.
+   - **`.gitignore` says `preview*/` now, not `preview/`** (1 Dec 2026). It had
+     only ever covered the folder named in the old instructions, so the one this
+     rule actually tells you to use was untracked-but-committable - 758 built
+     pages one `git add -A` away from the repo.
 8. **Your own port.** Do not assume 8000 or 8777 is free.
 9. **Do not kill processes by name.** `taskkill /IM node.exe` and the like take
    down the other session's servers and background jobs too. Kill only the one
@@ -1992,9 +2050,14 @@ Launch checklist, in order:
      settle near the live count rather than the old 304.
    - **Re-submitting the same address in Search Console -> Sitemaps is what forces a fresh fetch.** Worth doing after any change that moves the page count a long way - the Nov 2026 split, which gave every game its own Events, Questions, What-costs-money and Updates pages, more than doubled the site and none of those were in the list Google held.
    - Still worth checking which property is being looked at. **`www` no longer serves a duplicate** - re-measured 20 Nov 2026, every `www` address 301s to the bare name - but a `www` property in Search Console would still be a separate property reporting on redirects.
-5. **AdSense** once 20+ pages have real data. **Search Console now says which pages
-   to care about**: the `/updates/` pages carry the traffic (see the Search Console
-   section above), so they are where advertising will actually be seen. Mark the site as child-directed. Paste the script into `ADS`; the Privacy Policy changes its ad wording on its own when `ADS` is set, so re-read it afterwards.
+5. **AdSense** - **half done, 1 Dec 2026.** The publisher id is in, the loader is
+   on every page, `ads.txt` is served and the child-directed tag is on every slot;
+   see the Ads bullet under "Look and layout" for the whole shape of it. **What is
+   left is all Google's or the owner's**: finish the sign-up, press "I've pasted
+   the code", wait for the review, then make three display units and put their ids
+   in `AD_SLOTS`, which is the single change that turns advertising on.
+   **Search Console says which pages to care about**: the `/updates/` pages carry
+   the traffic, so that is where advertising will actually be seen.
 6. Check `POLICY_DATE` is right whenever the Privacy Policy or Terms change.
 
 Waiting on data, nothing to do:
