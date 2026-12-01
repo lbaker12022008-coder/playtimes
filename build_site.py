@@ -34,11 +34,12 @@ ADS = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/'
 # The three ad units, filled in once AdSense has approved the site and the units
 # have been made in the AdSense dashboard: {"left": "1234567890", ...}.
 #
-# Deliberately EMPTY while the site is under review. The review only needs the
-# loader above; a rail holding an <ins> that Google will not fill yet is blank
-# space on the live site for however many days the review takes. This is why
-# SHOW_RAILS reads AD_SLOTS and not ADS.
-AD_SLOTS = {}
+# Live since 1 Dec 2026. The names match the units in the AdSense dashboard.
+AD_SLOTS = {
+    "left":   "7173455884",
+    "right":  "2225874822",
+    "bottom": "8599711482",
+}
 NOINDEX = False            # True = ask Google NOT to list the site (set False when you launch)
 OUT = os.environ.get("SITE_OUT") or "docs"   # which folder to write the site into
 DOMAIN = "https://playtimestats.com"   # no slash on the end; this is what makes the sitemap real
@@ -280,9 +281,33 @@ box-shadow:0 0 6px hsl(var(--glowh) 92% 72%/.95),0 0 15px 2px hsl(var(--glowh) 9
 .shell{padding-bottom:62px}
 @media(min-width:900px){.shell{padding-bottom:0}}
 .railb{display:block;position:sticky;bottom:62px;z-index:8;
-background:var(--glass);backdrop-filter:blur(10px);border-top:1px solid var(--line);
 padding:6px;text-align:center;height:66px}
 @media(min-width:900px){.railb{height:98px;bottom:0}}
+/* An ad that did not arrive must not leave a bar across the bottom of every page.
+   This is NOT only about the review period: the site is tagged as directed to
+   children, so it serves non-personalised ads only, which have less demand behind
+   them - an unfilled request is ordinary here, not an edge case.
+   Two rules, because there are two ways for nothing to turn up.
+   1. AdSense answered and had nothing: it writes data-ad-status="unfilled" on the
+      <ins>, and the strip collapses to nothing.
+   2. AdSense never answered at all - blocked, offline, or the site not approved
+      yet - and no attribute is ever written. So the glass, the blur and the
+      border are NOT on .railb itself; they arrive only once a unit says it is
+      filled. Anything else is invisible empty space, which is what the side
+      rails already are, rather than a grey bar reading as a broken page.
+   The strip must keep its size and stay in the layout until then: AdSense
+   measures the box to choose an ad, and a box hidden before the ad loads
+   measures zero and is never filled at all.
+   Specificity: :has() carries its argument's weight, so these beat the plain
+   .railb rules above wherever they sit - the one place in this stylesheet a
+   later single-class rule does not win. */
+.railb:has(>ins[data-ad-status="filled"]){background:var(--glass);
+backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.railb:has(>ins[data-ad-status="unfilled"]){display:none}
+/* A preview or an un-approved build draws the dashed placeholder instead of an
+   <ins>, and that still wants the bar behind it so the shape is visible. */
+.railb:has(>.adbox){background:var(--glass);backdrop-filter:blur(10px);
+border-top:1px solid var(--line)}
 .adbox{width:100%;height:100%;border:1px dashed var(--line);border-radius:12px;color:var(--mut);
 display:grid;place-items:center;font-size:.8rem;background:var(--shade);text-align:center;padding:8px}
 a{color:var(--acc)}
