@@ -22,13 +22,29 @@ MIN_SAMPLES = 200          # how many player counts a game needs before it gets 
 # prune() deletes any it had, so lowering it back to 2 is the undo and the pages
 # come straight back on the next build - nothing is lost, the readings live on the
 # data branch. Each game gains about 71 a day at the current collection rate.
-ADS = ""                   # paste your AdSense <script> here
+# --- Advertising (Google AdSense) -------------------------------------------
+# AD_CLIENT is the publisher id Google gave us. It is NOT a secret: it is written
+# into every page of the site and into ads.txt, both of which anybody can read.
+AD_CLIENT = "ca-pub-5612498722015958"
+# The loader, in the head of every page exactly once. It is built from AD_CLIENT
+# rather than pasted, so the id in the script and the id in ads.txt cannot drift.
+ADS = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/'
+       f'adsbygoogle.js?client={AD_CLIENT}" crossorigin="anonymous"></script>'
+       if AD_CLIENT else "")
+# The three ad units, filled in once AdSense has approved the site and the units
+# have been made in the AdSense dashboard: {"left": "1234567890", ...}.
+#
+# Deliberately EMPTY while the site is under review. The review only needs the
+# loader above; a rail holding an <ins> that Google will not fill yet is blank
+# space on the live site for however many days the review takes. This is why
+# SHOW_RAILS reads AD_SLOTS and not ADS.
+AD_SLOTS = {}
 NOINDEX = False            # True = ask Google NOT to list the site (set False when you launch)
 OUT = os.environ.get("SITE_OUT") or "docs"   # which folder to write the site into
 DOMAIN = "https://playtimestats.com"   # no slash on the end; this is what makes the sitemap real
 ROBUX_USD = 0.0125         # rough dollars per Robux (800 Robux costs $9.99)
 CONTACT = "contact@playtimestats.com"  # forwarded to the owner by Cloudflare Email Routing
-POLICY_DATE = "November 19, 2026"  # change this whenever you edit the Privacy Policy
+POLICY_DATE = "December 1, 2026"  # change this whenever you edit the Privacy Policy
 
 SPIKE = 1.5                # a day this much busier than normal is "likely an update or event"
 
@@ -1691,21 +1707,66 @@ WORDS = ["no data", "very quiet", "quiet", "average", "busy", "very busy"]
 
 
 # Where ads go once AdSense is approved. The side columns and the strip along the
-# bottom only exist when ADS is filled in, so the live site is not covered in empty
-# boxes while we wait. A preview build shows them outlined, so the shape is visible.
-SHOW_RAILS = bool(ADS) or OUT != "docs"
+# bottom only exist once AD_SLOTS names real ad units, so the live site is not
+# covered in empty boxes while the review runs - the loader alone is what the
+# review needs. A preview build shows them outlined, so the shape is visible.
+SHOW_RAILS = bool(AD_SLOTS) or OUT != "docs"
+
+
+# The shape of each slot, which is what decides the AdSense unit written into it.
+# The side rails sit in a 168px column 600px tall with overflow:hidden, which is a
+# 160x600 wide skyscraper and nothing else - so they are asked for at a FIXED size.
+# A responsive unit there can come back taller than its box and be clipped, and a
+# clipped ad is an AdSense policy breach rather than a cosmetic fault. The bottom
+# strip is the opposite case: 66px tall on a phone and 98px from 900px up, so it
+# has to be told to fit the width it is given.
+AD_SHAPE = {
+    "left":   'style="display:inline-block;width:160px;height:600px"',
+    "right":  'style="display:inline-block;width:160px;height:600px"',
+    "bottom": 'style="display:block" data-ad-format="horizontal" '
+              'data-full-width-responsive="true"',
+}
 
 
 def ad_rail(where):
-    """An empty, correctly sized box for an ad. The AdSense loader goes in the page head
-    once (the ADS setting); these are only the places an ad may appear, so the script is
-    never repeated here. Until ADS is filled in, previews outline them and the live site
-    leaves them out entirely."""
+    """One place an ad may appear. The AdSense loader goes in the page head once (the
+    ADS setting) and is never repeated here; what each rail carries is the per-unit
+    <ins> and the one push() that fills it, which is a different thing.
+
+    Three states: no AdSense at all (nothing), a preview or a site under review
+    (an outlined box, so the shape is visible), and a real unit."""
     if not SHOW_RAILS:
         return ""
     cls = "railb" if where == "bottom" else "rail"
-    inner = "" if ADS else f'<div class="adbox">Ad space<br>({where})</div>'
-    return f'<aside class="{cls}" id="ad-{where}" aria-hidden="true">{inner}</aside>'
+    # A real ad unit is written into the LIVE site only. A preview that loaded
+    # real ads would be scoring real impressions from a page nobody is reading,
+    # which is invalid traffic: Google counts it against the account and has
+    # closed accounts over it. So a preview always gets the outline, however
+    # much of AD_SLOTS is filled in.
+    slot = AD_SLOTS.get(where) if OUT == "docs" else None
+    if not slot:
+        # A preview build, or the live site while AdSense is still reviewing it.
+        # Hidden from screen readers because there is genuinely nothing in it.
+        return (f'<aside class="{cls}" id="ad-{where}" aria-hidden="true">'
+                f'<div class="adbox">Ad space<br>({where})</div></aside>')
+    # data-tag-for-age-treatment="1" means "treat this as directed to children":
+    # it turns off personalised advertising and remarketing. It replaces the
+    # deprecated TFCD tag, and Google's own docs say a tag on the request beats
+    # any site-level setting - which is why it is written on every single unit
+    # rather than trusted to a switch in a dashboard. Much of this audience is
+    # nine years old; this line is the whole reason the ads earn less, and it
+    # must never come off.
+    #
+    # NO aria-hidden on a real unit. An ad is a focusable iframe, and hiding a
+    # focusable thing from a screen reader while the keyboard still tabs into it
+    # is worse than not hiding it at all. The empty box above is a different
+    # case: there is nothing in it.
+    return (f'<aside class="{cls}" id="ad-{where}">'
+            f'<ins class="adsbygoogle" {AD_SHAPE[where]} '
+            f'data-ad-client="{AD_CLIENT}" data-ad-slot="{slot}" '
+            f'data-tag-for-age-treatment="1"></ins>'
+            f'<script>(adsbygoogle=window.adsbygoogle||[]).push({{}})</script>'
+            f'</aside>')
 
 
 def banner_html(url, name=""):
@@ -5818,12 +5879,20 @@ one device, but everything works without it. See our <a href="/privacy">Privacy 
 
 def privacy_body():
     if ADS:
+        # Worded to be true from the moment the loader script goes live, which is
+        # before any ad actually appears: Google's advertising code is running on
+        # the page during the review, so saying "we show ads" would be wrong and
+        # saying nothing would be worse. Do not reword this to "shows ads".
         ads = """<h2>Ads</h2>
-<p>This site shows ads from Google AdSense to pay for running it. Google and its partners may use cookies or similar
-technology to show ads and to measure them. You can learn how Google uses this information at
+<p>We use Google AdSense to show ads, which is how we pay for running the site. Google's advertising code runs on
+every page, and Google and its partners may use cookies or similar technology to show ads and to measure them.
+You can learn how Google uses this information at
 <a href="https://policies.google.com/technologies/partner-sites">policies.google.com/technologies/partner-sites</a>
 and turn off personalized ads at <a href="https://adssettings.google.com">adssettings.google.com</a>.
-We do not control these cookies, and we never pass Google any personal information about you.</p>"""
+We do not control these cookies, and we never pass Google any personal information about you.</p>
+<p>We tell Google that this site is made for children. That turns off personalized ads and the kind of advertising
+that follows you around from site to site: every ad slot on every page carries that instruction. It means we earn
+less from ads than we would otherwise, and we think that is the right way round.</p>"""
     else:
         ads = """<h2>Ads</h2>
 <p>This site does not show ads right now. If we add ads later (for example from Google AdSense), we will update this
@@ -7390,6 +7459,22 @@ def main():
           "User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /auth/\nAllow: /\n\n"
           + (f"Sitemap: {base}/sitemap.xml\n" if base else
              "# Sitemap: set DOMAIN in build_site.py and this line appears\n"))
+
+    # ads.txt tells the ad exchanges which sellers are allowed to sell advertising
+    # on this domain, so nobody can pass off fake inventory as ours. AdSense asks
+    # for it and will nag in the dashboard until it is there.
+    #
+    # The id here is written "pub-..." with no "ca-" on the front. The script in
+    # the page head uses "ca-pub-...". That difference is the IAB spec's and
+    # Google's, not a typo, and getting it wrong is the usual reason AdSense goes
+    # on reporting the file as missing - so it is derived here rather than typed.
+    #
+    # f08c47fec0942fa0 is Google's own certification-authority id, the same for
+    # every AdSense publisher. prune() only ever deletes .html and .ics, so this
+    # file is safe at the top level.
+    if AD_CLIENT:
+        seller = AD_CLIENT[3:] if AD_CLIENT.startswith("ca-") else AD_CLIENT
+        write("ads.txt", f"google.com, {seller}, DIRECT, f08c47fec0942fa0" + "\n")
 
     write_stats(db, games, cards, waiting)
     write_theme()
