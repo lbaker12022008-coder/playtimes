@@ -2130,6 +2130,25 @@ pass and no page comes near Google's limits.
     `sitegen/versus.py`, at most 15), each built only when both games pass `vs_ok()`.
     **Never generate every pair** - that is a doorway-page pattern Google penalises.
     Judge them on 30 days of Search Console before adding more.
+  - **Badges** (`sitegen/badges.py`): `/badge/<slug>.svg` and `/badge/card/<slug>.svg`
+    for every game that passes `index_ok()`, handed out by `/embed`. They show the
+    7-day TYPICAL figure and must never say live or right now - a count pasted on
+    someone else's site reads as live, and a typical figure stays true for hours. No
+    tracking. SVGs stay out of the sitemap; `prune()` covers both folders and `.svg`.
+  - **Weekly recap** (`sitegen/weekly.py`): `/this-week` and permanent
+    `/roblox-week/<YYYY>-w<WW>` pages. Coverage is counted against the days actually
+    collected (counted against all 7, the 30 Nov-1 Dec outage would have left week
+    49 unrankable for ever); climbers and fallers compare the same weekdays, need
+    1,000+ typical players in both weeks and a 10% move. **The archive is never
+    pruned** - shared links must not turn into 404s; a thin week goes noindex.
+  - **Navigation**: the panel's extra links are `PANEL_MORE` and the footer's columns
+    `FOOT_COLS`, both in `layout.py`. **`games.json` is `{g: games, p: pages}`** so
+    search finds hubs and vs pages too - **anything reading it must take `.g`**; the
+    `/notifications` list did not, and would have lost its game names.
+  - **The on-page banner is 256x144** (address rewritten in `banner_html`) and the
+    768x432 one stays as `og:image`. Identical once blurred; phone LCP 2.10s to 1.83s.
+    The Roblox image preconnect has no `crossorigin`, because the pictures are plain
+    `<img>` loads and a CORS preconnect warms a connection none of them uses.
   - **The banner's `fetchpriority` made no measurable difference** to LCP; its
     768x432 size is what makes it the LCP element. A smaller size from
     `roblox_api.py` is the untried lever.
