@@ -2091,6 +2091,33 @@ pass and no page comes near Google's limits.
   = 18`), which was dragging the last point of every history chart down.
 
 ## Files
+- **Batch of 2 Dec 2026 (owner's growth project), worth knowing before touching
+  these again:**
+  - **The trend and the typical count average DAYS, not readings** (`analyze()` in
+    `sitegen/stats.py`). The collector's rate is uneven (30 Nov: 6 readings; 2 Dec:
+    104), and a plain mean of readings let that timetable decide the trend. Each UTC
+    day now counts once: its 24 hourly means, with missed hours filled from the week
+    grid's shape. Simulated against the clean fortnight with realistic stalls, this
+    halved wrong-direction trends (10.2% to 5.3%); dropping part-days was the worst
+    option (21%), so **do not reintroduce `DAY_HOURS_MIN` there**. A trend needs 24
+    read hours on each side. Observations are untouched, asserted on every game.
+  - **`seo_title()` drops the brand before the meaning**: each headline is tried with
+    " | PlayTime" and then without it, before a shorter headline is tried. It used to
+    leave 273 of 277 questions pages titled "<game> Questions". Questions titles come
+    from `questions_titles()` and only name answers the page really gives.
+  - **`/game-updates` is the hub linking every indexable updates page**, newest
+    first. Not `/updates`, because that would share an address with the `updates/`
+    folder. It must keep listing exactly the updates pages left indexable - the rule
+    sits next to the updates page's own `noindex`.
+  - **Bell slots reserve their space** through `[data-bell]:empty::before`, an
+    invisible copy of the signed-out bell, because `/api/push/state` fills them late
+    and that made /events rows and the game-page button row jump. Its `content` words
+    copy `bellLabel()` in `PUSH_JS`: **change a bell label and the CSS changes too**.
+  - **/compare draws its controls in the HTML** and reserves the answer's height, as
+    `/plan` does; CLS went from 0.565 to 0.016 on a phone.
+  - **The banner's `fetchpriority` made no measurable difference** to LCP; its
+    768x432 size is what makes it the LCP element. A smaller size from
+    `roblox_api.py` is the untried lever.
 - **`build_site.py` is split across `sitegen/`** (2 Dec 2026), so that two sessions
   or agents can work on different parts of the site at once without overwriting each
   other. Everywhere these notes say "in `build_site.py`", the function or constant now
