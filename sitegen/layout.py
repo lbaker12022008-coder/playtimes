@@ -430,7 +430,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="{html.escape(SITE)}">
-<link rel="preconnect" href="https://tr.rbxcdn.com" crossorigin>
+<link rel="preconnect" href="https://tr.rbxcdn.com">
 {BOOT}<style>{CSS}{NAV_CSS}</style>{blocks}<script>{FAVJS}</script>{ADS}</head><body>
 <a class="skip" href="#content">Skip to the page</a>
 {banner_html(banner)}<header class="hdr"><div class="in"><div class="hrow">
