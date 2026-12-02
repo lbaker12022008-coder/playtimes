@@ -6294,6 +6294,41 @@ def write_stats(db, games, cards, waiting):
                 "export default " + json.dumps(stats, indent=1) + ";\n")
 
 
+def updates_schema(name, past, slug):
+    """A game's announced updates, newest first, as a schema.org ItemList.
+
+    The page IS an ordered, dated list, and until now it said so only to a human.
+    This does not buy a rich result - Google draws no stars for a generic list -
+    and it should not be sold as one. What it does is let Google read the page as
+    the ordered thing it is, on the pages Search Console says carry 53% of this
+    site's impressions and every one of its best-converting searches.
+
+    Each entry is a CreativeWork rather than a bare ListItem name, because a
+    ListItem has nowhere to put a date and the date is half of what an update is.
+
+    Capped at 60. The whole list is in the HTML either way; this is a summary for a
+    parser, and a 150-entry block of JSON on every page would cost every reader
+    bytes to tell Google what the first sixty already tell it.
+
+    Nothing is invented: the names and dates are the creators' own, the same ones
+    printed on the page, and a game with no announced updates gets no block at all
+    rather than an empty list.
+    """
+    if not past:
+        return None
+    return {"@type": "ItemList",
+            "name": f"{name} updates in order",
+            "url": abs_url(f"/updates/{slug}"),
+            "numberOfItems": len(past),
+            "itemListOrder": "https://schema.org/ItemListOrderDescending",
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1,
+                 "item": {"@type": "CreativeWork",
+                          "name": e["title"],
+                          "datePublished": iso_moment(e["start"])}}
+                for i, e in enumerate(past[:60])]}
+
+
 def item_list(cards, name):
     """The games on a list page, written out for search engines in the order shown.
 
@@ -7102,6 +7137,7 @@ def main():
             upd_desc,
             wide=True, banner=c["banner"],
             canon=f"/updates/{s}", image=c["banner"] or c["icon"] or "",
+            schema=[x for x in [updates_schema(name, past_ev, s)] if x],
             trail=trail + [(f"{name} player count", f"/game/{s}"),
                            ("Updates in order", f"/updates/{s}")],
             # An update page with nothing on it is a thin page, so we keep it on the
