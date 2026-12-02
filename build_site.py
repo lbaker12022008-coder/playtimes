@@ -24,7 +24,7 @@ import roblox_api
 # anything defined anywhere. A new part goes into this list.
 PARTS = ["settings", "style", "head", "app_files", "layout", "helpers", "stats",
          "game_sections", "updates_events", "scripts", "page_bodies", "output",
-         "list_pages", "monthly", "versus", "badges"]
+         "list_pages", "monthly", "versus", "badges", "weekly"]
 _HERE = os.path.dirname(os.path.abspath(__file__))
 for _part in PARTS:
     _path = os.path.join(_HERE, "sitegen", _part + ".py")
@@ -917,6 +917,12 @@ def main():
         "That page does not exist. Browse every Roblox game player count we track instead.",
         wide=True, back=None, canon="/404", noindex=True))
 
+    # ---- WEEKLY RECAP (sitegen/weekly.py): /this-week and one permanent page per
+    # ISO week at /roblox-week/<YYYY>-w<WW>. Self-contained: the sitemap below reads
+    # week_sitemap and nothing else. (Other blocks placed here go AFTER this one.)
+    week_sitemap = write_week_pages(db, cards, now)
+    print(f"Built the weekly recap: {len(week_sitemap)} indexable address(es).")
+    # ---- end of WEEKLY RECAP
     # ---- embeddable player-count badges (sitegen/badges.py)
     # A small picture per indexable game for other people's sites, linking back
     # here, and the /embed page that hands out the code for it.
@@ -943,6 +949,7 @@ def main():
     pages += [(u, "0.7", today) for _, u in cat_pages]
     pages += month_sitemap
     pages += vs_sitemap                    # the "<A> vs <B>" pages, all indexable
+    pages += week_sitemap                  # /this-week and the finished weeks worth indexing
     if badged:
         pages.append(("/embed", "0.4", today))   # the badges themselves stay out
     for c in cards:

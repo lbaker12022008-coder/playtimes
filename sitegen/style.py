@@ -1308,6 +1308,14 @@ h1{font-size:1.5rem}
 .emb .emstyle{border:0;padding:0;margin:0 0 8px}.emb .emstyle legend{font-weight:600;padding:0}
 .emb .emstyle label{display:inline-block;margin:4px 16px 4px 0}
 .emb .empre img{max-width:100%;height:auto}
-.emb .emlist{columns:2 260px;padding-left:18px}.emb .emlist li{overflow-wrap:anywhere}"""
+.emb .emlist{columns:2 260px;padding-left:18px}.emb .emlist li{overflow-wrap:anywhere}
+
+/* The weekly recap (sitegen/weekly.py). The share button starts hidden and the
+   script shows it; .btn sets display, so [hidden] needs the extra weight. */
+.wkbtn[hidden]{display:none}
+.wktext{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.92rem;
+background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0 0}
+.wkshare summary,.wkmore summary{cursor:pointer}
+.wkmore{margin-top:10px}"""
 
 CSS = CSS.replace("__LIGHT__", LIGHT).replace("__DARK__", DARK)
