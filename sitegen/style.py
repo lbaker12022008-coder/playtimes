@@ -1316,6 +1316,19 @@ h1{font-size:1.5rem}
 .wktext{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.92rem;
 background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0 0}
 .wkshare summary,.wkmore summary{cursor:pointer}
-.wkmore{margin-top:10px}"""
+.wkmore{margin-top:10px}
+
+/* Your recent comparisons on /compare (CMPREC_JS). Each link is a 40px pill with
+   its own remove button, so both are finger-sized on a phone. Two classes, per
+   the rule that a later one-class rule wins. */
+.card.cmprec[hidden]{display:none}
+.cmprec h2.small{font-size:1rem;margin:0 0 8px}
+.cmprec ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.cmprec li{display:flex;align-items:stretch;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.cmprec li a{display:flex;align-items:center;gap:6px;min-height:40px;min-width:0;padding:0 4px 0 14px;color:var(--ink);text-decoration:none;font-size:.9rem;overflow-wrap:anywhere}
+.cmprec li a:hover,.cmprec li a:focus-visible{color:var(--acc)}
+.cmprec li button{flex:none;width:40px;min-height:40px;border:0;background:none;color:var(--mut);font-size:1.2rem;cursor:pointer;border-radius:999px}
+.cmprec li button:hover,.cmprec li button:focus-visible{color:var(--ink)}
+.cmprec p.small{margin:8px 0 0}"""
 
 CSS = CSS.replace("__LIGHT__", LIGHT).replace("__DARK__", DARK)

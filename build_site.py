@@ -820,6 +820,11 @@ def main():
         '<div><span class="mut small">Bar heights compare each game against its own normal week, '
         'so the taller bar means "busy for that game", not "more players".</span></div></div>'
         '<div class="stats" id="nums"></div></div>'
+        # Your recent comparisons, from this browser's own storage. The script is
+        # inline and right after its slot so the row exists before anything under
+        # it is drawn - see CMPREC_JS.
+        '<div class="card cmprec" id="cmprec" hidden></div>'
+        f"<script>{CMPREC_JS}</script>"
         + table_of(cards[:20])
         + vs_list_html(cards)
         + '<p><a href="/">&larr; All Roblox player counts</a></p>',
