@@ -763,16 +763,32 @@ def main():
         seo_title("Roblox Game Comparison: Compare Player Counts"),
         '<div class="hero"><h1>Compare two Roblox games</h1><p class="lede">Put two games side by side, hour by hour, '
         'to answer things like &ldquo;which one is less crowded on Saturday?&rdquo;</p></div>'
-        '<div class="card" id="cmp" hidden><div class="two">'
+        # NOT hidden, for the reason the /plan card is not: hiding the whole tool
+        # until data.json arrived meant the page drew short, and the games table
+        # under it then jumped down most of a screen when the data landed - a
+        # measured layout shift of 0.58 on a phone in every run, nearly six times
+        # Google's limit. The controls are plain markup and are drawn at once; the
+        # day buttons are written out here rather than made by script, and the
+        # boxes the script fills (#verdict, #nums, the legend) hold their height
+        # from the start in the stylesheet. The loading line lives inside #verdict,
+        # so taking it away moves nothing either.
+        '<div class="card" id="cmp"><div class="two">'
         '<label>First game<br><select class="sel" id="ga"></select></label>'
         '<label>Second game<br><select class="sel" id="gb"></select></label></div>'
-        '<div class="days" id="days"></div><div class="bars cols" id="bars"></div>'
+        '<div class="days" id="days">'
+        + "".join(f'<button aria-label="{d}" aria-pressed="false">{d[:3]}</button>' for d in DAYS)
+        + '</div><div class="bars cols" id="bars"></div>'
         '<div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span></div>'
         '<div class="legend"><i style="background:var(--acc)"></i><span id="alab"></span>'
         '<i style="background:var(--alt);margin-left:10px"></i><span id="blab"></span></div>'
-        '<p id="verdict" style="margin-top:14px"></p>'
+        # The note under the answer never changes, so it is written here rather than by
+        # the script. That keeps the one big block of text that IS written by the
+        # script small: the whole answer arriving at once at about 2.6s made it the
+        # largest thing on the page, and Google's paint timing (LCP) waited for it.
+        '<div id="verdict"><div id="vsay"><span class="mut small" id="load">Loading the games&hellip;</span></div>'
+        '<div><span class="mut small">Bar heights compare each game against its own normal week, '
+        'so the taller bar means "busy for that game", not "more players".</span></div></div>'
         '<div class="stats" id="nums"></div></div>'
-        '<p class="mut small" id="load">Loading the games&hellip;</p>'
         + table_of(cards[:20])
         + '<p><a href="/">&larr; All Roblox player counts</a></p>',
         "Compare two Roblox games hour by hour and see which has more players, and which is "
