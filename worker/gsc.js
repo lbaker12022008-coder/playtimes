@@ -33,6 +33,8 @@ const SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
    they verified, so it is overridable without a code change. */
 const SITE = "sc-domain:playtimestats.com";
 
+import { today, shiftDay } from "./analytics.js";
+
 const now = () => Math.floor(Date.now() / 1000);
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -149,7 +151,15 @@ async function listSites(env, token) {
   }
 }
 
-const day = (back) => new Date(Date.now() - back * 86400e3).toISOString().slice(0, 10);
+/* Counted from the owner's own today, so the window never reaches into a date that
+   has not started where they are: on a Colorado evening the UTC date is already
+   tomorrow, and asking Google for tomorrow adds a day it will never answer for to
+   the end of the chart.
+
+   This is only which dates we ASK FOR. The day boundaries inside Google's answer are
+   Google's, and nothing here has established which zone they are cut in - so the
+   panel says they are Google's days and claims nothing further. */
+const day = (back) => shiftDay(today(), -back);
 
 /**
  * Fetches the three views worth keeping and stores them. Called from the cron.
