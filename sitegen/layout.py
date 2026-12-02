@@ -397,6 +397,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
 <a href="/growing">Growing</a><a href="/shrinking">Shrinking</a>
 <a href="/busiest-hours">When is Roblox busiest?</a>
 <a href="/roblox-updates">Roblox updates this week</a>
+<a href="/game-updates">All game updates</a>
 <a href="/events">Event calendar</a><a href="/compare">Compare games</a>
 <a href="/plan">Plan a session</a>
 <a href="/about">About</a><a href="/install">Get the app</a><a href="/privacy">Privacy Policy</a>

@@ -218,17 +218,50 @@ def seo_title(*headlines):
 
     Google cuts a title off at roughly 60 characters, and a title cut off mid-word
     looks broken in the results. Pass the fullest wording first and shorter fallbacks
-    after it; the first one that fits wins, with the site name added if there is still
-    room for it. Some Roblox game names are 40 characters on their own, which is why
+    after it. Some Roblox game names are 40 characters on their own, which is why
     the shortest fallback matters.
+
+    Each headline is tried with the site name and then WITHOUT it, before moving on
+    to the next, shorter headline. So the brand is the first thing to go and the
+    words people search for are the last. It used to be the other way round: every
+    headline was tried with the brand first, so on 2 Dec 2026 273 of 277 questions
+    pages had come down to "<game> Questions | PlayTime" - a title that answers
+    nothing anybody types - when "<game> ... Is It Dead" fitted perfectly well
+    without the brand. Google usually shows the site's name beside a result on its
+    own, so " | PlayTime" is the cheapest eleven characters on the page to lose.
     """
     for h in headlines:
         if len(f"{h} | {SITE}") <= 62:
             return f"{h} | {SITE}"
-    for h in headlines:
-        if len(h) <= 66:
+        if len(h) <= 62:
             return h
-    return headlines[-1]
+    return min(headlines, key=len)
+
+
+def questions_titles(name, qa):
+    """The title candidates for a game's questions page, fullest first.
+
+    Built from the questions really on the page (faq_html's `qa`), so the title
+    never names an answer the page does not give. "Do people still play X?" is
+    always asked, and it is the question somebody searching "is X dead" has, so
+    every candidate leads with that wording. Visits and the best time to play
+    come and go with the data, and are only named when they are there.
+    """
+    asked = " ".join(q for q, _ in qa)
+    visits = "How many visits" in asked
+    best = "best time to play" in asked
+    out = []
+    if visits and best:
+        out.append(f"Is {name} Dead? Player Count, Visits & Best Time")
+    if best:
+        out.append(f"Is {name} Dead? Player Count & Best Time to Play")
+    if visits:
+        out.append(f"Is {name} Dead? Player Count & Visits")
+    out += [f"Is {name} Dead? Player Count & Questions",
+            f"Is {name} Dead? Player Count",
+            f"Is {name} Dead?",
+            f"{name} Questions"]
+    return out
 
 
 def clip(text, limit=158):

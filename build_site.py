@@ -115,6 +115,7 @@ def main():
     # Second pass: the game pages themselves.
     all_events = []
     week_items, week_expected = [], []
+    all_upd_rows = []
     last_update = {}
     for c in cards:
         uid, name, s, a = c["uid"], c["name"], c["slug"], c["a"]
@@ -301,8 +302,16 @@ def main():
         if has["events"]:
             write(f"events/{s}.html", side_page(
                 c, "events",
-                (seo_title(f"{name} Events: What Is On and When It Starts",
-                           f"{name} Events"),
+                # A countdown is only promised when there is something to count
+                # down to; with nothing planned the page is the past events and the
+                # habits card, so the title says that instead.
+                (seo_title(*([f"{name} Events: Next Event Date & Countdown",
+                              f"{name} Events: Next Event & Countdown",
+                              f"Next {name} Event & Countdown",
+                              f"{name} Events & Countdown"] if upcoming else
+                             [f"{name} Events: Calendar & Past Events",
+                              f"{name} Events Calendar"])
+                           + [f"{name} Events"]),
                  f"{name} events",
                  clip(f"Every event the creators of {name} have announced on Roblox, when "
                       f"each one starts in your own timezone, and how long it runs."),
@@ -324,8 +333,12 @@ def main():
         if has["passes"]:
             write(f"passes/{s}.html", side_page(
                 c, "passes",
-                (seo_title(f"{name} Game Passes and Prices in Robux",
-                           f"{name} Game Passes"),
+                (seo_title(*([f"{name} Game Passes and Prices in Robux",
+                              f"{name} Game Pass Prices in Robux",
+                              f"{name} Game Pass Prices (Robux)",
+                              f"{name} Game Pass Prices"] if passes else
+                             [f"{name} Game Passes: What Costs Money"])
+                           + [f"{name} Game Passes"]),
                  f"What costs money in {name}",
                  clip(f"Every {name} game pass, what the creators say it contains, and the "
                       f"price in Robux and in dollars. Written for parents."),
@@ -338,8 +351,11 @@ def main():
         if has["questions"]:
             write(f"questions/{s}.html", side_page(
                 c, "questions",
-                (seo_title(f"{name} Questions: Player Count, Best Times, Is It Dead",
-                           f"{name} Questions"),
+                # What the page answers, in the words people search with. "Do people
+                # still play X?" is always on it, which is the "is X dead" search;
+                # visits and the best time are only named when there is an answer
+                # for them on the page.
+                (seo_title(*questions_titles(name, qa)),
                  f"{name} questions",
                  clip(f"The questions people ask about {name}, answered with the player "
                       f"counts we have taken ourselves."),
@@ -368,6 +384,13 @@ def main():
                 .replace("__SLUG__", s)
                 .replace("__SITE__", html.escape(SITE))
                 .replace("__VLABEL__", vlabel).replace("__VCOL__", vcol).replace("__VTEXT__", vtext)
+                # Somebody asking "is it dead?" usually has the next question too -
+                # how many play it, how many visits - and the questions page answers
+                # those. Linked from here with the words they searched.
+                .replace("__DEADMORE__",
+                         f'<p class="small" style="margin:10px 0 0"><a href="/questions/{s}">'
+                         f'More questions about {html.escape(name)} answered</a></p>'
+                         if has["questions"] else "")
                 .replace("__SPARK__", sparkline(a["daily"], a["spikes"]))
                 .replace("__ABOUT__", about_game_html(name, meta))
                 .replace("__SIMILAR__", similar_html(c, cards))
@@ -400,10 +423,15 @@ def main():
              if past_ev else ""],
             "Changelog, update log and player count jumps.")
         write(f"updates/{s}.html", page(
-            seo_title(f"{name} Updates in Order: Changelog & Next Update",
-                      f"{name} Updates in Order & Changelog",
-                      f"{name} Updates & Changelog",
-                      f"{name} Updates"),
+            # "Next Update" only when the page can say when that is likely - it
+            # used to be in the title of pages that never said. "Update Log" is
+            # how a lot of the searches arriving here are worded, and is the
+            # shortest form that still names what the page is.
+            seo_title(*([f"{name} Updates in Order: Changelog & Next Update"] if nxt else [])
+                      + [f"{name} Updates in Order & Changelog",
+                         f"{name} Updates in Order",
+                         f"{name} Update Log",
+                         f"{name} Updates"]),
             f'<div class="ghead rise">{thumb(name, c["icon"], icon_alt(name), eager=True)}<div>'
             f'<h1>{html.escape(name)} updates in order</h1>'
             f'<p class="mut">The {html.escape(name)} changelog: every update and event the '
@@ -420,7 +448,8 @@ def main():
             + calendar_html(name, events, now)
             + similar_updates_html(c, cards, latest_update, now)
             + f'<p><a href="/game/{s}">&larr; Back to {html.escape(name)}</a> &middot; '
-              f'<a href="{WEEK_URL}">Every Roblox update this week</a></p>'
+              f'<a href="{WEEK_URL}">Every Roblox update this week</a> &middot; '
+              f'<a href="{ALL_UPDATES_URL}">All Roblox game updates</a></p>'
             + f'<script>{SHARED_JS}</script>'
             + f'<script>var P={jsdata(pattern)};'
             + PATTERN_JS + 'ptCountdowns();</script>'
@@ -437,12 +466,18 @@ def main():
             # An update page with nothing on it is a thin page, so we keep it on the
             # site (the button still works) but ask Google not to list it.
             noindex=thin or not upd or c["no_updates"], modified=c["mod"]["updates"]))
+        # For /game-updates, the hub that links every updates page we ask Google to
+        # index. Exactly the pages the line above leaves indexable, no more.
+        if not (thin or not upd or c["no_updates"]) and past_ev:
+            all_upd_rows.append({"slug": s, "name": name, "start": past_ev[0]["start"],
+                                 "title": past_ev[0]["title"], "n": len(past_ev)})
 
         write(f"game/{s}.html", page(
             seo_title(*([f"{name} ({alias}) Player Count Today, Peak & Graph",
                          f"{name} ({alias}) Player Count & Peak"] if alias else [])
                       + [f"{name} Player Count Today, Peak & Graph",
                          f"{name} Player Count, Peak & Graph",
+                         f"{name} Player Count & Peak",
                          f"{name} Player Count Today",
                          f"{name} Player Count"]), body,
             # Leads with the numbers people search for in their own words - how many
@@ -612,7 +647,7 @@ def main():
               "Which Roblox games are losing players this week, measured from our own "
               "player count history.",
               extra=chart_bias(cards, up, down, falling=True),
-              listname="Roblox games losing players this week")
+              listname="Roblox games losing players this week", ask=True)
 
     rows = "".join(
         f'<tr><td><a href="/game/{c["slug"]}">{html.escape(c["name"])}</a></td>'
@@ -657,6 +692,12 @@ def main():
                        + f'<span class="d">'
                        + (f'Happening now, ends {when(e["end"] or e["start"])}' if e["start"] <= now
                           else f'Starts {when(e["start"])}')
+                       # The game's own events page has every one of its events
+                       # and a countdown to the next, which is where somebody
+                       # reading this row goes next. Every game on this list has
+                       # one, because an upcoming event is what makes it.
+                       + f' &middot; <a href="/events/{e["slug"]}">All '
+                         f'{html.escape(e["game"])} events</a>'
                        + '</span>'
                        # Filled in by PUSH_JS, and empty for anybody it cannot help.
                        # This is where somebody decides they want telling about a
@@ -672,11 +713,27 @@ def main():
         seo_title("Roblox Updates This Week: Every New Game Update",
                   "Roblox Updates This Week", "Roblox Updates"),
         wk_body,
-        clip(f"Every Roblox game update from the last 7 days, newest first: {wk_n} "
-             f"updates across the games we track, plus which games are likely to update "
-             f"next. Refreshed four times a day."),
+        # fit_desc, not clip: clip() cut this one off at "Refreshed..." (2 Dec 2026).
+        fit_desc(f"Every Roblox game update from the last 7 days, newest first: {wk_n} "
+                 f"updates across the games we track.",
+                 ["Plus which games are likely to update next.",
+                  "Refreshed four times a day."], ""),
         canon=WEEK_URL, noindex=not wk_n, modified=iso_day(now),
         trail=[("All games", "/"), ("Roblox updates this week", WEEK_URL)]))
+
+    # ---- every game's update log, whether or not it updated this week
+    au_body, au_n, au_schema = all_updates_page(all_upd_rows, now)
+    write("game-updates.html", page(
+        seo_title("All Roblox Game Updates: Every Update Log, Newest First",
+                  "All Roblox Game Updates & Update Logs",
+                  "All Roblox Game Updates"),
+        au_body,
+        fit_desc(f"Update logs for {au_n} Roblox games, the most recently updated first, "
+                 f"with the date and name of each game's latest update.",
+                 ["Each one lists every update in order."], ""),
+        canon=ALL_UPDATES_URL, noindex=not au_n, modified=iso_day(now),
+        schema=[au_schema] if au_n else None,
+        trail=[("All games", "/"), ("All game updates", ALL_UPDATES_URL)]))
 
     write("events.html", page(
         seo_title("Roblox Events Today & Next: Game Events Calendar",
@@ -822,6 +879,8 @@ def main():
         pages.append((u, "0.7", today))
     pages.append(("/busiest-hours", "0.8", today))
     pages.append((WEEK_URL, "0.8", today))
+    if au_n:
+        pages.append((ALL_UPDATES_URL, "0.8", today))
     pages += [(u, "0.7", today) for _, u in cat_pages]
     for c in cards:
         if not index_ok(c):

@@ -405,7 +405,7 @@ def chart_bias(cards, up, down, falling):
             f'way down.{bit}</p></div>')
 
 
-def list_page(key, title, h1, lede, cards, desc, extra="", listname=""):
+def list_page(key, title, h1, lede, cards, desc, extra="", listname="", ask=False):
     """One of the "across the top" pages: a heading and a grid of games."""
     body = (f'<div class="hero"><h1>{h1}</h1><p class="lede">{lede}</p></div>{extra}'
             + (row_head("", f'<span class="mut small">{len(cards)} '
@@ -413,7 +413,7 @@ def list_page(key, title, h1, lede, cards, desc, extra="", listname=""):
                + grid(cards) if cards else
                '<p class="none">Nothing here yet. We need about two weeks of player counts for each game '
                'before this page fills in.</p>')
-            + table_of(cards)
+            + table_of(cards, ask=ask)
             + '<p><a href="/">&larr; All Roblox player counts</a></p>')
     write(f"{key}.html", page(
         title, body, desc, wide=True, nav=key, canon=f"/{key}",
@@ -424,20 +424,27 @@ def list_page(key, title, h1, lede, cards, desc, extra="", listname=""):
         noindex=not cards))
 
 
-def table_of(cards, limit=60):
+def table_of(cards, limit=60, ask=False):
     """A plain table of the games on a list page.
 
     The tiles above it are links with a picture and a number inside them, which reads
     well but gives a search engine very little. The same games as a table put the
     player counts into the page as text, and give anyone comparing them one place to
     look instead of 50 tiles.
+
+    `ask` adds a column linking each game's questions page, for /shrinking: a game
+    losing players is exactly the one somebody wonders is dying, and its questions
+    page is where "Do people still play it?" is answered from our own counts.
     """
     if len(cards) < 3:
         return ""
     rows = "".join(
         f'<tr><td>{i + 1}</td><td><a href="/game/{c["slug"]}">{html.escape(c["name"])}</a></td>'
         f'<td>{c["avg"]:,}</td><td>{c["a"]["peak"]:,}</td>'
-        f'<td>{trend_short(c["trend"]) or "<span class=mut>steady</span>"}</td></tr>'
+        f'<td>{trend_short(c["trend"]) or "<span class=mut>steady</span>"}</td>'
+        + (f'<td><a href="/questions/{c["slug"]}">Is it dead?</a></td>'
+           if ask and c.get("has_questions") else "<td></td>" if ask else "")
+        + '</tr>'
         for i, c in enumerate(cards[:limit]))
     more = (f'<p class="mut small">Showing the first {limit} of {len(cards)} games.</p>'
             if len(cards) > limit else "")
@@ -446,5 +453,7 @@ def table_of(cards, limit=60):
             f'saw over the last 7 days. &ldquo;Highest seen&rdquo; is the largest single '
             f'player count we have ever recorded for that game.</p><div class="wrap">'
             f'<table class="tbl"><thead><tr><th>#</th><th>Game</th><th>Typical players</th>'
-            f'<th>Highest seen</th><th>vs last week</th></tr></thead><tbody>{rows}</tbody>'
+            f'<th>Highest seen</th><th>vs last week</th>'
+            + ('<th>Questions</th>' if ask else '')
+            + f'</tr></thead><tbody>{rows}</tbody>'
             f'</table></div>{more}')

@@ -499,11 +499,80 @@ def week_updates_page(items, expected, cards, now):
     body = (f'<div class="hero"><h1>Roblox updates this week</h1>'
             f'<p class="lede">{lede}</p>'
             f'<p class="mut small">This page is refreshed four times a day from the '
-            f'updates the game creators post on Roblox. Days are in UTC.</p></div>'
+            f'updates the game creators post on Roblox. Days are in UTC. Looking for '
+            f'a game that has not updated this week? '
+            f'<a href="{ALL_UPDATES_URL}">Every game&rsquo;s updates are here</a>.</p></div>'
             + "".join(rows) + soon
-            + '<p><a href="/events">Events happening now and coming up</a> &middot; '
+            + f'<p><a href="{ALL_UPDATES_URL}">All Roblox game updates</a> &middot; '
+              '<a href="/events">Events happening now and coming up</a> &middot; '
               '<a href="/">All Roblox player counts</a></p>')
     return body, len(items)
+
+
+ALL_UPDATES_URL = "/game-updates"
+
+
+def all_updates_page(rows, now):
+    """/game-updates: every game we have an update log for, most recently updated first.
+
+    /roblox-updates only shows the last 7 days, so a game that updates once a month
+    dropped out of it for three weeks at a time - and on 2 Dec 2026 that left 83 of
+    the 236 updates pages Google was asked to index reachable only from their own
+    game's tabs and from other updates pages. Those are the pages Search Console
+    says bring people here. This page lists every one of them, always, so each is
+    one step from a hub whatever its creators did this week.
+
+    rows  dicts of slug, name, start (when the latest finished update began),
+          title (the creators' own words for it) and n (how many finished updates
+          they have announced). Only games whose updates page is indexed are
+          passed in, so nothing here leads to a page we keep out of Google.
+
+    The address is /game-updates rather than /updates because updates/ is already
+    a folder of pages, and a file and a folder with the same name is the kind of
+    thing a static host can answer either way.
+    """
+    rows = sorted(rows, key=lambda r: (-r["start"], r["name"].lower()))
+    groups = [("Updated in the last 7 days", lambda d: d <= 7),
+              ("Updated in the last 30 days", lambda d: 7 < d <= 30),
+              ("Last updated more than 30 days ago", lambda d: d > 30)]
+    parts = []
+    for head, keep in groups:
+        mine = [r for r in rows if keep((now - r["start"]) / 86400)]
+        if not mine:
+            continue
+        trs = "".join(
+            f'<tr><td><a href="/updates/{r["slug"]}">{html.escape(r["name"])}</a></td>'
+            f'<td>{html.escape(r["title"][:90])}</td>'
+            f'<td>{when(r["start"])}<br><span class="mut small">{ago(r["start"], now)}'
+            f'</span></td><td>{r["n"]:,}</td></tr>'
+            for r in mine)
+        parts.append(f'<h2 style="margin-top:26px">{head}</h2>'
+                     f'<div class="wrap"><table class="tbl"><thead><tr><th>Game</th>'
+                     f'<th>Latest update</th><th>Started</th><th>Updates</th>'
+                     f'</tr></thead><tbody>{trs}</tbody></table></div>')
+    n = len(rows)
+    lede = (f'{n} Roblox game{"s" if n != 1 else ""} whose creators have announced '
+            f'updates on Roblox. The most recently updated come first. Pick a game to '
+            f'see all of its updates in order.' if n else
+            'None of the games we track has announced an update yet. Check back soon.')
+    body = (f'<div class="hero"><h1>All Roblox game updates</h1>'
+            f'<p class="lede">{lede}</p>'
+            f'<p class="mut small">&ldquo;Latest update&rdquo; is what the game&rsquo;s '
+            f'creators called it on Roblox. &ldquo;Updates&rdquo; is how many they have '
+            f'announced that have finished. Dates are in UTC. For only this week&rsquo;s '
+            f'news, see <a href="{WEEK_URL}">Roblox updates this week</a>.</p></div>'
+            + "".join(parts)
+            + f'<p><a href="{WEEK_URL}">Roblox updates this week</a> &middot; '
+              '<a href="/events">Events happening now and coming up</a> &middot; '
+              '<a href="/">All Roblox player counts</a></p>')
+    schema = {"@type": "ItemList", "name": "Roblox game update logs, most recent first",
+              "numberOfItems": n,
+              "itemListElement": [
+                  {"@type": "ListItem", "position": i + 1,
+                   "name": f'{r["name"]} updates',
+                   "url": abs_url(f'/updates/{r["slug"]}')}
+                  for i, r in enumerate(rows[:50])]}
+    return body, n, schema
 
 
 def pass_tags(p, cheapest, newest):
