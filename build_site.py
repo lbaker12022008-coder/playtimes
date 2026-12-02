@@ -456,7 +456,7 @@ def main():
             (f"Next update expected {when(nxt)}. " if nxt else "")
             + (f"{n_upd} {name} updates listed in order." if n_upd > 1
                else f"Every {name} update in order."),
-            [f"Since {when(past_ev[-1]['start'])}." if n_upd > 1 else "",
+            [f"The first is from {when(past_ev[-1]['start'])}." if n_upd > 1 else "",
              f"Latest: {past_ev[0]['title']} ({when(past_ev[0]['start'])})."
              if past_ev else ""],
             "Changelog, update log and player count jumps.")
