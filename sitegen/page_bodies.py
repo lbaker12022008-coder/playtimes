@@ -142,7 +142,7 @@ __ABOUT__
 <p class="readout" id="readout"></p></div>
 <div id="dead" class="card rise3"><h2>Is __NAME__ dead?</h2>
 __SPARK__<div class="verdict">
-<span class="vbadge" style="background:__VCOL__">__VLABEL__</span><p style="margin:0;flex:1 1 240px">__VTEXT__</p></div></div>
+<span class="vbadge" style="background:__VCOL__">__VLABEL__</span><p style="margin:0;flex:1 1 240px">__VTEXT__</p></div>__DEADMORE__</div>
 </div>
 __HISTORY__
 <div id="session" class="__SESSSPAN__ card rise3"><h2>Plan my session</h2>
