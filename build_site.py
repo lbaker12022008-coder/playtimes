@@ -24,7 +24,7 @@ import roblox_api
 # anything defined anywhere. A new part goes into this list.
 PARTS = ["settings", "style", "head", "app_files", "layout", "helpers", "stats",
          "game_sections", "updates_events", "scripts", "page_bodies", "output",
-         "list_pages"]
+         "list_pages", "versus"]
 _HERE = os.path.dirname(os.path.abspath(__file__))
 for _part in PARTS:
     _path = os.path.join(_HERE, "sitegen", _part + ".py")
@@ -790,12 +790,24 @@ def main():
         'so the taller bar means "busy for that game", not "more players".</span></div></div>'
         '<div class="stats" id="nums"></div></div>'
         + table_of(cards[:20])
+        + vs_list_html(cards)
         + '<p><a href="/">&larr; All Roblox player counts</a></p>',
         "Compare two Roblox games hour by hour and see which has more players, and which is "
         "quieter, on any day of the week.",
         nav="compare", canon="/compare",
         trail=[("All games", "/"), ("Compare", "/compare")],
         tail=f"<script>{SHARED_JS}</script><script>{COMPARE_JS}</script>"))
+
+    # ---- "<A> vs <B>" pages: a short hand-picked list of rival games, see
+    # sitegen/versus.py for which pairs and why. Self-contained: the sitemap
+    # section below reads vs_sitemap and nothing else.
+    vs_sitemap = []
+    vs_built = vs_pairs(cards)
+    for ca, cb in vs_built:
+        vs_html, vs_mod = vs_page(ca, cb, vs_built)
+        write(vs_url(ca, cb).lstrip("/") + ".html", vs_html)
+        vs_sitemap.append((vs_url(ca, cb), "0.6", vs_mod))
+    print(f"Built {len(vs_built)} vs page(s).")
 
     # ---- plan a session
     write("plan.html", page(
@@ -898,6 +910,7 @@ def main():
     if au_n:
         pages.append((ALL_UPDATES_URL, "0.8", today))
     pages += [(u, "0.7", today) for _, u in cat_pages]
+    pages += vs_sitemap                    # the "<A> vs <B>" pages, all indexable
     for c in cards:
         if not index_ok(c):
             continue

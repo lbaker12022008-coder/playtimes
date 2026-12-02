@@ -380,8 +380,9 @@ def similar(card, cards, n=6):
 
 def similar_html(card, cards):
     picks = similar(card, cards)
+    vs = vs_links_html(card, cards)       # "Compare with <B>", sitegen/versus.py
     if len(picks) < 2:
-        return ""                         # one lonely suggestion is not worth a heading
+        return vs                         # one lonely suggestion is not worth a heading
     same = sum(1 for c in picks if card["genre"] and c["genre"] == card["genre"])
     note = (f'Other {html.escape(card["genre"].lower())} games with about as many players.'
             if same >= len(picks) - 1 else
@@ -389,7 +390,7 @@ def similar_html(card, cards):
     # Deliberately not inside a card: a padded box would make these tiles smaller
     # than the same tiles everywhere else on the site.
     return (row_head("Similar games") +
-            f'<p class="mut small" style="margin-top:-4px">{note}</p>{grid(picks)}')
+            f'<p class="mut small" style="margin-top:-4px">{note}</p>{grid(picks)}' + vs)
 
 
 def similar_updates_html(card, cards, latest, now):
