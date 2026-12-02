@@ -24,7 +24,7 @@ import roblox_api
 # anything defined anywhere. A new part goes into this list.
 PARTS = ["settings", "style", "head", "app_files", "layout", "helpers", "stats",
          "game_sections", "updates_events", "scripts", "page_bodies", "output",
-         "list_pages"]
+         "list_pages", "monthly", "versus"]
 _HERE = os.path.dirname(os.path.abspath(__file__))
 for _part in PARTS:
     _path = os.path.join(_HERE, "sitegen", _part + ".py")
@@ -84,6 +84,19 @@ def main():
                       "hue": hues.get(uid)})
 
     cards.sort(key=lambda c: c["avg"], reverse=True)
+    # Each game's place among the games WE TRACK, by typical players - never a
+    # place on Roblox. Only games with a full week of readings take part, since
+    # a newer game's avg7 is a part-week (measured 2 Dec 2026: 70 live games),
+    # and they neither get a rank nor push anyone else's down. Ranks held steady
+    # in the audit: a median move of 1.5 places a day. See rank_line().
+    ranked = [c for c in cards if c["days"] >= 7 and index_ok(c)]
+    for i, c in enumerate(ranked):
+        c["rank"] = (i + 1, len(ranked))
+    for g in cats:
+        cg = [c for c in ranked if c["genre"] == g]
+        if len(cg) >= 5:
+            for i, c in enumerate(cg):
+                c["cat_rank"] = (i + 1, len(cg))
 
     # Safety net: a site with no games is never what we want, and publishing one
     # would wipe every page. Usually it means MIN_SAMPLES was raised too early.
@@ -197,6 +210,8 @@ def main():
         lead = (f'At our last check ({stamp(a["latest"][0])}) <b>{a["latest"][1]:,} people</b> '
                 f'were playing {html.escape(name)}{aka}. It has about <b>{a["avg7"]:,} players</b> '
                 f'at a typical moment, and we have seen as many as <b>{a["peak"]:,}</b> at once. ')
+        if c.get("rank"):
+            lead += f'That makes it <b>{rank_text(c, cat=False)}</b>. '
         if facts:
             bd, bh, _ = facts["busy"]
             qd, qh, _ = facts["quiet"]
@@ -485,6 +500,8 @@ def main():
             fit_desc(f"{a['latest'][1]:,} people were playing {name}"
                      + (f" ({alias})" if alias else "") + " at our last check.",
                      [f"Peak: {a['peak']:,}.",
+                      f"#{c['rank'][0]} of {c['rank'][1]} games we track."
+                      if c.get("rank") else "",
                       f"Lowest this week: {a['low7'][1]:,}." if a["low7"] else "",
                       f"{short(meta['visits'])} visits."
                       if meta and meta.get("visits") else ""],
@@ -629,6 +646,8 @@ def main():
               cards,
               "Roblox game rankings by live player count: the most played games we track, "
               "with typical and peak players for each. Updated four times a day.",
+              extra=f'<p class="mut small">Looking for a whole month? See the '
+                    f'<a href="{MONTH_URL}">most popular Roblox games by month</a>.</p>',
               listname="Most played Roblox games by typical player count")
     list_page("growing", seo_title("Roblox Games Growing Fastest This Week"),
               "Roblox games that are growing",
@@ -674,6 +693,11 @@ def main():
         trail=[("All games", "/"), ("Trending", "/trending")],
         schema=[item_list(up[:12], "Roblox games trending up this week")] if up else None,
         noindex=not (up or down), modified=iso_day(now)))
+
+    # ---- most popular games by month (sitegen/monthly.py): the hub, one page per
+    # month at a permanent address, and the sitemap entries for the ones worth
+    # indexing, which the sitemap below picks up.
+    month_sitemap = write_month_pages(db, cards, now)
 
     # ---- site-wide event calendar
     all_events.sort(key=lambda e: e["start"])
@@ -790,12 +814,24 @@ def main():
         'so the taller bar means "busy for that game", not "more players".</span></div></div>'
         '<div class="stats" id="nums"></div></div>'
         + table_of(cards[:20])
+        + vs_list_html(cards)
         + '<p><a href="/">&larr; All Roblox player counts</a></p>',
         "Compare two Roblox games hour by hour and see which has more players, and which is "
         "quieter, on any day of the week.",
         nav="compare", canon="/compare",
         trail=[("All games", "/"), ("Compare", "/compare")],
         tail=f"<script>{SHARED_JS}</script><script>{COMPARE_JS}</script>"))
+
+    # ---- "<A> vs <B>" pages: a short hand-picked list of rival games, see
+    # sitegen/versus.py for which pairs and why. Self-contained: the sitemap
+    # section below reads vs_sitemap and nothing else.
+    vs_sitemap = []
+    vs_built = vs_pairs(cards)
+    for ca, cb in vs_built:
+        vs_html, vs_mod = vs_page(ca, cb, vs_built)
+        write(vs_url(ca, cb).lstrip("/") + ".html", vs_html)
+        vs_sitemap.append((vs_url(ca, cb), "0.6", vs_mod))
+    print(f"Built {len(vs_built)} vs page(s).")
 
     # ---- plan a session
     write("plan.html", page(
@@ -898,6 +934,8 @@ def main():
     if au_n:
         pages.append((ALL_UPDATES_URL, "0.8", today))
     pages += [(u, "0.7", today) for _, u in cat_pages]
+    pages += month_sitemap
+    pages += vs_sitemap                    # the "<A> vs <B>" pages, all indexable
     for c in cards:
         if not index_ok(c):
             continue

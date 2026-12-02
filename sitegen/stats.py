@@ -242,6 +242,15 @@ def analyze(rows):
         return round((a - b) / b * 100, 1) if a and b else None
 
     peak_at = max(rows, key=lambda r: r[1])[0]
+    rec = records(by_day, day_hrs)
+    # A "best week" below the week we are in now is not a record, it is a run of
+    # whole days that happens to leave the present out. It happens when the newest
+    # days are busy but not whole - the collector stalled through 30 Nov and 1 Dec
+    # 2026 while Adopt Me ran an event, so its best whole week was 294,422 beside
+    # a typical moment of 412,714 this week. 15 of 139 games on 2 Dec. The row is
+    # left out rather than printed under a number that beats it.
+    if rec and rec["week"] and avg7 > rec["week"][2]:
+        rec["week"] = None
     return {"week": week, "daily": daily, "peaks": peaks,
             "trend": change(7), "month": change(14),
             "avg7": avg7,
@@ -260,6 +269,9 @@ def analyze(rows):
             "high7": max(((ts, p) for ts, p in rows if now - ts <= 7 * 86400),
                          key=lambda r: r[1], default=None),
             "peak_at": peak_at,
+            # The busiest whole day and best 7 whole days, or None until the game
+            # has RECORD_DAYS whole days behind it. See records().
+            "records": rec,
             # What a typical moment looked like on the day we saw that peak.
             #
             # The key numbers put the all-time peak directly under today's typical
@@ -277,6 +289,44 @@ def analyze(rows):
             # quote and a partial one would be the very artefact we just removed.
             "peak_day": next((v for t, v in daily if t // 86400 == peak_at // 86400), None),
             "days": round((rows[-1][0] - rows[0][0]) / 86400, 1)}
+
+
+# How many whole days (see DAY_HOURS_MIN) a game needs before its busiest day and
+# best week are printed as records. Measured 2 Dec 2026: the biggest whole day fell
+# in a game's first week of tracking for 84 of 139 launch games and 116 of 132
+# games discover.py added - discover adds a game at its surge, so before about a
+# month a "record" is only ever the week it trended. Four weeks is where the
+# record starts to say something about the game rather than about our arrival.
+RECORD_DAYS = 28
+
+
+def records(by_day, day_hrs):
+    """The busiest whole day and the best run of 7 whole days we have recorded.
+
+    Returns None until the game has RECORD_DAYS whole days, else
+    {"day": (midnight, typical), "week": (first midnight, last midnight, typical) or
+    None, "whole": how many whole days}. Both figures are TYPICAL ones - the mean
+    of a day's readings, the same number the day-by-day graph and its table print
+    for that day, so the record and the graph cannot disagree. The highest single
+    reading is the observation and already has its own row (`peak`).
+
+    A week is seven CONSECUTIVE whole days. A day the collector stalled through
+    (30 Nov 2026 held readings in 3 hours) breaks the run rather than being
+    stepped over, so no "best week" is ever six days and a gap.
+    """
+    whole = [d for d in sorted(by_day) if len(day_hrs[d]) >= DAY_HOURS_MIN]
+    if len(whole) < RECORD_DAYS:
+        return None
+    mean = {d: sum(by_day[d]) / len(by_day[d]) for d in whole}
+    bd = max(whole, key=lambda d: mean[d])
+    wk = None
+    for d in whole:
+        run = [d + i for i in range(7)]
+        if all(x in mean for x in run):
+            v = sum(mean[x] for x in run) / 7
+            if wk is None or v > wk[2]:
+                wk = (d * 86400, run[-1] * 86400, round(v))
+    return {"day": (bd * 86400, round(mean[bd])), "week": wk, "whole": len(whole)}
 
 
 def find_spikes(daily):

@@ -313,6 +313,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
               f'</div>'
               f'<nav aria-label="Sections">{drawer}'
               f'<a href="/roblox-updates">Roblox updates this week</a>'
+              f'<a href="/most-popular">Most popular by month</a>'
               f'<a href="/busiest-hours">When is Roblox busiest?</a>'
               f'<a href="/about">About</a></nav>'
               # Last of all, under its own rule: it is the one row nobody comes to the
@@ -397,6 +398,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
 <a href="/growing">Growing</a><a href="/shrinking">Shrinking</a>
 <a href="/busiest-hours">When is Roblox busiest?</a>
 <a href="/roblox-updates">Roblox updates this week</a>
+<a href="/most-popular">Most popular by month</a>
 <a href="/game-updates">All game updates</a>
 <a href="/events">Event calendar</a><a href="/compare">Compare games</a>
 <a href="/plan">Plan a session</a>

@@ -2115,6 +2115,21 @@ pass and no page comes near Google's limits.
     copy `bellLabel()` in `PUSH_JS`: **change a bell label and the CSS changes too**.
   - **/compare draws its controls in the HTML** and reserves the answer's height, as
     `/plan` does; CLS went from 0.565 to 0.016 on a phone.
+  - **Rank on game pages**: "#N of M Roblox games we track", only for games with 7+
+    days that pass `index_ok()`; a category rank only where 5+ ranked games share it.
+    **Records** (busiest whole day, best 7 back-to-back whole days) only from 28 whole
+    days (`RECORD_DAYS`) - before that the record nearly always lands in a game's
+    first week. A best week below this week's typical figure is not printed.
+  - **Monthly rankings**: `/most-popular` (hub) and `/most-popular-roblox-games/YYYY-MM`,
+    both permanent addresses, in `sitegen/monthly.py`. Whole days only, each day its
+    hour-balanced mean; a game is ranked with data on `MONTH_COVER` (75%) of the
+    month's finished days - November's games fell either at 28-29 days or at 17 and
+    below, and 75% sits in that gap. A month is noindex under `MONTH_MIN_RANKED` (20)
+    ranked games, and a finished month that never reached it gets no page.
+  - **`/vs/<a>-vs-<b>` pages are hand-picked pairs only** (`VS_PAIRS` in
+    `sitegen/versus.py`, at most 15), each built only when both games pass `vs_ok()`.
+    **Never generate every pair** - that is a doorway-page pattern Google penalises.
+    Judge them on 30 days of Search Console before adding more.
   - **The banner's `fetchpriority` made no measurable difference** to LCP; its
     768x432 size is what makes it the LCP element. A smaller size from
     `roblox_api.py` is the untried lever.
