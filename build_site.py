@@ -97,6 +97,17 @@ def main():
         if len(cg) >= 5:
             for i, c in enumerate(cg):
                 c["cat_rank"] = (i + 1, len(cg))
+    # The latest month ranking worth indexing, for "#3 in November's most played"
+    # on a game's own page - the route from a game to /most-popular. Worked out
+    # here as well as in write_month_pages() because the game pages are written
+    # first; it is one indexed read of a month of samples, well under a second.
+    # Only the top MONTH_LINK_TOP are told: "#140 of 150" is not a lead onward.
+    MONTH_LINK_TOP = 25
+    shown_month = next((m for m in reversed(months_to_build(db, cards, now))
+                        if m["index"] and m["ranked"]), None)
+    if shown_month:
+        for i, g in enumerate(shown_month["ranked"][:MONTH_LINK_TOP]):
+            g["c"]["month_pos"] = (i + 1, shown_month)
 
     # Safety net: a site with no games is never what we want, and publishing one
     # would wipe every page. Usually it means MIN_SAMPLES was raised too early.
@@ -212,6 +223,10 @@ def main():
                 f'at a typical moment, and we have seen as many as <b>{a["peak"]:,}</b> at once. ')
         if c.get("rank"):
             lead += f'That makes it <b>{rank_text(c, cat=False)}</b>. '
+        if c.get("month_pos"):
+            mp, ms = c["month_pos"]
+            lead += (f'{"So far in " + ms["name"] + " it is" if ms["current"] else "In " + ms["name"] + " it was"} '
+                     f'<a href="{ms["url"]}">#{mp} of the month&rsquo;s most played</a>. ')
         if facts:
             bd, bh, _ = facts["busy"]
             qd, qh, _ = facts["quiet"]
@@ -516,14 +531,6 @@ def main():
             noindex=thin, modified=iso_day(a["last"])))
 
     print(f"Built {len(cards)} game pages.")
-
-    # ---- the short list of games the search button loads. Kept separate from
-    # data.json, which also carries a week of player counts per game and is far too
-    # big to fetch just to search by name.
-    write("games.json", json.dumps(
-        [{"s": c["slug"], "n": c["name"], "i": c["icon"] or "", "k": search_key(c)}
-         for c in sorted(cards, key=lambda c: c["name"].lower())],
-        separators=(",", ":")))
 
     # ---- the data file the Compare and Plan pages load
     write("data.json", json.dumps({
@@ -1000,9 +1007,44 @@ def main():
 
     # Just enough for the search box. data.json carries every game's whole week
     # and is far too big to fetch just to answer "what is this game called".
+    #
+    # "p" is the site's own pages, so the box finds "updates" or "adopt me vs" as
+    # well as games. It rides in this file rather than a second one because the box
+    # needs both at once and a second request would be a second wait on a phone;
+    # it adds about 3KB. "k" is what is matched (lower case, no apostrophes, the
+    # same rule search_key() follows); "n" is what is shown. A hub is listed only
+    # if THIS build wrote it (WRITTEN), so a page that another part of the build
+    # skipped, or that does not exist yet on this branch, is never offered.
+    def pkey(*words):
+        return " ".join(words).lower().replace("'", "").replace("’", "")
+    hubs = [("/", "All games", "home every game list"),
+            ("/popular", "Most played right now", "most popular top played"),
+            ("/most-popular", "Most popular by month", "most popular ranking top monthly"),
+            ("/trending", "Trending games", "trending up down this week"),
+            ("/growing", "Growing games", "growing rising new"),
+            ("/shrinking", "Shrinking games", "shrinking falling dying dead"),
+            ("/roblox-updates", "Roblox updates this week", "new updates this week patch"),
+            ("/game-updates", "All game updates", "updates update log patch notes changelog"),
+            ("/this-week", "This week in numbers", "this week weekly recap numbers"),
+            ("/events", "Event calendar", "events calendar upcoming"),
+            ("/compare", "Compare games", "compare vs versus side by side"),
+            ("/plan", "Plan a session", "plan quiet busy when to play"),
+            ("/busiest-hours", "When is Roblox busiest?", "busiest hours quiet times best time"),
+            ("/install", "Get the app", "install app home screen notifications"),
+            ("/embed", "Embed a player count", "embed badge widget player count"),
+            ("/about", "About PlayTime", "about contact how it works")]
+    plist = [{"u": u, "n": n, "k": pkey(n, k)} for u, n, k in hubs
+             if ("index.html" if u == "/" else u.lstrip("/") + ".html") in WRITTEN]
+    plist += [{"u": u, "n": f"Most popular Roblox games of {month_name(*map(int, u.rsplit('/', 1)[1].split('-')))}",
+               "k": pkey(month_name(*map(int, u.rsplit('/', 1)[1].split('-'))), "most popular played month ranking")}
+              for u, _, _ in month_sitemap if u.startswith(f"/{MONTH_DIR}/")]
+    plist += [{"u": vs_url(a, b), "n": vs_title_words(a, b),
+               "k": pkey(vs_title_words(a, b), search_key(a), search_key(b), "compare versus")}
+              for a, b in vs_built]
     write("games.json", json.dumps(
-        [{"s": c["slug"], "n": c["name"], "i": c["icon"] or "", "k": search_key(c)}
-         for c in sorted(cards, key=lambda c: c["name"].lower())],
+        {"g": [{"s": c["slug"], "n": c["name"], "i": c["icon"] or "", "k": search_key(c)}
+               for c in sorted(cards, key=lambda c: c["name"].lower())],
+         "p": plist},
         separators=(",", ":")))
     # The events the worker needs to send event notifications. It cannot call Roblox
     # itself - that is a build-time job - and data.json holds a whole week of player
