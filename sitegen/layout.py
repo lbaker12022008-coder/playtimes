@@ -110,6 +110,10 @@ PANEL_MORE = [("/most-popular", "Most popular by month"),
               ("/this-week", "This week in numbers"),
               ("/busiest-hours", "When is Roblox busiest?"),
               ("/about", "About")]
+# /records and /genres are NOT here, on a measurement (2 Dec 2026): on a 390x844
+# phone the panel already scrolls inside its card once sign-in is available
+# (822px of rows in a 763px card signed out, 798px signed in), and each extra row
+# adds 51px to that. The footer and the pages that link them are enough.
 
 # The footer, in four labelled columns rather than one wall of sixteen links. It is
 # the one place every section is linked from every page, which is what keeps a page
@@ -118,7 +122,8 @@ PANEL_MORE = [("/most-popular", "Most popular by month"),
 FOOT_COLS = [
     ("Games", [("/", "All games"), ("/popular", "Most played"),
                ("/most-popular", "Most popular by month"), ("/trending", "Trending"),
-               ("/growing", "Growing"), ("/shrinking", "Shrinking")]),
+               ("/growing", "Growing"), ("/shrinking", "Shrinking"),
+               ("/records", "Player count records"), ("/genres", "Games by genre")]),
     ("Updates and events", [("/roblox-updates", "Roblox updates this week"),
                             ("/game-updates", "All game updates"),
                             ("/this-week", "This week in numbers"),

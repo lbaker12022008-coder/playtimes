@@ -593,6 +593,7 @@ def game_schema(c, a, meta, qa):
                             f'minutes. {c["samples"]:,} readings so far.'),
             "url": url,
             "temporalCoverage": f'{iso_day(a["first"])}/{iso_day(a["last"])}',
+            "dateModified": iso_day(a["last"]),
             "measurementTechnique": "Repeated sampling of the public Roblox player count",
             "variableMeasured": "Concurrent players",
             "isAccessibleForFree": True,
