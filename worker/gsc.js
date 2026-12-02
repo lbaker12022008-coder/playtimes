@@ -204,8 +204,12 @@ export async function syncGsc(env) {
 
   const [daily, queries, pages, devices] = await Promise.all([
     query(site, token, { ...base, dimensions: ["date"], rowLimit: 60 }),
-    query(site, token, { ...base, dimensions: ["query"], rowLimit: 100 }),
-    query(site, token, { ...base, dimensions: ["page"], rowLimit: 100 }),
+    /* 1,000, not 100. At 100 rows the query list covered 4.2% of the site's
+       impressions while holding 30% of its clicks, so the panel could show a
+       healthy list and a poor headline and explain neither. Google allows 25,000;
+       1,000 is where this site's tail goes flat and keeps the response small. */
+    query(site, token, { ...base, dimensions: ["query"], rowLimit: 1000 }),
+    query(site, token, { ...base, dimensions: ["page"], rowLimit: 1000 }),
     /* Google's own aggregate split, which is not visitor data of ours and costs
        nothing extra: it is the one honest answer we can give to "mobile or desktop". */
     query(site, token, { ...base, dimensions: ["device"], rowLimit: 10 })
@@ -232,12 +236,36 @@ export async function syncGsc(env) {
     ? rows.map((r) => r.date).sort().slice(-1)[0]
     : endDate;
 
+  const allQueries = tidy(queries, "query");
+  const allPages = tidy(pages, "page");
+
+  /* How much of the site these lists actually account for.
+     It is worked out over EVERYTHING fetched and then the lists are cut down for
+     display, so the figure describes the fetch and not the slice - a coverage
+     number computed over the rows that survived would always say 100%.
+     The site total comes from the device split, which is an independent
+     aggregate: it agreed with the by-day total to the impression when checked. */
+  const sum = (rows, k) => rows.reduce((t, r) => t + (r[k] || 0), 0);
+  const devs = tidy(devices, "device");
+  const coverage = {
+    site: { impressions: sum(devs, "impressions"), clicks: sum(devs, "clicks") },
+    queries: { rows: allQueries.length, impressions: sum(allQueries, "impressions"),
+               clicks: sum(allQueries, "clicks") },
+    pages: { rows: allPages.length, impressions: sum(allPages, "impressions"),
+             clicks: sum(allPages, "clicks") }
+  };
+
+  /* Only the top 200 of each are STORED. The whole 1,000 is of no use to a panel
+     that draws fifteen bars, and this payload is sent to the browser on every
+     dashboard load. The coverage figures above already carry what the long tail
+     had to say. */
   const payload = {
     site, from: startDate, to: lastDay, fetched: now(),
     daily: rows,
-    queries: tidy(queries, "query"),
-    pages: tidy(pages, "page"),
-    devices: tidy(devices, "device")
+    queries: allQueries.slice(0, 200),
+    pages: allPages.slice(0, 200),
+    devices: devs,
+    coverage
   };
   await put(env, "gsc_data", JSON.stringify(payload));
   await put(env, "gsc_error", "");

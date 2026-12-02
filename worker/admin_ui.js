@@ -1430,7 +1430,8 @@ function pSearch() {
     barRows((g.queries || []).slice(0, 15).map(function (q) {
       return { label: q.query, v: q.impressions,
         right: num(q.clicks) + ' / ' + num(q.impressions) };
-    })) + '<p class="flag">Clicks / impressions. Sorted by impressions.</p></div>' +
+    })) + '<p class="flag">Clicks / impressions. Sorted by impressions.</p>' +
+    coverNote(g) + '</div>' +
     '<div class="card"><h2>Pages Google sends people to</h2>' +
     barRows((g.pages || []).slice(0, 15).map(function (p) {
       return { label: String(p.page).replace('https://playtimestats.com', ''), v: p.impressions,
@@ -1547,6 +1548,27 @@ function dl(list) {
    has finalised and reported nothing for is a day with no clicks, which really is
    zero. The window itself already stops at the last day Google answered for, so
    this never fills past the end either - see gsc.js. */
+/* How much of the site the list above is actually describing, which is the one
+   thing that makes a 6% list and a 0.86% headline make sense together instead of
+   looking like a contradiction. Measured 2 Dec 2026: the named searches carry a
+   third of the clicks off a twentieth of the impressions, so the low site-wide
+   rate is a vast tail of searches we appear in and nobody wants us for - NOT the
+   titles on the pages that work, which was the obvious and wrong reading.
+   Drawn only when the numbers are there, so an older stored payload is not a gap. */
+function coverNote(g) {
+  var c = g.coverage || {}, s = c.site || {}, q = c.queries || {};
+  if (!s.impressions || !q.impressions) return '';
+  var ip = 100 * q.impressions / s.impressions;
+  var cp = s.clicks ? 100 * q.clicks / s.clicks : 0;
+  return '<p class="flag">These ' + num(q.rows) + ' searches are <b>' +
+    ip.toFixed(1) + '%</b> of everything Google showed you and <b>' +
+    cp.toFixed(0) + '%</b> of every click you got, at ' +
+    (100 * q.clicks / q.impressions).toFixed(1) + '% - against ' +
+    (100 * s.clicks / s.impressions).toFixed(2) + '% across the whole site. ' +
+    'The gap is the long tail of searches you turn up in and nobody wants you ' +
+    'for, not the pages that work.</p>';
+}
+
 function gscSeries() {
   var g = D.gsc || {};
   if (g.state !== 'ok') return [];
