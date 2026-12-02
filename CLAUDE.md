@@ -15,6 +15,27 @@ A website called **PlayTime** that shows when popular Roblox games are busiest a
 6. Cloudflare Workers (project `playtimes`) auto-deploys from `main` within seconds of each push. Its deploy command must be plain `npx wrangler deploy`; settings now come from `wrangler.jsonc`.
 
 ## Finding new games (`discover.py`)
+**PAUSED 1 Dec 2026, and both of its starters are off.** Google's November 2026
+core update completed on 24 Nov and the site's search impressions fell from 5,012
+a day to 13 on that same day (see "The November 2026 core update" below). Nothing
+in this script caused that - but it was quadrupling the site while Google was
+reassessing it: **304 pages on 14 Nov, 781 by 20 Nov, 1,185 by 1 Dec**, at ten
+games and fifty pages a morning, bound for `MAX_TOTAL` 400 games and roughly
+2,000 pages, and by then reaching games almost nobody searches for. Growing a
+three-week-old site fourfold with pages that cannot earn traffic is the opposite
+of what a core update rewards.
+
+- **Turning it back on means uncommenting TWO things**, and switching off only one
+  is why both are named here: the `schedule` in `.github/workflows/discover.yml`
+  **and** the `discover.yml` entry in `JOBS` in `worker/kick.js`. The worker's
+  cron is what actually starts these jobs; the workflow's own `schedule` is the
+  backstop for a lost token, so turning off either alone looks done and carries on
+  adding ten games a day.
+- Nothing is deleted, and **a hand-run from the Actions tab still works** and still
+  defaults to a dry run. The collector still reads all 310 games already in
+  `games.txt`; only the finding of NEW ones is paused.
+- The rest of this section describes how it works and still applies.
+
 Roblox's front page turns over in weeks. A game can go from nothing to 50,000 players
 in days, and nobody searching for its quiet hours would find us. `discover.py` reads
 Roblox's own charts once a day and appends what is missing to `games.txt`, so the site
@@ -99,7 +120,42 @@ keeps up without anyone remembering to check.
   - **Everything collected before this date is still polluted, and none of it has
     been cleaned.** An "all time" figure on the dashboard is therefore mostly us;
     only 22 Nov 2026 onwards means anything.
+  - **And most of what came AFTER is crawlers, not people** (measured 1 Dec 2026,
+    when the owner asked whether the page views were real). On 1 Dec the site
+    recorded **642 views across 487 different pages, 415 of them seen exactly
+    once** - which is a sweep of the sitemap, not anyone browsing - while only
+    **100 reading-time beacons** arrived, so 542 views never stayed long enough to
+    close a page. Google sent **zero clicks** that whole week, so almost none of it
+    came from search. The spike (420 views on 30 Nov, 642 on 1 Dec, against ~110 a
+    day before) lines up with requesting the AdSense review, which crawls the site.
+    - **`navigator.webdriver` only catches OUR testing**, as the note above
+      already says. Googlebot and Google's AdSense crawler both run JavaScript and
+      do not set that flag, so they are counted as views.
+    - **Honest reading of the numbers: a few dozen real people a day, not
+      hundreds.** The reading beacons are the closest thing to a person, and even
+      those averaged 11.7 seconds on 1 Dec - a glance, not the 35-70 seconds real
+      readers showed before.
+    - Filtering known crawler user agents server-side would follow the
+      `navigator.webdriver` precedent exactly - read and thrown away, nothing
+      stored, `POLICY_DATE` unmoved - and was **offered and not yet asked for**.
 - `build_site.py` writes `worker/stats.js` on every `docs` build; the dashboard reads it. Preview builds skip it.
+- **Clock times are Mountain time; DAY totals are still UTC and still say so**
+  (1 Dec 2026, owner's request). Only the clock moved, and the split is deliberate:
+  `views` and `dwell` store a **day**, which is what the two beacons write, so
+  shifting that boundary would move views between days and **cannot be done at all
+  for the days already recorded** - the time of day was never kept. A real moment
+  can be re-expressed in another zone; a day cannot. The Recent runs card says this
+  once, so the two kinds of time are not read as a contradiction.
+  - Worked out with the browser's own timezone database (`America/Denver`) rather
+    than by subtracting seven hours, so it stays right when the clocks change, and
+    the column heading prints whatever the browser reports - **MST** half the year,
+    **MDT** the other half - rather than naming a zone we assumed. `ZLBL` and the
+    numbers come from the same attempt, so if a browser will not do timezones at
+    all both fall back to UTC and the heading says UTC.
+  - **Writing this broke the worker in the way this file keeps warning about**: two
+    table names quoted in backticks **inside a comment** ended the template literal.
+    The parse check caught it, which is exactly why that check exists - and it is
+    the second time the warning itself has caused the fault.
 - **The charts are drawn the way the site draws its own** (23 Nov 2026, owner's
   request: "make them the same as the ones on the live site, with the dots and
   everything"). `lineChart` now puts a dot on every reading like `dayGraph`, takes
@@ -1508,6 +1564,36 @@ All of this lives in `build_site.py`. Nothing here is a trick: every number a pa
     `/data.json`, `/games.json`, `/events.json`, both sitemaps, `robots.txt`, the
     icons, `/api/me`, `/admin` and `/auth/login` are all untouched. No chain is
     longer than two hops and none loops.
+- **`lastmod` is each page's OWN date, and must never be the newest player count
+  again** (1 Dec 2026). Every game sub-page used `iso_day(a["last"])` - the newest
+  reading, always minutes old - so the sitemap told Google that **1,166 of its
+  1,185 pages had changed today, on every one of the four daily builds**. A
+  `lastmod` nobody can rely on is one Google learns to ignore, and 1,185 pages all
+  moving at once reads as churn rather than as a site being looked after.
+  - A **game page and a questions page keep the reading date**, because that one is
+    defensible: their averages, trend and verdict really are recomputed daily.
+  - The other three are dated from what they are actually made of, which we already
+    fetch: `events` from the latest `createdUtc` among the game's events, `updates`
+    from the later of `createdUtc` and `start` across events that have **already
+    started** (that page gains a row when an update starts as much as when it is
+    announced), `passes` from the latest `created` among the game passes.
+  - **`content_day()` takes a FLOOR and it is not padding.** Natural Disaster
+    Survival's game passes were made in 2017, so the first run dated that page
+    `2017-06-16` - a page first built in November 2026. That is the same untruth as
+    stamping everything with today, pointing the other way, and it invites Google to
+    treat a current page as ancient. The floor is the game's first reading, which is
+    when the page could first have existed.
+  - **Privacy and Terms carry `POLICY_DATE`**, parsed by `policy_day()` rather than
+    typed a second time, and written into the pages as well so the page and the
+    sitemap cannot disagree. **About keeps today** - it states counts computed from
+    the data, so it really does move daily.
+  - **`changefreq` is gone.** It said "daily" on every page including the Terms of
+    Service, which was the same untruth, and Google has ignored the field for years,
+    so dropping it beats inventing a per-page value. `priority` stays: also ignored,
+    but at least not a claim about the world.
+  - Measured on a full preview build off real data: 5 distinct dates became 33,
+    nothing before collection started and nothing in the future, and every page's
+    `article:modified_time` matches its sitemap entry.
 - **Three separate switches decide what Google sees**: `NOINDEX` for the whole site while designing, `noindex=True` for one page, and `sitemap.xml` for the list we actually ask Google to look at. `index_ok(card)` is the gate: a game needs 3+ days of history and to have been seen in 48+ of the week's 168 hours. Below that it keeps its page (it still works and is still linked) but is noindexed and left out of the sitemap, so the site never fills up with "too new to say" pages.
 - **The facts are in the HTML, not only in the charts.** Everything from `DAYS` down to `game_schema()` in the "page sections" part of `build_site.py` writes a game's numbers out as text: the opening paragraph, `facts_html`, `short_answer`, `hours_table_html` (all 168 hours as a real table, inside a `<details>`), `history_html` (the day-by-day player count history) and `faq_html`. The charts, the heatmap and the countdown are still drawn by the browser, because only the browser knows the visitor's timezone. **Anything the builder writes is in UTC and says so**; the browser replaces `#best` and `#quiet` with the same fact on the reader's own clock.
 - **Every answer on a questions page links to the part of the game page that
@@ -1562,6 +1648,47 @@ All of this lives in `build_site.py`. Nothing here is a trick: every number a pa
 - **`sitemap.xml`** is the real sitemap, with `lastmod` per page. `sitemap.txt` is still written so an address already given to Google keeps working. **Sitemaps need full web addresses**, so they are useless until `DOMAIN` is set; the build prints a warning when it is empty.
 - **`docs/404.html`** is a real page, and `worker/index.js` hands it back with a 404 status through the `ASSETS` binding in `wrangler.jsonc`. Do **not** set `not_found_handling` in `wrangler.jsonc`: Cloudflare would then answer every unmatched address itself and the worker would never run, breaking `/admin`, `/api/*` and sign-in.
 - **`check_seo.py`** skips `/admin` and `/api/*`, because the worker answers those and there is no file to find. It reads a built folder and reports broken links, missing or duplicated titles and descriptions, a canonical that points at the wrong page, skipped heading levels, pictures with no alt text, structured data that is not valid JSON, and sitemap entries that do not exist. `python check_seo.py preview` after a preview build, `python check_seo.py docs` after a real one. The build workflow runs it and prints the report, but never fails the build on it.
+
+## The November 2026 core update
+**Google's November 2026 core update began on 10 Nov and Google confirmed it
+complete on 24 Nov 2026. This site's search traffic collapsed on the same day.**
+Diagnosed 1 Dec 2026 after the owner confirmed Search Console showed no manual
+action and no security issue.
+
+      date      impressions  clicks  avg position
+      20 Nov          5,012      33           7.3   <- peak
+      23 Nov          2,573      21           7.5
+      24 Nov            342       1           9.1   <- rollout completes
+      25 Nov             13       0           5.2
+      29 Nov             48       0          15.3
+
+- **It is a demotion, not a deindexing, and the difference matters.** The pages are
+  still indexed and still being shown - 13 to 48 impressions a day - at position
+  15-19 instead of 7. If something were technically broken, impressions would be
+  zero. Core updates routinely land their biggest moves in the final days of a
+  rollout.
+- **Ruled out, by measuring rather than reasoning**, and worth not re-doing:
+  `robots.txt` allows everything; every page answers 200 with `index,follow`;
+  canonicals are right; the sitemap serves; **Googlebot is served normally with no
+  Cloudflare challenge** (requested with its user agent - this was the prime
+  suspect); and all 1,185 indexable pages have a **distinct title and a distinct
+  description**, zero duplicates.
+- **The `site-upgrade` merge is NOT the cause**, though it is how we found that it
+  reached `main` on 23 Nov 16:56 despite the note saying it needed asking for by
+  name. The slide starts **21 Nov**, three days earlier, and that merge made pages
+  longer and fixed invented claims.
+- **Republishing creators' text is not the problem either.** On an updates page the
+  creators' own words are a median **15%** of it; only 33 of 267 are half or more.
+- **What was done about it**: `discover.py` paused (above) and `lastmod` made honest
+  (under Search engines). Both reduce what a core update punishes and are worth
+  keeping whether or not rankings return.
+- **Google's own guidance is to wait a full week after completion before judging**,
+  which was 1 Dec. The stored figures run three days behind, so recovery would show
+  around 4-5 Dec. One source reported a December 2026 core update already
+  announced, unconfirmed - so movement in the following weeks may not mean what it
+  appears to.
+- **Correlation, not proof.** The date match is very strong and every alternative
+  above was eliminated, but it remains correlation.
 
 ## The site upgrade (branch `site-upgrade`, on the dev copy, NOT live)
 Everything in this section is on the `staging` branch and therefore on
