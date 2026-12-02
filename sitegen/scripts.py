@@ -1096,7 +1096,10 @@ DATA=d;if(DATA.games.length<2){$('vsay').innerHTML='<p class="none">We need at l
 'enough player counts before you can compare them.</p>';return}
 var p=new URLSearchParams(location.search);
 var pd=parseInt(p.get('d'),10);if(pd>=0&&pd<=6)day=pd;
-opts($('ga'),p.get('a')||DATA.games[0].s);opts($('gb'),p.get('b')||DATA.games[1].s);
+/* A game named in the address may have left the site since the link was made (a
+   saved comparison is the likeliest way to arrive with one), so an unknown name
+   falls back to the default rather than leaving an empty dropdown. */
+opts($('ga'),find(p.get('a'))?p.get('a'):DATA.games[0].s);opts($('gb'),find(p.get('b'))?p.get('b'):DATA.games[1].s);
 if($('ga').value===$('gb').value)$('gb').selectedIndex=($('ga').selectedIndex+1)%DATA.games.length;
 /* The day buttons are in the page already, so the row is there before the data is. */
 Array.prototype.forEach.call($('days').querySelectorAll('button'),function(b,i){

@@ -1329,6 +1329,31 @@ background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12p
 .cmprec li a:hover,.cmprec li a:focus-visible{color:var(--acc)}
 .cmprec li button{flex:none;width:40px;min-height:40px;border:0;background:none;color:var(--mut);font-size:1.2rem;cursor:pointer;border-radius:999px}
 .cmprec li button:hover,.cmprec li button:focus-visible{color:var(--ink)}
-.cmprec p.small{margin:8px 0 0}"""
+.cmprec p.small{margin:8px 0 0}
+
+/* Phone pass over the 2 Dec 2026 pages, measured at 320, 390 and 768 with real
+   device emulation. Nothing scrolled the PAGE sideways; what was wrong was inside.
+   - Ranking tables (/most-popular-roblox-games/<month>, /game-updates,
+     /roblox-week/<week>, /vs/) were 24-140px wider than their .wrap on a 390px
+     phone, so the last column sat off the edge with nothing to say it was there.
+     The last column was nowrap for the sake of its numbers, which also kept its
+     HEADING ("Days counted") on one line at 117px; a number has no space in it,
+     so letting that column wrap moves no number, only words. The cell padding
+     comes in a little on a phone as well. The 168-hour table is .hourtbl and is
+     meant to scroll, so it is not touched.
+   - Tap targets: the grid/list toggle was 34x30, plain drawers ("Every day as a
+     table", "See the text to copy", "Show 56 more") 27px tall and the /embed
+     style choices about 35px. All are 40px or more below 900px now.
+   Two classes or an element plus a class throughout, per the specificity rule. */
+@media(max-width:620px){
+.wrap .tbl th:last-child,.wrap .tbl td:last-child{white-space:normal}
+.wrap .tbl td,.wrap .tbl th{padding:7px 5px}
+}
+@media(max-width:360px){.wrap .tbl{font-size:.88rem}}
+@media(max-width:900px){
+div.vtog button{width:40px;height:40px}
+details:not([class])>summary,details.wkmore>summary{padding-top:9px;padding-bottom:9px;margin:0}
+.emb .emstyle label{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 16px 0 0}
+}"""
 
 CSS = CSS.replace("__LIGHT__", LIGHT).replace("__DARK__", DARK)
