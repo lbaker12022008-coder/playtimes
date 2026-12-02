@@ -136,6 +136,35 @@ keeps up without anyone remembering to check.
       those averaged 11.7 seconds on 1 Dec - a glance, not the 35-70 seconds real
       readers showed before.
     - **Built the same day: `worker/notpeople.js`.** See below.
+  - **And then ALL OF IT was deleted, on 2 Dec 2026**, at the owner's instruction
+    ("delete all of the bots"), once the filter above was live and proven.
+    - **1,249 view rows (1,750 views) and 331 reading rows (561 reads) went** -
+      everything from 23 Nov to 2 Dec, the whole of both tables.
+    - **"All the bots" and "all of it" were the same set, and that is the point.**
+      No User-Agent was ever stored, so there is nothing in the database to tell a
+      bot row from a human row after the fact; separating them would have meant
+      guessing, and a guess presented as data is worse than an empty table. Every
+      single day also carried the sweep ratio - **1.2 to 2.2 views per distinct
+      page**, where a person reads two or three pages and a crawler reads one each
+      of hundreds - and Google sent **zero clicks** from 25 to 29 Nov, so none of
+      it could have come from search.
+    - **Backed up first** to `.backup/views_20261202T045033Z.json` and
+      `dwell_20261202T045033Z.json` (gitignored), the same way the 23 Nov
+      clear-out was, so it can come back.
+    - **Nothing else was touched**: `todos` (9 rows) and `users` (6 rows) are
+      intact, and so are saved games and the push tables.
+    - **The empty state was PROVEN, not assumed**, because completely empty is a
+      state these tables had never been in since launch and the owner would have
+      found out by opening the page. 30 checks ran the real SQL from
+      `analytics.js` against an empty SQLite built from the project's own schema
+      files, at 7, 30 and 90 days: the chart series comes back a **full run of
+      zeroes rather than a short array**, `change()` is `null` rather than 0 or
+      Infinity, the weekday breakdown still has seven entries, and no `NaN` or
+      `Infinity` appears anywhere in the payload.
+    - **So figures from 2 Dec 2026 onwards are people**, and there is no longer
+      any period on the dashboard that needs a caveat. The previous note's rule -
+      date an exclusion from when the change went LIVE, not when it was written -
+      is why the cutoff is the deploy and not the commit.
 
 - **Robots are not counted, and the User-Agent is read and thrown away**
   (`worker/notpeople.js`, 1 Dec 2026). `navigator.webdriver` catches a *driven*
@@ -334,7 +363,8 @@ can trust is worse than the plain one it replaces.
   104 pages, 22 Nov 156 across 114, which is a sweep and not a person - and the
   dashboard flagged any window reaching into them.
   - **645 view rows and 470 reading rows went**, everything up to and including
-    22 November: 1,919 of 2,121 views. What is left is 46 genuine views from 23 Nov.
+    22 November: 1,919 of 2,121 views. What was left was 46 genuine views from
+    23 Nov - and that too has since gone; see the second clear-out below.
     A copy was written to `.backup/` (gitignored) first, so it can come back.
   - **The old boundary was a day too early**, which is worth knowing if this ever has
     to be done again. The commit that made the beacons skip automated browsers was
