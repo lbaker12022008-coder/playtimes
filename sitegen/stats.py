@@ -56,6 +56,8 @@ def analyze(rows):
               first - a day still in progress is left out, see DAY_HOURS_MIN
       trend   % change, last 7 days against the 7 days before
       month   % change, last 14 days against the 14 days before
+      change30 % change, last 30 days against the 30 days before, or None until
+              each window holds CHANGE30_DAYS days with readings (see change30())
       avg7    typical players over the last 7 days
       peak    the most players we have ever seen
       spikes  days that were much busier than usual
@@ -241,6 +243,24 @@ def analyze(rows):
         b = typical(today - 2 * span + 1, today - span, 24)
         return round((a - b) / b * 100, 1) if a and b else None
 
+    def change30():
+        """The last 30 days against the 30 before, each the typical moment of its
+        days exactly as `trend` is - or None until BOTH windows hold CHANGE30_DAYS
+        days with readings in them.
+
+        A new field rather than a change to `month`, which is really 14 days
+        against 14 and feeds verdict(). Measured 2 Dec 2026: no game qualifies
+        yet (the oldest had 32.9 days), the launch games start to around
+        31 Dec 2026, and until then the pages print nothing about it at all.
+        """
+        a_days = sum(1 for d in range(today - 29, today + 1) if d in day_hrs)
+        b_days = sum(1 for d in range(today - 59, today - 29) if d in day_hrs)
+        if a_days < CHANGE30_DAYS or b_days < CHANGE30_DAYS:
+            return None
+        a = typical(today - 29, today, 24)
+        b = typical(today - 59, today - 30, 24)
+        return round((a - b) / b * 100, 1) if a and b else None
+
     peak_at = max(rows, key=lambda r: r[1])[0]
     rec = records(by_day, day_hrs)
     # A "best week" below the week we are in now is not a record, it is a run of
@@ -252,7 +272,7 @@ def analyze(rows):
     if rec and rec["week"] and avg7 > rec["week"][2]:
         rec["week"] = None
     return {"week": week, "daily": daily, "peaks": peaks,
-            "trend": change(7), "month": change(14),
+            "trend": change(7), "month": change(14), "change30": change30(),
             "avg7": avg7,
             "peak": max(p for _, p in rows),
             "spikes": find_spikes(daily),
@@ -298,6 +318,12 @@ def analyze(rows):
 # month a "record" is only ever the week it trended. Four weeks is where the
 # record starts to say something about the game rather than about our arrival.
 RECORD_DAYS = 28
+
+# How many days with readings EACH 30-day window needs before the 30-day change is
+# printed. From the data audit of 2 Dec 2026: 25 of 30 tolerates an outage like the
+# one on 30 Nov - 1 Dec 2026 without letting a half-empty month speak. Below it the
+# pages say nothing at all, rather than "not enough data yet".
+CHANGE30_DAYS = 25
 
 
 def records(by_day, day_hrs):

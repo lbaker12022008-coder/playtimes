@@ -445,10 +445,18 @@ def main():
         nxt = next_update(pattern, now)
         # Ordered by what somebody searching "when is the next X update" actually
         # wants, because the later ones are the ones that drop out on a long name.
+        # Opens with the next expected update and how many are listed (2 Dec 2026):
+        # those are the two things the searches arriving here ask - "when is the
+        # next X update", "X updates in order" - and the snippet is all they see.
+        # "Listed", never "all": Roblox's events endpoint only reaches back so far.
+        # Never "patch notes": what we list is what the creators announced as
+        # events, and we hold no patch notes to claim.
+        n_upd = len(past_ev)
         upd_desc = fit_desc(
-            f"Every {name} update in order.",
-            [f"Next update likely {when(nxt)}." if nxt else "",
-             f"{len(past_ev)} of them since {when(past_ev[-1]['start'])}." if past_ev else "",
+            (f"Next update expected {when(nxt)}. " if nxt else "")
+            + (f"{n_upd} {name} updates listed in order." if n_upd > 1
+               else f"Every {name} update in order."),
+            [f"Since {when(past_ev[-1]['start'])}." if n_upd > 1 else "",
              f"Latest: {past_ev[0]['title']} ({when(past_ev[0]['start'])})."
              if past_ev else ""],
             "Changelog, update log and player count jumps.")
@@ -503,9 +511,16 @@ def main():
                                  "title": past_ev[0]["title"], "n": len(past_ev)})
 
         write(f"game/{s}.html", page(
-            seo_title(*([f"{name} ({alias}) Player Count Today, Peak & Graph",
+            # The first choice is the ONE variable being tested for click-through
+            # (2 Dec 2026): the best time to play is what no other player-count
+            # site offers. Everything after it is the chain that was there before,
+            # so a name too long for it falls back exactly as it used to. Judge it
+            # on 28 days of Search Console CTR before changing anything else here.
+            seo_title(*([f"{name} ({alias}) Player Count, Peak & Best Time to Play",
+                         f"{name} ({alias}) Player Count Today, Peak & Graph",
                          f"{name} ({alias}) Player Count & Peak"] if alias else [])
-                      + [f"{name} Player Count Today, Peak & Graph",
+                      + [f"{name} Player Count, Peak & Best Time to Play",
+                         f"{name} Player Count Today, Peak & Graph",
                          f"{name} Player Count, Peak & Graph",
                          f"{name} Player Count & Peak",
                          f"{name} Player Count Today",

@@ -209,6 +209,30 @@ def span_text(t0, t1):
     return f"{when(t0)} to {when(t1)}"
 
 
+def change30(c, a):
+    """The 30-day change, or None wherever it must not be shown.
+
+    analyze() leaves it None until each 30-day window has CHANGE30_DAYS days with
+    readings; on top of that only a game that passes index_ok() shows it. With
+    either missing, the pages print NOTHING - no row, no sentence, no "not enough
+    data yet" - because on 2 Dec 2026 that would have been every page on the site.
+    """
+    t = a.get("change30")
+    return t if t is not None and index_ok(c) else None
+
+
+def change30_sentence(name, t):
+    """One plain sentence for the FAQ, or "" when there is no 30-day change."""
+    if t is None:
+        return ""
+    if abs(t) < 5:
+        return (f" Over the last 30 days it has held steady, about the same as the "
+                f"30 days before.")
+    return (f" Over the last 30 days a typical moment in {name} has been about "
+            f"{abs(t):.0f}% {'busier' if t > 0 else 'quieter'} than in the 30 days "
+            f"before.")
+
+
 def facts_html(c, a, f, meta=None):
     """The key numbers as a list, so they are in the page itself and not only in a chart."""
     rows = [("Latest player count", f'{a["latest"][1]:,}',
@@ -250,6 +274,9 @@ def facts_html(c, a, f, meta=None):
     if meta.get("created"):
         rows.append(("Came out", when(meta["created"]), f'first released {ago(meta["created"])}'))
     rows += [("Compared to last week", trend_html(a["trend"]), "last 7 days against the 7 before")]
+    if change30(c, a) is not None:
+        rows.append(("Compared to last month", trend_html(change30(c, a)),
+                     "last 30 days against the 30 before"))
     if f:
         bd, bh, _ = f["busy"]
         qd, qh, _ = f["quiet"]
@@ -401,30 +428,50 @@ def faq_html(c, a, f, meta, pattern):
     """
     name = c["name"]
     lt, lp = a["latest"]
-    qa = [(f"How many people are playing {name} right now?",
-           f"At our most recent check, at {stamp(lt)}, {lp:,} people were playing {name}. "
-           f"We read Roblox's public player count about three times an hour and refresh this "
-           f"page four times a day, so that number can be a few hours old. At a typical "
-           f"moment over the last week there were about {a['avg7']:,}.")]
-    qa.append((f"What is the highest player count {name} has had?",
-               f"The most people we have seen in {name} at once is {a['peak']:,}, on "
-               f"{when(a['peak_at'])}."
-               + (f" This week the highest was {a['high7'][1]:,}, at {stamp(a['high7'][0])}."
-                  if a["high7"] else "")
-               + record_sentence(a)
-               + f" We have been counting since {when(a['first'])}, so a record from before "
-               f"then would not show here."))
+    # The ORDER is the point (2 Dec 2026). This page's first five questions used to
+    # be right now, highest, lowest, how many play and the best time - the game
+    # page's own headline numbers, restated - and Google left some questions pages
+    # "crawled, not indexed" beside the game page they repeated. So the page now
+    # opens with what the game page lacks or only touches: is it dead, visits,
+    # likes, when it came out, when it updates and where it ranks. The headline
+    # numbers still follow, answered in full, so nothing was taken away. Every
+    # answer still answers only the question above it.
+    qa = []
+    # verdict()[3], never [2]: this question has already been answered "Yes" by the
+    # live count in front of it, and [2] opens by answering "Is X dead?" instead.
+    qa.append((f"Do people still play {name}?",
+               (f"Yes. {lp:,} people were playing {name} at our last check, at {stamp(lt)}. "
+                if a["avg7"] else "")
+               + re.sub(r"</?b>", "", verdict(a)[3])
+               + change30_sentence(name, change30(c, a))))
+    if meta and meta.get("visits"):
+        qa.append((f"How many visits does {name} have?",
+                   f"Roblox reports {meta['visits']:,} total visits for {name} so far"
+                   + (f", and it was first released {ago(meta['created'])}."
+                      if meta.get("created") else ".")))
+    if meta and meta.get("likes"):
+        votes = meta["likes"] + (meta.get("dislikes") or 0)
+        qa.append((f"How many likes does {name} have?",
+                   f"Roblox reports {meta['likes']:,} likes for {name}"
+                   + (f", which is {meta['likes'] / votes:.0%} of the {votes:,} people who "
+                      f"voted on it." if votes else ".")))
+    if meta and meta.get("created"):
+        qa.append((f"When did {name} come out?",
+                   f"{name} was first released on Roblox on {when(meta['created'])}, "
+                   f"{ago(meta['created'])}."))
+    if pattern:
+        every = f", roughly every {pattern['every']} days" if pattern.get("every") else ""
+        hour = f" at about {hour12(pattern['hour'])} UTC" if pattern.get("hour") is not None else ""
+        qa.append((f"When does {name} update?",
+                   f"Updates and events usually land on a {DAYS[pattern['wd']]}{hour}{every}. "
+                   f"That comes from the last {pattern['n']} updates the creators announced "
+                   f"on Roblox plus the days we saw the player count jump."))
     if c.get("rank"):
         qa.append((f"How popular is {name}?",
                    f"{name} is {rank_text(c)}, ranked by how many people play at a "
                    f"typical moment over the last 7 days. That is about {a['avg7']:,} "
                    f"players. This ranks only the games on this site, not every game "
                    f"on Roblox."))
-    if a["low7"]:
-        qa.append((f"What is the lowest player count {name} has?",
-                   f"The fewest people we saw in {name} over the last 7 days was "
-                   f"{a['low7'][1]:,}, at {stamp(a['low7'][0])}. That is everybody in the "
-                   f"game at that moment, across every server."))
     qa.append((f"How many people play {name}?",
            f"About {a['avg7']:,} people are in {name} at a typical moment, averaged over "
            f"the last 7 days. The most we have ever recorded at once is {a['peak']:,}. "
@@ -444,34 +491,24 @@ def faq_html(c, a, f, meta, pattern):
         qa.append((f"When is {name} busiest?",
                    f"{DAYS[bd]} around {hour12(bh)} UTC is its busiest hour in a typical "
                    f"week, with about {bv:,} players.{extra}"))
-    # verdict()[3], never [2]: this question has already been answered "Yes" by the
-    # live count in front of it, and [2] opens by answering "Is X dead?" instead.
-    qa.append((f"Do people still play {name}?",
-               f"Yes. {lp:,} people were playing {name} at our last check, at {stamp(lt)}. "
-               + re.sub(r"</?b>", "", verdict(a)[3])
-               if a["avg7"] else re.sub(r"</?b>", "", verdict(a)[3])))
-    if pattern:
-        every = f", roughly every {pattern['every']} days" if pattern.get("every") else ""
-        hour = f" at about {hour12(pattern['hour'])} UTC" if pattern.get("hour") is not None else ""
-        qa.append((f"When does {name} update?",
-                   f"Updates and events usually land on a {DAYS[pattern['wd']]}{hour}{every}. "
-                   f"That comes from the last {pattern['n']} updates the creators announced "
-                   f"on Roblox plus the days we saw the player count jump."))
-    if meta and meta.get("likes"):
-        votes = meta["likes"] + (meta.get("dislikes") or 0)
-        qa.append((f"How many likes does {name} have?",
-                   f"Roblox reports {meta['likes']:,} likes for {name}"
-                   + (f", which is {meta['likes'] / votes:.0%} of the {votes:,} people who "
-                      f"voted on it." if votes else ".")))
-    if meta and meta.get("created"):
-        qa.append((f"When did {name} come out?",
-                   f"{name} was first released on Roblox on {when(meta['created'])}, "
-                   f"{ago(meta['created'])}."))
-    if meta and meta.get("visits"):
-        qa.append((f"How many visits does {name} have?",
-                   f"Roblox reports {meta['visits']:,} total visits for {name} so far"
-                   + (f", and it was first released {ago(meta['created'])}."
-                      if meta.get("created") else ".")))
+    qa.append((f"What is the highest player count {name} has had?",
+               f"The most people we have seen in {name} at once is {a['peak']:,}, on "
+               f"{when(a['peak_at'])}."
+               + (f" This week the highest was {a['high7'][1]:,}, at {stamp(a['high7'][0])}."
+                  if a["high7"] else "")
+               + record_sentence(a)
+               + f" We have been counting since {when(a['first'])}, so a record from before "
+               f"then would not show here."))
+    if a["low7"]:
+        qa.append((f"What is the lowest player count {name} has?",
+                   f"The fewest people we saw in {name} over the last 7 days was "
+                   f"{a['low7'][1]:,}, at {stamp(a['low7'][0])}. That is everybody in the "
+                   f"game at that moment, across every server."))
+    qa.append((f"How many people are playing {name} right now?",
+               f"At our most recent check, at {stamp(lt)}, {lp:,} people were playing {name}. "
+               f"We read Roblox's public player count about three times an hour and refresh this "
+               f"page four times a day, so that number can be a few hours old. At a typical "
+               f"moment over the last week there were about {a['avg7']:,}."))
     # Each answer ends with a link to the part of the game page that shows it - the
     # graphs and the key numbers live there, and Google may send a search to either
     # page. Only the HTML gets the links; qa stays plain text for the structured data.
