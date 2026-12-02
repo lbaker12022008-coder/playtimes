@@ -339,13 +339,76 @@ var usDate = function (iso) {
   var p = String(iso).slice(0, 10).split('-');
   return p.length === 3 ? p[1] + '/' + p[2] + '/' + p[0] : String(iso);
 };
-/* The same, with the clock, for the rows that list when something ran. UTC, as
-   their column headings already say. */
+/* Clock times are shown in the owner's own Mountain time, worked out with the
+   browser's own timezone database rather than by subtracting seven hours, so it
+   stays right when the clocks change: America/Denver is MST for half the year and
+   MDT for the other half, and ZLBL says which rather than guessing.
+
+   DAY figures stay UTC and still say so. That is not an oversight: views and
+   dwell store a day, which is what the two beacons write, so moving the boundary
+   would shift views between days and could not be done for the days already
+   recorded. The clock can move because it is a real moment; a day cannot.
+
+   The label and the numbers come from the same attempt, so they can never
+   disagree: if the browser will not do timezones at all, both fall back to UTC. */
+var ZONE = 'America/Denver';
+var zoneFmt = (function () {
+  try {
+    var f = new Intl.DateTimeFormat('en-US', {
+      timeZone: ZONE, month: '2-digit', day: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    });
+    f.formatToParts(new Date());
+    return f;
+  } catch (e) { return null; }
+})();
+var ZLBL = (function () {
+  if (!zoneFmt) return 'UTC';
+  try {
+    var p = new Intl.DateTimeFormat('en-US', {
+      timeZone: ZONE, timeZoneName: 'short'
+    }).formatToParts(new Date());
+    for (var i = 0; i < p.length; i++) {
+      if (p[i].type === 'timeZoneName') return p[i].value;
+    }
+  } catch (e) {}
+  return 'MT';
+})();
+/* formatToParts gives a list; this turns it into something to read fields off. */
+var tparts = function (fmt, d) {
+  var o = {}, p = fmt.formatToParts(d);
+  for (var i = 0; i < p.length; i++) o[p[i].type] = p[i].value;
+  /* Some engines write midnight as 24 with hour12 off. */
+  if (o.hour === '24') o.hour = '00';
+  return o;
+};
+/* Date and clock, for the rows that list when something ran. */
 var usWhen = function (ms, withYear) {
   var d = new Date(ms), z = function (n) { return (n < 10 ? '0' : '') + n; };
+  if (zoneFmt) {
+    try {
+      var o = tparts(zoneFmt, d);
+      if (o.month && o.hour) {
+        return o.month + '/' + o.day +
+          (withYear === false ? '' : '/' + o.year) +
+          ' ' + o.hour + ':' + o.minute;
+      }
+    } catch (e) {}
+  }
   return z(d.getUTCMonth() + 1) + '/' + z(d.getUTCDate()) +
     (withYear === false ? '' : '/' + d.getUTCFullYear()) +
     ' ' + z(d.getUTCHours()) + ':' + z(d.getUTCMinutes());
+};
+/* Just the clock, named, for a single time standing on its own in a sentence. */
+var clockAt = function (ms) {
+  var d = new Date(ms), z = function (n) { return (n < 10 ? '0' : '') + n; };
+  if (zoneFmt) {
+    try {
+      var o = tparts(zoneFmt, d);
+      if (o.hour) return o.hour + ':' + o.minute + ' ' + ZLBL;
+    } catch (e) {}
+  }
+  return z(d.getUTCHours()) + ':' + z(d.getUTCMinutes()) + ' ' + ZLBL;
 };
 var day10 = function (back) {
   return new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
@@ -1165,7 +1228,7 @@ function pSystem() {
            drift, which is the whole reason the cadence is measured rather than
            assumed. Say "any time now" instead of naming an hour that has gone. */
         if (due <= Date.now()) return 'any time now';
-        return new Date(due).toISOString().slice(11, 16) + ' UTC';
+        return clockAt(due);
       })() + '</dd>' +
       '<dt>30-day success</dt><dd>' + (rate === null ? '-' : rate + '% (' + w.window.ok + '/' + w.window.runs + ')') + '</dd>' +
       '<dt>All time</dt><dd>' + num(a.total || 0) + ' runs, ' + num(a.failures || 0) + ' failed</dd>' +
@@ -1200,7 +1263,8 @@ function pSystem() {
       why: 'Game pages built at the last build. Each also has four sub-pages.' }) +
     '</div></div>' +
     '<div class="sec"><h2>Recent runs</h2><div class="card pad0"><div class="tw"><table>' +
-    '<thead><tr><th>Job</th><th>When (UTC)</th><th>Result</th><th class="n">Took</th></tr></thead><tbody>' +
+    '<thead><tr><th>Job</th><th>When (' + ZLBL + ')</th><th>Result</th>' +
+    '<th class="n">Took</th></tr></thead><tbody>' +
     (recent.length ? recent.map(function (r) {
       return '<tr><td>' + esc(r.wf) + '</td><td>' +
         usWhen(r.at * 1000) + '</td><td>' +
@@ -1208,7 +1272,11 @@ function pSystem() {
           : (r.ok === 0 ? '<span class="pill r">failed</span>' : '<span class="pill">running</span>')) +
         '</td><td class="n">' + (r.secs ? secs(r.secs) : '-') + '</td></tr>';
     }).join('') : '<tr><td colspan="4" class="empty">No runs recorded yet.</td></tr>') +
-    '</tbody></table></div></div></div>' +
+    '</tbody></table></div></div>' +
+    '<p class="flag">Clock times are ' + ZLBL + ', your own. Day totals elsewhere ' +
+    'on the dashboard are UTC days and say so, because a day is what the ' +
+    'page-view counter writes.</p>' +
+    '</div>' +
     feedHtml() +
     dl([['runs', 'All runs'], ['errors', 'Failed runs only']]);
 }
@@ -1220,7 +1288,8 @@ function feedHtml() {
   var ev = f.events || [];
   var mark = { fault: 'r', ok: 'g', run: '', person: 'a', save: '', bell: '' };
   return '<div class="sec"><h2>Recent activity</h2><div class="card pad0"><div class="tw">' +
-    '<table><thead><tr><th>When (UTC)</th><th>Ago</th><th>What</th></tr></thead><tbody>' +
+    '<table><thead><tr><th>When (' + ZLBL + ')</th><th>Ago</th>' +
+    '<th>What</th></tr></thead><tbody>' +
     (ev.length ? ev.map(function (e) {
       return '<tr><td>' + usWhen(e.at * 1000, false) +
         '</td><td>' + ago(e.at) + '</td><td><span class="pill ' + (mark[e.kind] || '') + '">' +
