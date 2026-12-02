@@ -112,7 +112,7 @@ KEEP = set()
 
 
 def prune(folders=("game", "category", "updates", "ics",
-                   "events", "passes", "questions")):
+                   "events", "passes", "questions", "vs")):
     """Deletes pages from an earlier build that this build did not write.
 
     Pages in these folders are named after the game or category, so without this a

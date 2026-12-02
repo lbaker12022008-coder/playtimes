@@ -1292,6 +1292,14 @@ h1{font-size:1.5rem}
 .rise2{animation:up .5s cubic-bezier(.2,.75,.3,1) .08s both}
 .rise3{animation:up .5s cubic-bezier(.2,.75,.3,1) .16s both}
 .card{animation:fade .7s both}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}"""
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* The "<A> vs <B>" pages (sitegen/versus.py): the two game pictures side by side
+   above the heading. Two classes, so they beat the one-class .thumb above. */
+.vsicons{display:flex;align-items:center;gap:12px;margin:8px 0 6px}
+.vsicons .thumb{width:84px;flex:none;border-radius:16px}
+.vsicons b{color:var(--mut);font-size:1.1rem}
+.vstbl th{font-weight:600}
+@media(max-width:620px){.vsicons .thumb{width:60px;border-radius:12px}}"""
 
 CSS = CSS.replace("__LIGHT__", LIGHT).replace("__DARK__", DARK)
