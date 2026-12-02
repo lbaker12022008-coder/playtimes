@@ -284,9 +284,11 @@ box-shadow:0 0 6px hsl(var(--glowh) 92% 72%/.95),0 0 15px 2px hsl(var(--glowh) 9
 padding:6px;text-align:center;height:66px}
 @media(min-width:900px){.railb{height:98px;bottom:0}}
 /* An ad that did not arrive must not leave a bar across the bottom of every page.
-   This is NOT only about the review period: the site is tagged as directed to
-   children, so it serves non-personalised ads only, which have less demand behind
-   them - an unfilled request is ordinary here, not an edge case.
+   This is NOT only about the review period. A small site with thin traffic draws
+   thin demand, and a slot nobody bid on is ordinary here rather than an edge case.
+   (It used to say the cause was non-personalised advertising, which was true while
+   the units were tagged as child-directed and stopped being true on 1 Dec 2026 -
+   see ad_rail. The behaviour it describes is unchanged either way.)
    Two rules, because there are two ways for nothing to turn up.
    1. AdSense answered and had nothing: it writes data-ad-status="unfilled" on the
       <ins>, and the strip collapses to nothing.
@@ -1774,13 +1776,38 @@ def ad_rail(where):
         # Hidden from screen readers because there is genuinely nothing in it.
         return (f'<aside class="{cls}" id="ad-{where}" aria-hidden="true">'
                 f'<div class="adbox">Ad space<br>({where})</div></aside>')
-    # data-tag-for-age-treatment="1" means "treat this as directed to children":
-    # it turns off personalised advertising and remarketing. It replaces the
-    # deprecated TFCD tag, and Google's own docs say a tag on the request beats
-    # any site-level setting - which is why it is written on every single unit
-    # rather than trusted to a switch in a dashboard. Much of this audience is
-    # nine years old; this line is the whole reason the ads earn less, and it
-    # must never come off.
+    # data-tag-for-age-treatment is Google's TFAT signal, which replaced the
+    # deprecated TFCD and TFUA tags. 1 is child treatment, 2 is teen, and 0 is no
+    # age treatment. BOTH 1 and 2 switch personalised advertising and remarketing
+    # off, so 0 is the only value that leaves them on - there is no middle setting.
+    #
+    # It is 0 by the owner's decision of 1 Dec 2026, who as the operator of the
+    # site is the person who determines its audience. It had been 1 for about two
+    # hours, written on the assumption that much of this audience is nine years
+    # old - and that assumption had never been measured. What HAS been measured
+    # says otherwise: Search Console reports 45 desktop clicks against 44 mobile,
+    # and the searches arriving here include "practical basketball patch notes"
+    # and "build a boat for treasure update log", which is not how a nine-year-old
+    # types. Roblox sign-in is 13+ by Roblox's own rule. The same notes already
+    # record one audience assumption ("overwhelmingly on phones") being asserted,
+    # used to justify an ads decision, and then disproved by the numbers.
+    #
+    # WHAT IS NOW RESTING ON THAT CALL, so it can be revisited rather than
+    # rediscovered:
+    #   - Google classifies content itself, whatever this tag says, and much of
+    #     the subject matter here (Adopt Me, Grow a Garden) is played by children.
+    #     If they disagree, the usual outcome is ad serving switched off.
+    #   - A site-level setting in the AdSense dashboard would override this, and
+    #     Google applies whichever treatment is the more conservative. So check
+    #     there too before concluding the tag is doing anything.
+    #   - Personalised ads in the EEA and the UK need a consent message. That is
+    #     configured in AdSense under Privacy and messaging, not here.
+    # The Privacy Policy's Ads section describes whichever value this is. If it
+    # changes, that prose changes with it and POLICY_DATE moves.
+    #
+    # It is written out as 0 rather than left off the tag. An explicit value is a
+    # decision somebody can find and argue with; an absent attribute is one nobody
+    # can tell from an oversight.
     #
     # NO aria-hidden on a real unit. An ad is a focusable iframe, and hiding a
     # focusable thing from a screen reader while the keyboard still tabs into it
@@ -1789,7 +1816,7 @@ def ad_rail(where):
     return (f'<aside class="{cls}" id="ad-{where}">'
             f'<ins class="adsbygoogle" {AD_SHAPE[where]} '
             f'data-ad-client="{AD_CLIENT}" data-ad-slot="{slot}" '
-            f'data-tag-for-age-treatment="1"></ins>'
+            f'data-tag-for-age-treatment="0"></ins>'
             f'<script>(adsbygoogle=window.adsbygoogle||[]).push({{}})</script>'
             f'</aside>')
 
@@ -5966,9 +5993,9 @@ You can learn how Google uses this information at
 <a href="https://policies.google.com/technologies/partner-sites">policies.google.com/technologies/partner-sites</a>
 and turn off personalized ads at <a href="https://adssettings.google.com">adssettings.google.com</a>.
 We do not control these cookies, and we never pass Google any personal information about you.</p>
-<p>We tell Google that this site is made for children. That turns off personalized ads and the kind of advertising
-that follows you around from site to site: every ad slot on every page carries that instruction. It means we earn
-less from ads than we would otherwise, and we think that is the right way round.</p>"""
+<p>Google may use what it knows about you to pick which ads you see, including from your visits to other
+websites. The second link above is where you turn that off for yourself, and it takes about a minute. We never
+hand Google anything about you, because we do not collect anything to hand over.</p>"""
     else:
         ads = """<h2>Ads</h2>
 <p>This site does not show ads right now. If we add ads later (for example from Google AdSense), we will update this

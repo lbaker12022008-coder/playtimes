@@ -933,14 +933,39 @@ standing rule rather than a rewrite waiting to happen.
     spec's and Google's, not a typo, and getting it wrong is the usual reason
     AdSense goes on reporting the file as missing - so it is derived, never typed
     twice. `prune()` only deletes `.html` and `.ics`, so a top-level file is safe.
-  - **Every unit carries `data-tag-for-age-treatment="1"`, and it must never come
-    off.** Much of this audience is nine years old. **TFCD is deprecated** - TFAT
-    is what replaced it - and Google's own docs say a tag on the request **beats
-    any site-level setting**, which is why it is written per unit rather than
-    trusted to a switch in a dashboard that nothing in this repo can check. It
-    turns off personalised advertising and remarketing, so **the site earns less
-    than it otherwise would**; that is the deal, and the Privacy Policy now says
-    so in as many words.
+  - **Every unit carries `data-tag-for-age-treatment="0"`, which is the owner's
+    call of 1 Dec 2026** ("i dont need it targeted for children"). **TFCD and TFUA
+    are deprecated** and TFAT replaced them: **1 is child, 2 is teen, 0 is neither,
+    and both 1 and 2 switch personalised advertising and remarketing off**, so 0 is
+    the only value that leaves them on. There is no middle setting, which is the
+    fact that decided this - "teen" would have been a more accurate label and worth
+    exactly the same money.
+    - It was `1` for about two hours first, written on the assumption that much of
+      this audience is nine years old. **That assumption had never been measured.**
+      What has been measured points the other way: Search Console reports **45
+      desktop clicks against 44 mobile**, and the searches arriving here include
+      "practical basketball patch notes" and "build a boat for treasure update
+      log". Roblox sign-in is 13+ by Roblox's own rule. These notes already record
+      one audience assumption - "overwhelmingly on phones" - being asserted, used
+      to justify an ads decision, and then disproved by the numbers; this is the
+      second.
+    - **The operator determines the audience, and the owner is the operator.** What
+      rests on that call, so it can be revisited rather than rediscovered: Google
+      classifies content itself whatever the tag says, and much of the subject
+      matter here is played by children; a **site-level setting in the AdSense
+      dashboard would override this**, since Google applies whichever treatment is
+      more conservative; and **personalised ads in the EEA and the UK need a
+      consent message**, configured under Privacy and messaging in AdSense, not in
+      this repo.
+    - **The Privacy Policy describes whichever value this is**, so the two move
+      together and `POLICY_DATE` moves with them. It used to promise "we tell
+      Google that this site is made for children"; it now says Google may pick ads
+      from your visits to other sites and points at the opt-out. **A policy left
+      saying something untrue is far worse than a mistagged slot**, and nothing in
+      the code would have caught it - the same trap as the homepage that went on
+      advertising the deleted calendar reminders for a day.
+    - A tag on the request still **beats any site-level setting**, which is why it
+      is written per unit either way.
   - **Manual units, not Auto ads, and that was a decision.** Auto ads are one
     script and Google places the ads itself, but Google's documentation says
     nothing about whether the child tag reaches them, and this is not a thing to
@@ -2331,8 +2356,16 @@ Launch checklist, in order:
    - **Re-submitting the same address in Search Console -> Sitemaps is what forces a fresh fetch.** Worth doing after any change that moves the page count a long way - the Nov 2026 split, which gave every game its own Events, Questions, What-costs-money and Updates pages, more than doubled the site and none of those were in the list Google held.
    - Still worth checking which property is being looked at. **`www` no longer serves a duplicate** - re-measured 20 Nov 2026, every `www` address 301s to the bare name - but a `www` property in Search Console would still be a separate property reporting on redirects.
 5. **AdSense** - **everything on our side is done, 1 Dec 2026.** Publisher id in,
-   loader on every page, `ads.txt` served, all three ad units live, and the
-   child-directed tag on every slot; see the Ads bullet under "Look and layout".
+   loader on every page, `ads.txt` served, all three ad units live, and
+   `data-tag-for-age-treatment="0"` on every slot by the owner's decision; see the
+   Ads bullet under "Look and layout" for what rests on that.
+   - **`ads.txt` reading "Not found" in AdSense on the day it ships is normal.**
+     Checked on 1 Dec 2026 rather than assumed: it answers 200 as `text/plain` on
+     the apex, `www` 301s to it, `robots.txt` does not block it, and
+     Mediapartners-Google gets 200 on both it and a real page. AdSense's own "last
+     updated" was **three minutes after the file first went live**. It re-crawls
+     about daily. **Do not delete and re-add the site to force it** - that restarts
+     the review clock, which is the slower of the two things being waited on.
    **What is left is Google's**: the site is at "Requires review" with ownership
    verified, and nothing in this repo can move that along. Until it passes, every
    unit comes back unfilled and the pages look exactly as they did before.
