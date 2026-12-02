@@ -35,7 +35,11 @@ const SLOT = 10;   // minutes between cron runs - keep level with wrangler.jsonc
 export const JOBS = [
   { file: "collect.yml", at: range(0, 1440, 30) },
   { file: "build.yml", at: [4 * 60 + 30, 10 * 60 + 30, 16 * 60 + 30, 22 * 60 + 30] },
-  { file: "discover.yml", at: [4 * 60], inputs: { dry_run: "false" } }
+  /* PAUSED 1 Dec 2026, together with the schedule in .github/workflows/discover.yml
+     - see the long comment there for why. This is the line that actually starts it;
+     the workflow's own cron is only the backstop. Both have to go back for the
+     daily adding to resume.
+  { file: "discover.yml", at: [4 * 60], inputs: { dry_run: "false" } } */
 ];
 
 function range(from, to, step) {

@@ -4,8 +4,28 @@ on:
   # not minutes, and a game added here cannot have a page for about a day and a half
   # anyway (the collector has to reach MIN_SAMPLES first), so checking more often
   # would only add commits.
-  schedule:
-    - cron: "0 4 * * *"
+  # PAUSED 1 Dec 2026. Not broken, and not to be "fixed" by uncommenting it
+  # without reading this first.
+  #
+  # Google's November 2026 core update completed on 24 Nov 2026 and this site's
+  # search impressions fell from 5,012 a day to 13 on the same day, with average
+  # position going from 7 to about 16. Nothing here caused that - there is no
+  # manual action, the pages are all still indexed and crawlable, and every title
+  # and description on the site is unique. But while Google is reassessing the
+  # site, this job was quadrupling it: 304 pages on 14 Nov, 1,185 by 1 Dec, ten
+  # new games every morning and five pages per game, heading for MAX_TOTAL = 400
+  # games and roughly 2,000 pages. The games it had reached were ones almost
+  # nobody searches for.
+  #
+  # Growing a three-week-old site fourfold with pages that cannot earn traffic is
+  # the opposite of what a core update rewards, so the adding is stopped until the
+  # rankings settle. The collector still reads all 310 games already in games.txt;
+  # only the finding of NEW ones is paused.
+  #
+  # To turn it back on: uncomment the two lines below AND put the discover entry
+  # back in JOBS in worker/kick.js, which is what actually starts it.
+  # schedule:
+  #   - cron: "0 4 * * *"
   # Run it by hand from the Actions tab any time: GitHub -> Actions -> "find new
   # games" -> Run workflow. Leave "dry run" ticked to see what it would add without
   # changing anything.
