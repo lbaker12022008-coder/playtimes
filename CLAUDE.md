@@ -2149,6 +2149,27 @@ pass and no page comes near Google's limits.
     768x432 one stays as `og:image`. Identical once blurred; phone LCP 2.10s to 1.83s.
     The Roblox image preconnect has no `crossorigin`, because the pictures are plain
     `<img>` loads and a CORS preconnect warms a connection none of them uses.
+  - **`/records`** (`sitegen/records.py`) is observations only - "the highest we have
+    recorded among the games we track", never Roblox's records - and its jumps use the
+    updates page's correlation wording. **`/genres`** is the category hub (not
+    `/category`, which would clash with the folder). A category page is noindexed under
+    3 games or 150 words (`CAT_MIN_GAMES`/`CAT_MIN_WORDS`): Puzzle and Shopping on
+    2 Dec 2026. **The panel already scrolls on a 390x844 phone**, so new hubs go in
+    `FOOT_COLS`, not `PANEL_MORE`.
+  - **Questions pages open with what the game page lacks** (do people still play it,
+    visits, likes, release, update rhythm, rank) and its headline numbers come last,
+    because Google was leaving questions pages "crawled, not indexed" beside the game
+    page they repeated. The FAQPage schema follows the visible order.
+  - **The game title's first choice, "<name> Player Count, Peak & Best Time to Play",
+    is a CTR test** started 2 Dec 2026 (game pages: 1.13% CTR at position 7). Judge
+    it on 28 days of Search Console before changing anything else in that title.
+  - **`change30`** (30 days against the 30 before, worked out like the 7-day trend)
+    stays empty until each window has 25 days with readings (`CHANGE30_DAYS`) and
+    shows nothing at all until then - the first games qualify about 31 Dec 2026.
+  - **/compare remembers recent comparisons in `pt_cmp`** (this browser only, never
+    sent), recorded after 4 seconds on screen or on leaving, drawn by an inline
+    script right after its slot so nothing jumps. Phone tables (620px and under) let
+    the last column wrap.
   - **The banner's `fetchpriority` made no measurable difference** to LCP; its
     768x432 size is what makes it the LCP element. A smaller size from
     `roblox_api.py` is the untried lever.
