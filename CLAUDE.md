@@ -235,8 +235,55 @@ can trust is worse than the plain one it replaces.
     from no views to some views is not "up 100%". Not hypothetical on a site this
     young: `/game/fish-it` had 37 views one week against **0** the week before. The
     card prints nothing rather than a number that cannot mean anything.
-  - **Every day boundary is UTC**, which is what the two beacons write. A local
-    midnight would double-count one day and lose another.
+  - **Every day boundary is midnight in Colorado** (1 Dec 2026, owner's request:
+    "i want the data to be in colorado mountain standard time not utc"). It was UTC
+    until then, and the reasoning was sound as far as it went - UTC was what the two
+    beacons wrote, so the dashboard had to read what was there. The trouble is where
+    everybody is: Colorado is seven hours behind UTC in winter and six in summer, so
+    every page view after 5pm local was filed under tomorrow. On a site read by
+    American schoolchildren after school that is the busiest part of the day, so the
+    Monday column was carrying Sunday evening and "views today" at breakfast meant
+    yesterday afternoon. Measured at the time rather than argued about: one probe
+    asked both questions at the same instant and got **2026-12-01 in the zone against
+    2026-12-02 in UTC**.
+    - **`analytics.js` owns the boundary** - `ZONE`, `ZONE_FROM`, `dayIn()` and
+      `shiftDay()` - and both beacons in `index.js`, the KPI tiles, the window and
+      every chart call the one helper. That is the same rule as "only one place works
+      a visitor number out", applied to the calendar: a tile and the chart under it
+      must not cut the day at different instants.
+    - **`America/Denver`, never minus seven hours.** A fixed offset is right for half
+      the year and silently an hour out for the other half, and the day that matters
+      most is the one the clocks change on. There is a test for the summer offset.
+    - **`shiftDay()` counts DAYS, not 24-hour blocks**, because a day is not always
+      24 hours long. Stepping back thirty blocks across the March or November change
+      lands on the same date twice and loses one off the far end of the window. The
+      same trap caught `ops.js`, whose day strip was built out of
+      `floor(ts / 86400)`.
+    - **The days already recorded could NOT be re-cut, and were not.** `views` and
+      `dwell` keep a date and no clock, which is the Privacy Policy's promise and not
+      an oversight, so there is nothing to recut them from. Rows before `ZONE_FROM`
+      are UTC days; `zoneNote()` says so for as long as a window still reaches back
+      that far and then stops drawing itself, the same shape the old test-traffic
+      warning had. **Eight days of history was the whole cost of moving it on
+      1 December**; in a year it would have been a year, which is the argument for
+      never putting this off again.
+    - **`ops.js` re-cut its whole history and needs no caveat**, because `ops_runs`
+      carries a real timestamp. Page views are the only thing that cannot.
+    - **The Google charts get no timezone label at all.** Search Console's day
+      boundaries are Google's, and the help pages do not say which zone they are cut
+      in - so the panel says the days are cut by Google rather than naming a zone we
+      have not established. Do not "finish" this by writing Pacific on it without
+      evidence. `gsc.js` asks for a window in the owner's calendar, which is only
+      which dates we request.
+    - **Proven inside workerd, not just in Node.** `dayIn()` falls back to UTC if the
+      runtime has no timezone database, so a Worker without one would have made the
+      whole change a silent no-op that passed every test on a machine with full ICU.
+      A throwaway probe worker on its own port answered correctly for both seasons
+      before any of this shipped.
+    - `export.js` is deliberately untouched: its timestamp column is named
+      `last_reading_utc` and really is UTC, and the `date` column in the by-day CSV
+      is now the owner's own date, which is the natural reading for the person
+      downloading it.
   - A window with no rows comes back as a **run of zeroes, not a short array**, or a
     chart quietly redraws 30 days as 3 and reads as a cliff.
   - 22 checks cover the window and comparison maths, and the SQL was cross-checked
