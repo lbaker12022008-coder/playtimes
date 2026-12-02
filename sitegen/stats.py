@@ -68,14 +68,14 @@ def analyze(rows):
       high7   (time, players) the highest single count in the last 7 days
       peak_at the time we saw `peak`
     """
-    def mean(vals):
-        return sum(vals) / len(vals) if vals else None
-
     by_day = {}
     day_hrs = {}
     stamps = []
     now = rows[-1][0]
-    buckets = {7: [], 14: [], 28: []}
+    # (day, hour) -> [sum, count]: one cell per clock hour we hold readings in. The
+    # typical-moment figures below are built from these, not from raw readings - see
+    # typical().
+    cells = {}
     for ts, p in rows:
         d = datetime.fromtimestamp(ts, timezone.utc)
         day = ts // 86400
@@ -84,10 +84,9 @@ def analyze(rows):
         stamps.append((d.weekday(), d.hour, day, p))
         by_day.setdefault(day, []).append(p)
         day_hrs.setdefault(day, set()).add(d.hour)
-        age = (now - ts) / 86400
-        for span in buckets:
-            if age <= span:
-                buckets[span].append((age, p))
+        c = cells.setdefault((day, d.hour), [0, 0])
+        c[0] += p
+        c[1] += 1
     # Whole days only - see DAY_HOURS_MIN. A game we have never yet watched through
     # a full day keeps what it has rather than being left with an empty chart.
     whole = [d for d in sorted(by_day) if len(day_hrs[d]) >= DAY_HOURS_MIN]
@@ -146,7 +145,6 @@ def analyze(rows):
             lv[d] = level[d]
         elif known:
             lv[d] = level[min(known, key=lambda x: abs(x - d))]
-    avg7 = round(mean([p for age, p in buckets[7]]) or 0)
     # A reading counts for half as much as it would have done a fortnight earlier.
     # The shape of a week really does change - a game adds a weekend event, a school
     # holiday ends - and fourteen days was not picked by eye: see HALF_LIFE.
@@ -163,8 +161,67 @@ def analyze(rows):
             w = 0.5 ** ((newest - day) / HALF_LIFE)
             rsum[wd][hr] += w * p / L
             rcnt[wd][hr] += w
+    # The shape of each weekday: how busy each hour is against the game's level.
+    shape = [[rsum[d][h] / rcnt[d][h] if rcnt[d][h] else None for h in range(24)]
+             for d in range(7)]
+
+    # avg7, trend and month: the typical moment over a run of UTC days, worked out
+    # as the MEAN OF THE DAYS, each day counting once however often we read it.
+    #
+    # It used to be the plain mean of every reading in the window, which let the
+    # collector's timetable vote. That timetable is anything but even: from 29 Nov
+    # 20:09 to 1 Dec 15:47 UTC it ran 3 times instead of about 42, and from 2 Dec it
+    # ran about twice as often as before, so on the biggest game 2 Dec held 104
+    # readings and 30 Nov 6 - one day outvoting another seventeen to one. "Last week
+    # against the week before" was partly measuring when the collector ran.
+    #
+    # A day's figure is the mean of its 24 hours: each hour we read is the mean of
+    # its own readings (so a burst inside one hour counts once), and each hour we
+    # did NOT read is filled in from `shape` at the level the hours we did read put
+    # the day at. A whole day is simply its hour-balanced mean. A part-day - today,
+    # or a day the collector stalled through - would otherwise read as quiet or busy
+    # depending on WHICH hours we caught, since today is always missing its late,
+    # busy ones.
+    #
+    # Chosen by simulation, not by eye (2 Dec 2026). The well-collected fortnight to
+    # 28 Nov was degraded the way the collector really misbehaves - a different
+    # rate every day, a 30-48 hour stall, today cut short - 2,085 times across 139
+    # games, and each method scored against the figure from every reading. Median
+    # error in the trend, and how often it got the direction wrong:
+    #     plain mean of readings (the old way)        4.4 points   10.2%
+    #     days weighted by the hours we saw           3.7          9.2%
+    #     days, part-days DROPPED (DAY_HOURS_MIN)    10.7         21.0%
+    #     days, each its hour-balanced mean          2.8          7.0%
+    #     days, gaps filled from the shape (this)    2.5          5.3%
+    # Dropping part-days is the worst of all: after a stall plus today, the newest
+    # week is left with three or four days. Weighting a day by the hours seen keeps
+    # some of the old fault, because a day read rarely is also a day with hours
+    # missing. So every day with a reading counts, and counts as one.
+    #
+    # Days rather than a rolling 168 hours, so the windows line up with `daily`. The
+    # newest window is today's part-day plus the six days before it.
+    today = now // 86400
+
+    def day_figure(day):
+        hm = {h: cells[(day, h)][0] / cells[(day, h)][1]
+              for h in range(24) if (day, h) in cells}
+        r = shape[datetime.fromtimestamp(day * 86400, timezone.utc).weekday()]
+        seen = [h for h in hm if r[h]]
+        if not seen:
+            return sum(hm.values()) / len(hm)
+        k = sum(hm[h] for h in seen) / sum(r[h] for h in seen)
+        vals = [hm[h] if h in hm else r[h] * k for h in range(24) if h in hm or r[h]]
+        return sum(vals) / len(vals)
+
+    def typical(lo, hi, least=1):
+        days = [d for d in range(lo, hi + 1) if d in day_hrs]
+        if sum(len(day_hrs[d]) for d in days) < least:
+            return None
+        return sum(day_figure(d) for d in days) / len(days)
+
+    avg7 = round(typical(today - 6, today) or 0)
     if len(level) >= 3 and avg7:
-        week = [[round(rsum[d][h] / rcnt[d][h] * avg7) if rcnt[d][h] else None
+        week = [[round(shape[d][h] * avg7) if shape[d][h] is not None else None
                  for h in range(24)] for d in range(7)]
     else:
         # Too new to know what its level even is. The plain average is all there is,
@@ -173,10 +230,15 @@ def analyze(rows):
                  for h in range(24)] for d in range(7)]
 
     def change(span):
-        """% difference between the last `span` days and the `span` days before them."""
-        pts = buckets[span * 2] if span * 2 in buckets else []
-        a = mean([p for age, p in pts if age <= span])
-        b = mean([p for age, p in pts if span < age <= span * 2])
+        """% difference between the last `span` days and the `span` days before them,
+        each the typical moment of its days (see typical() above)."""
+        # Each side needs at least a day's worth of hours read. A game discover.py
+        # added eight days ago has a "week before" of one afternoon, and the old
+        # maths duly reported Raise a Baby up 121% on the strength of it. That is a
+        # week against a few hours, not a week against a week, so there is no trend
+        # yet - which is what a game that new already shows everywhere else.
+        a = typical(today - span + 1, today, 24)
+        b = typical(today - 2 * span + 1, today - span, 24)
         return round((a - b) / b * 100, 1) if a and b else None
 
     peak_at = max(rows, key=lambda r: r[1])[0]
