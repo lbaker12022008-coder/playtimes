@@ -1300,6 +1300,14 @@ h1{font-size:1.5rem}
 .vsicons .thumb{width:84px;flex:none;border-radius:16px}
 .vsicons b{color:var(--mut);font-size:1.1rem}
 .vstbl th{font-weight:600}
-@media(max-width:620px){.vsicons .thumb{width:60px;border-radius:12px}}"""
+@media(max-width:620px){.vsicons .thumb{width:60px;border-radius:12px}}
+
+/* The weekly recap (sitegen/weekly.py). The share button starts hidden and the
+   script shows it; .btn sets display, so [hidden] needs the extra weight. */
+.wkbtn[hidden]{display:none}
+.wktext{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.92rem;
+background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0 0}
+.wkshare summary,.wkmore summary{cursor:pointer}
+.wkmore{margin-top:10px}"""
 
 CSS = CSS.replace("__LIGHT__", LIGHT).replace("__DARK__", DARK)
