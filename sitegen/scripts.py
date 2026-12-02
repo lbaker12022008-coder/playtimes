@@ -335,19 +335,30 @@ window.addEventListener('scroll',function(){
 if(am&&!am.hidden)placeMenu();
 if(dr&&!dr.hidden)placePanel()},{passive:true});
 
-/* Search. The list of games is only fetched the first time it is opened. */
-var sheet=document.getElementById('sheet'),GAMES=null;
+/* Search. The list of games is only fetched the first time it is opened.
+   games.json is {g:[games], p:[the site's own pages]}; a page is offered only once
+   something has been typed, and every word typed has to appear in it, so "adopt vs"
+   finds a comparison while an empty box still lists games as it always did. An
+   older plain array is still read, as games only. */
+var sheet=document.getElementById('sheet'),GAMES=null,PAGES=[];
 if(sheet){
 var q=document.getElementById('q'),qout=document.getElementById('qout');
 function draw(){
 var t=q.value.trim().toLowerCase().replace(/['’]/g,'');
 if(!GAMES){qout.innerHTML='<p>Loading the list of games&hellip;</p>';return}
+var words=t.split(/ +/).filter(Boolean);
+var pages=words.length?PAGES.filter(function(p){return words.every(function(w){
+return p.k.indexOf(w)>-1})}).slice(0,6):[];
 var hits=GAMES.filter(function(g){return (g.k||g.n.toLowerCase()).indexOf(t)>-1}).slice(0,25);
-qout.innerHTML=hits.length?hits.map(function(g){
+var ph=pages.map(function(p){
+return '<a href="'+ptEsc(p.u)+'"><span class="ph" aria-hidden="true">&rarr;</span><span>'+
+ptEsc(p.n)+'</span></a>'}).join('');
+var gh=hits.map(function(g){
 return '<a href="/game/'+ptEsc(g.s)+'">'+(g.i?'<img src="'+ptEsc(g.i)+
 '" alt="" width="30" height="30" loading="lazy">':'<span class="ph" aria-hidden="true">'+
-ptEsc(g.n.charAt(0).toUpperCase())+'</span>')+'<span>'+ptEsc(g.n)+'</span></a>'}).join(''):
-'<p>No game matches that.</p>'}
+ptEsc(g.n.charAt(0).toUpperCase())+'</span>')+'<span>'+ptEsc(g.n)+'</span></a>'}).join('');
+qout.innerHTML=(ph&&gh)?'<p>Pages</p>'+ph+'<p>Games</p>'+gh:(ph||gh||
+'<p>Nothing matches that.</p>')}
 /* The magnifier on a wide screen, and the first row of the phone panel. shut()
    closes the panel on the way, so opening search from inside it does the right
    thing. The list of games is still only fetched the first time. */
@@ -356,7 +367,7 @@ b.onclick=function(e){e.stopPropagation();var show=sheet.hidden;shut();
 if(!show)return;
 sheet.hidden=false;shade(true);q.value='';draw();q.focus();
 if(!GAMES)fetch('/games.json').then(function(r){return r.json()}).then(function(d){
-GAMES=d;draw()}).catch(function(){qout.innerHTML='<p>Could not load the list. Please reload.</p>'})}});
+if(Array.isArray(d))GAMES=d;else{GAMES=d.g||[];PAGES=d.p||[]}draw()}).catch(function(){qout.innerHTML='<p>Could not load the list. Please reload.</p>'})}});
 q.oninput=draw;
 sheet.onclick=function(e){if(e.target===sheet)shut()}}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')shut()});
