@@ -87,7 +87,12 @@ def day_runs(days):
             out.append(day_words(a))
         else:
             da = datetime.fromtimestamp(a * 86400, timezone.utc)
-            out.append(f"{da.day} to {day_words(b)}")
+            db_ = datetime.fromtimestamp(b * 86400, timezone.utc)
+            # A run that crosses a month end names both months ("30 November to
+            # 1 December"), not "30 to 1 December".
+            first = (str(da.day) if (da.year, da.month) == (db_.year, db_.month)
+                     else day_words(a))
+            out.append(f"{first} to {day_words(b)}")
     if len(out) <= 1:
         return "".join(out)
     return ", ".join(out[:-1]) + " and " + out[-1]

@@ -563,7 +563,7 @@ note='Sent. If nothing appears, your computer is hiding it rather than this site
 
 /* The names and pictures for the list, from the file search already uses. */
 if(pageBox){fetch('/games.json').then(function(r){return r.json()}).then(function(all){
-names={};all.forEach(function(g){names[g.s]=g});draw()}).catch(function(){})}
+names={};(all.g||all).forEach(function(g){names[g.s]=g});draw()}).catch(function(){})}
 
 /* The planner changes which game its bell is for every time the dropdown moves, so
    it needs a way to ask for a redraw. Nothing else uses it. */
