@@ -24,7 +24,8 @@ import roblox_api
 # anything defined anywhere. A new part goes into this list.
 PARTS = ["settings", "style", "head", "app_files", "layout", "helpers", "stats",
          "game_sections", "updates_events", "scripts", "page_bodies", "output",
-         "list_pages", "monthly", "versus", "badges", "weekly"]
+         "list_pages", "monthly", "versus", "badges", "weekly",
+         "records"]
 _HERE = os.path.dirname(os.path.abspath(__file__))
 for _part in PARTS:
     _path = os.path.join(_HERE, "sitegen", _part + ".py")
@@ -376,6 +377,7 @@ def main():
                 f"Every game pass the creators sell for {html.escape(name)}, what they say "
                 f"each one contains, and the price in Robux and in dollars.",
                 par_b, play, trail,
+                extra_schema=[passes_schema(name, passes, s)],
                 noindex=thin or c["no_passes"], modified=c["mod"]["passes"], have=has))
 
         if has["questions"]:
@@ -557,6 +559,8 @@ def main():
 
     # ---- category pages
     cat_pages = []
+    cat_info = []          # (genre, address, games, thin) for the /genres hub
+    cat_index = []         # the category addresses worth a place in the sitemap
     # Worked out once: every category page compares its own rhythm against it.
     all_share = share_week(cards)
     for g in sorted(cats):
@@ -566,9 +570,7 @@ def main():
         cat_pages.append((g, f"/category/{slug(g)}"))
         count = f'{len(cg)} game{"s" if len(cg) != 1 else ""}'
         biggest = cg[0]
-        write(f"category/{slug(g)}.html", page(
-            seo_title(f"{g} Roblox Games: Player Counts & Best Times",
-                      f"{g} Roblox Games by Player Count"),
+        cat_body = (
             f'<div class="hero"><h1>{html.escape(g)} Roblox games: player counts and '
             f'best times to play</h1><p class="lede">Live-tracked player counts for '
             f'{count} popular {html.escape(g.lower())} games on Roblox. '
@@ -580,15 +582,34 @@ def main():
             + grid(cg, "all")
             + table_of(cg)
             + category_rhythm(g, cg, all_share)
-            + '<p><a href="/">&larr; All Roblox player counts</a></p>'
-            + ask_js(cg),
+            + f'<p><a href="/">&larr; All Roblox player counts</a> &middot; '
+              f'<a href="{GENRES_URL}">Every genre</a></p>')
+        # Thin: too few games to be a list, or too few words to be a page. It stays
+        # on the site and in /genres, but asks Google not to list it.
+        thin = len(cg) < CAT_MIN_GAMES or page_words(cat_body) < CAT_MIN_WORDS
+        cat_info.append((g, f"/category/{slug(g)}", cg, thin))
+        if not thin:
+            cat_index.append(f"/category/{slug(g)}")
+        write(f"category/{slug(g)}.html", page(
+            seo_title(f"{g} Roblox Games: Player Counts & Best Times",
+                      f"{g} Roblox Games by Player Count"),
+            cat_body + ask_js(cg),
             clip(f"Player counts for {len(cg)} {g.lower()} games on Roblox, and when each one "
                  f"is busiest and quietest. Updated four times a day."),
             wide=True, banner=biggest["banner"], canon=f"/category/{slug(g)}",
             image=biggest["banner"] or biggest["icon"] or "",
-            trail=[("All games", "/"), (f"{g} games", f"/category/{slug(g)}")],
-            schema=[item_list(cg, f"{g} Roblox games by player count")]))
+            trail=[("All games", "/"), ("Genres", GENRES_URL),
+                   (f"{g} games", f"/category/{slug(g)}")],
+            schema=[item_list(cg, f"{g} Roblox games by player count")],
+            noindex=thin))
+    if cat_info:
+        write("genres.html", genres_page(cat_info, cards, now))
+        print("Category pages kept out of the sitemap as thin: "
+              + (", ".join(g for g, _, _, t in cat_info if t) or "none"))
     pills = "".join(f'<a href="{u}">{html.escape(g)}</a>' for g, u in cat_pages)
+    # One more pill to the hub of all of them, which also says what each holds.
+    if cat_info:
+        pills += f'<a href="{GENRES_URL}">All genres</a>'
 
 
     # ---- homepage
@@ -669,7 +690,9 @@ def main():
               "Roblox game rankings by live player count: the most played games we track, "
               "with typical and peak players for each. Updated four times a day.",
               extra=f'<p class="mut small">Looking for a whole month? See the '
-                    f'<a href="{MONTH_URL}">most popular Roblox games by month</a>.</p>',
+                    f'<a href="{MONTH_URL}">most popular Roblox games by month</a>. '
+                    f'The highest counts we have ever seen are on '
+                    f'<a href="/records">player count records</a>.</p>',
               listname="Most played Roblox games by typical player count")
     list_page("growing", seo_title("Roblox Games Growing Fastest This Week"),
               "Roblox games that are growing",
@@ -802,6 +825,7 @@ def main():
         nav="events", canon="/events",
         tail=MYEVTS_JS + f'<script>{PUSH_JS}</script>',
         trail=[("All games", "/"), ("Events", "/events")],
+        schema=[events_hub_schema(soon, cards, now)],
         noindex=not (live or soon), modified=iso_day(now)))
 
     # ---- compare two games
@@ -895,6 +919,11 @@ def main():
     # ---- when is Roblox busiest, across everything we watch
     write("busiest-hours.html", busy_page(cards, now))
 
+    # ---- RECORDS (sitegen/records.py): /records, the highest counts we have
+    # recorded. Self-contained: the sitemap below reads rec_sitemap and nothing else.
+    rec_sitemap = write_records_page(db, cards, now)
+    # ---- end of RECORDS
+
     # ---- the plain pages
     write("about.html", page(
         seo_title(f"About {SITE}: How We Measure Player Counts"), about_body(),
@@ -968,7 +997,11 @@ def main():
     pages.append((WEEK_URL, "0.8", today))
     if au_n:
         pages.append((ALL_UPDATES_URL, "0.8", today))
-    pages += [(u, "0.7", today) for _, u in cat_pages]
+    # Only the category pages that are not thin (see CAT_MIN_GAMES), plus their hub.
+    pages += [(u, "0.7", today) for u in cat_index]
+    if cat_info:
+        pages.append((GENRES_URL, "0.6", today))
+    pages += rec_sitemap                   # /records
     pages += month_sitemap
     pages += vs_sitemap                    # the "<A> vs <B>" pages, all indexable
     pages += week_sitemap                  # /this-week and the finished weeks worth indexing
@@ -1045,6 +1078,8 @@ def main():
             ("/compare", "Compare games", "compare vs versus side by side"),
             ("/plan", "Plan a session", "plan quiet busy when to play"),
             ("/busiest-hours", "When is Roblox busiest?", "busiest hours quiet times best time"),
+            ("/records", "Player count records", "records highest peak most players ever"),
+            ("/genres", "Roblox games by genre", "genres categories genre category"),
             ("/install", "Get the app", "install app home screen notifications"),
             ("/embed", "Embed a player count", "embed badge widget player count"),
             ("/about", "About PlayTime", "about contact how it works")]
