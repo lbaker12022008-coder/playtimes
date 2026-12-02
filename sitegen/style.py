@@ -1316,6 +1316,45 @@ h1{font-size:1.5rem}
 .wktext{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.92rem;
 background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0 0}
 .wkshare summary,.wkmore summary{cursor:pointer}
-.wkmore{margin-top:10px}"""
+.wkmore{margin-top:10px}
+
+/* Your recent comparisons on /compare (CMPREC_JS). Each link is a 40px pill with
+   its own remove button, so both are finger-sized on a phone. Two classes, per
+   the rule that a later one-class rule wins. */
+.card.cmprec[hidden]{display:none}
+.cmprec h2.small{font-size:1rem;margin:0 0 8px}
+.cmprec ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.cmprec li{display:flex;align-items:stretch;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.cmprec li a{display:block;box-sizing:border-box;min-height:40px;min-width:0;padding:10px 4px 10px 14px;line-height:1.25;color:var(--ink);text-decoration:none;font-size:.9rem;overflow-wrap:anywhere}
+.cmprec li a .mut{white-space:nowrap;margin-left:4px}
+.cmprec li a:hover,.cmprec li a:focus-visible{color:var(--acc)}
+.cmprec li button{flex:none;width:40px;min-height:40px;border:0;background:none;color:var(--mut);font-size:1.2rem;cursor:pointer;border-radius:999px}
+.cmprec li button:hover,.cmprec li button:focus-visible{color:var(--ink)}
+.cmprec p.small{margin:8px 0 0}
+
+/* Phone pass over the 2 Dec 2026 pages, measured at 320, 390 and 768 with real
+   device emulation. Nothing scrolled the PAGE sideways; what was wrong was inside.
+   - Ranking tables (/most-popular-roblox-games/<month>, /game-updates,
+     /roblox-week/<week>, /vs/) were 24-140px wider than their .wrap on a 390px
+     phone, so the last column sat off the edge with nothing to say it was there.
+     The last column was nowrap for the sake of its numbers, which also kept its
+     HEADING ("Days counted") on one line at 117px; a number has no space in it,
+     so letting that column wrap moves no number, only words. The cell padding
+     comes in a little on a phone as well. The 168-hour table is .hourtbl and is
+     meant to scroll, so it is not touched.
+   - Tap targets: the grid/list toggle was 34x30, plain drawers ("Every day as a
+     table", "See the text to copy", "Show 56 more") 27px tall and the /embed
+     style choices about 35px. All are 40px or more below 900px now.
+   Two classes or an element plus a class throughout, per the specificity rule. */
+@media(max-width:620px){
+.wrap .tbl th:last-child,.wrap .tbl td:last-child{white-space:normal}
+.wrap .tbl td,.wrap .tbl th{padding:7px 5px}
+}
+@media(max-width:420px){.wrap .tbl{font-size:.88rem}}
+@media(max-width:900px){
+div.vtog button{width:40px;height:40px}
+details:not([class])>summary,details.wkmore>summary{padding-top:9px;padding-bottom:9px;margin:0}
+.emb .emstyle label{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 16px 0 0}
+}"""
 
 CSS = CSS.replace("__LIGHT__", LIGHT).replace("__DARK__", DARK)

@@ -1006,7 +1006,50 @@ box.hidden=!out.length}
 PT.ready(draw)})();</script>"""
 
 
+# Your recent comparisons (2 Dec 2026). Kept in THIS browser only, under pt_cmp,
+# exactly as saved games are kept in pt_favs: never sent anywhere, so the
+# privacy promise does not move. It runs INLINE, straight after the slot it fills
+# and before anything below it has been parsed, so the row is in place before the
+# page is first drawn and nothing under it can jump (the reason /compare draws its
+# controls in the HTML at all). It is drawn ONCE per page view: a comparison made
+# now shows up next time, and only the remove button redraws the row, which is a
+# shift the visitor asked for.
+CMPREC_JS = """(function(){
+var KEY='pt_cmp',MAX=6,DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function ok(s){return typeof s==='string'&&/^[a-z0-9-]{1,80}$/.test(s)}
+function load(){var l=[];try{l=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){l=[]}
+if(!Array.isArray(l))return[];
+return l.filter(function(c){return c&&ok(c.a)&&ok(c.b)&&c.d>=0&&c.d<=6}).slice(0,MAX)}
+function save(l){try{localStorage.setItem(KEY,JSON.stringify(l.slice(0,MAX)))}catch(e){}}
+function same(c,a,b){return(c.a===a&&c.b===b)||(c.a===b&&c.b===a)}
+function nm(s,n){return String(typeof n==='string'&&n?n:s).slice(0,60)}
+function paint(){var box=document.getElementById('cmprec');if(!box)return;
+var l=load();if(!l.length){box.innerHTML='';box.hidden=true;return}
+var h='<h2 class="small">Your recent comparisons</h2><ul>';
+l.forEach(function(c,i){var t=nm(c.a,c.an)+' vs '+nm(c.b,c.bn);
+h+='<li><a href="/compare?a='+encodeURIComponent(c.a)+'&amp;b='+encodeURIComponent(c.b)+
+'&amp;d='+c.d+'">'+ptEsc(t)+' <span class="mut">'+DN[c.d]+'</span></a>'+
+'<button type="button" data-cmpx="'+i+'" aria-label="Remove '+ptEsc(t)+'">&times;</button></li>'});
+box.innerHTML=h+'</ul><p class="mut small">Kept in this browser only.</p>';box.hidden=false}
+document.addEventListener('click',function(e){var x=e.target&&e.target.closest&&e.target.closest('[data-cmpx]');
+if(!x)return;var l=load();l.splice(parseInt(x.getAttribute('data-cmpx'),10),1);save(l);paint()});
+/* Called by COMPARE_JS once a pair has stayed on screen; newest first, one entry
+   per pair whichever way round it was put, so flipping the two does not fill the
+   list with the same comparison twice. Does not redraw the row - see above. */
+PT.cmpRemember=function(a,b,d,an,bn){if(!ok(a)||!ok(b)||a===b)return;
+var l=load().filter(function(c){return!same(c,a,b)});
+l.unshift({a:a,b:b,d:d,an:nm(a,an),bn:nm(b,bn)});save(l)};
+paint()})();"""
+
 COMPARE_JS = """var A=null,B=null,day=nowDay(),DATA=null;
+/* A comparison is remembered (CMPREC_JS) once it has been on screen for four
+   seconds, or when the page is left, so picking the first game and then the second
+   does not record the half-made pair in between. The default pair a visitor
+   arrives on is not something they chose, so nothing is kept until they change
+   something - or arrived on a link that named both games. */
+var touched=false,keepT=null,pend=null;
+function keep(){clearTimeout(keepT);if(pend&&PT.cmpRemember)PT.cmpRemember.apply(null,pend);pend=null}
+function queue(a,b){if(!touched)return;pend=[a.s,b.s,day,a.n,b.n];clearTimeout(keepT);keepT=setTimeout(keep,4000)}
 function opts(sel,pick){DATA.games.forEach(function(g){var o=document.createElement('option');
 o.value=g.s;o.textContent=g.n;sel.appendChild(o)});sel.value=pick}
 function find(s){var r=null;DATA.games.forEach(function(g){if(g.s===s)r=g});return r}
@@ -1044,7 +1087,7 @@ $('vsay').innerHTML=verdict+(best?' Both are at their calmest around <b>'+fmt(be
    becomes impossible to leave. */
 try{history.replaceState(null,'','?a='+encodeURIComponent($('ga').value)+
 '&b='+encodeURIComponent($('gb').value)+'&d='+day)}catch(e){}
-$('alab').textContent=a.n;$('blab').textContent=b.n;
+queue(a,b);$('alab').textContent=a.n;$('blab').textContent=b.n;
 $('nums').innerHTML='<div><span class="mut small">'+esc(a.n)+'</span><b>'+a.a.toLocaleString()+
 '</b><span class="mut small">typical players</span></div><div><span class="mut small">'+esc(b.n)+
 '</span><b>'+b.a.toLocaleString()+'</b><span class="mut small">typical players</span></div>'}
@@ -1053,12 +1096,17 @@ DATA=d;if(DATA.games.length<2){$('vsay').innerHTML='<p class="none">We need at l
 'enough player counts before you can compare them.</p>';return}
 var p=new URLSearchParams(location.search);
 var pd=parseInt(p.get('d'),10);if(pd>=0&&pd<=6)day=pd;
-opts($('ga'),p.get('a')||DATA.games[0].s);opts($('gb'),p.get('b')||DATA.games[1].s);
+/* A game named in the address may have left the site since the link was made (a
+   saved comparison is the likeliest way to arrive with one), so an unknown name
+   falls back to the default rather than leaving an empty dropdown. */
+opts($('ga'),find(p.get('a'))?p.get('a'):DATA.games[0].s);opts($('gb'),find(p.get('b'))?p.get('b'):DATA.games[1].s);
 if($('ga').value===$('gb').value)$('gb').selectedIndex=($('ga').selectedIndex+1)%DATA.games.length;
 /* The day buttons are in the page already, so the row is there before the data is. */
 Array.prototype.forEach.call($('days').querySelectorAll('button'),function(b,i){
-b.onclick=function(){day=i;draw()}});
-$('ga').onchange=$('gb').onchange=draw;draw()})
+b.onclick=function(){day=i;touched=true;draw()}});
+$('ga').onchange=$('gb').onchange=function(){touched=true;draw()};
+touched=!!(p.get('a')&&p.get('b'));draw();
+window.addEventListener('pagehide',keep)})
 .catch(function(){$('vsay').innerHTML='<p class="none">Could not load the game data. Please reload the page.</p>'});"""
 
 PLAN_JS = """var DATA=null,mode='quiet',aim=null;
