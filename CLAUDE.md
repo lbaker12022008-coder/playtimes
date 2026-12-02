@@ -135,9 +135,49 @@ keeps up without anyone remembering to check.
       hundreds.** The reading beacons are the closest thing to a person, and even
       those averaged 11.7 seconds on 1 Dec - a glance, not the 35-70 seconds real
       readers showed before.
-    - Filtering known crawler user agents server-side would follow the
-      `navigator.webdriver` precedent exactly - read and thrown away, nothing
-      stored, `POLICY_DATE` unmoved - and was **offered and not yet asked for**.
+    - **Built the same day: `worker/notpeople.js`.** See below.
+
+- **Robots are not counted, and the User-Agent is read and thrown away**
+  (`worker/notpeople.js`, 1 Dec 2026). `navigator.webdriver` catches a *driven*
+  browser; Googlebot and Google's AdSense crawler run JavaScript and set no such
+  flag, so they ran the beacon like anybody else and the dashboard was measuring
+  crawlers (the measurement is in the bullet above). `isRobot()` gates both
+  `/api/hit` and `/api/time` in `index.js`.
+  - **Nothing about the User-Agent is stored**, nothing is derived from it, and no
+    row gains a column - the same shape as the `webdriver` check. The Privacy
+    Policy's promise is about what the site **records**, which is unchanged to the
+    letter, so `POLICY_DATE` did **not** move. **Do not grow this** into anything
+    that keeps the string, counts browsers or splits mobile from desktop: those
+    were asked for and refused on 22 Nov 2026, and this file's "what the dashboard
+    must never claim to measure" list still stands.
+  - **A real person wrongly binned is the worse error**, because the whole point is
+    to find out how many real people there are. So the pattern is names and
+    unambiguous words, and three decisions in it are load-bearing:
+    - **`google` alone is deliberately NOT in it.** The Google app on iOS sends
+      `GSA/` in its User-Agent and is a real child reading the site, so a bare
+      `google` would throw away genuine visitors. Google's crawlers are named one
+      by one instead - including **`mediapartners`**, the AdSense crawler, which
+      carries no "bot" and is very likely what the 30 Nov - 1 Dec spike was.
+    - **`whatsapp` is not in it either.** The link-preview fetcher is a robot but
+      an in-app browser can carry the same word and that is a person, and the
+      fetcher runs no JavaScript so it never reaches the beacon anyway.
+    - **`bot`, `crawl` and `spider` ARE in it** as plain words, because no
+      mainstream browser has ever carried one.
+  - **It is not proof against a robot that wants to hide.** A crawler can send any
+    User-Agent, and one that runs no JavaScript was never counted. It is aimed at
+    the honest ones, which is what the numbers were full of.
+  - **45 checks**, in the scratchpad: 17 real browsers kept - including the Google
+    app on iOS and Android and the Facebook, Instagram, WhatsApp and Roblox in-app
+    browsers - and 28 robots binned. Worth re-running after adding any pattern,
+    because that list is where a false positive would appear.
+  - **The reply is the same 204 either way**, so nothing outside can tell a view
+    was ignored.
+  - **It COUNTS what it threw away**, in `robots` (`worker/schema_robots.sql`): a
+    day and a number, nothing else. Without it a view count falling from 642 to a
+    few dozen reads as the counter breaking rather than as the filter working.
+    `readRobots()` lives in `analytics.js` so it uses the **same window** as the
+    figures printed beside it, and answers `available:false` rather than throwing
+    if that schema file was never run. Shown as a line under the Traffic chart.
 - `build_site.py` writes `worker/stats.js` on every `docs` build; the dashboard reads it. Preview builds skip it.
 - **Clock times are Mountain time; DAY totals are still UTC and still say so**
   (1 Dec 2026, owner's request). Only the clock moved, and the split is deliberate:
