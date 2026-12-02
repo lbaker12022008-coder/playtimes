@@ -20,7 +20,8 @@ VOTES_API = "https://games.roblox.com/v1/games/votes?universeIds="
 ICON_API = ("https://thumbnails.roblox.com/v1/games/icons"
             "?size=256x256&format=Webp&isCircular=false&universeIds=")
 # The wide picture Roblox shows on a game's own page. We use it faded out behind the
-# heading, so a game page feels like that game.
+# heading, so a game page feels like that game. 768x432 is kept because it is also
+# the og:image; banner_html() rewrites the address to a smaller size for the page.
 BANNER_API = ("https://thumbnails.roblox.com/v1/games/multiget/thumbnails"
               "?countPerUniverse=1&defaults=true&size=768x432&format=Webp&isCircular=false"
               "&universeIds=")
