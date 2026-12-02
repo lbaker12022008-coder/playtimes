@@ -84,6 +84,19 @@ def main():
                       "hue": hues.get(uid)})
 
     cards.sort(key=lambda c: c["avg"], reverse=True)
+    # Each game's place among the games WE TRACK, by typical players - never a
+    # place on Roblox. Only games with a full week of readings take part, since
+    # a newer game's avg7 is a part-week (measured 2 Dec 2026: 70 live games),
+    # and they neither get a rank nor push anyone else's down. Ranks held steady
+    # in the audit: a median move of 1.5 places a day. See rank_line().
+    ranked = [c for c in cards if c["days"] >= 7 and index_ok(c)]
+    for i, c in enumerate(ranked):
+        c["rank"] = (i + 1, len(ranked))
+    for g in cats:
+        cg = [c for c in ranked if c["genre"] == g]
+        if len(cg) >= 5:
+            for i, c in enumerate(cg):
+                c["cat_rank"] = (i + 1, len(cg))
 
     # Safety net: a site with no games is never what we want, and publishing one
     # would wipe every page. Usually it means MIN_SAMPLES was raised too early.
@@ -197,6 +210,8 @@ def main():
         lead = (f'At our last check ({stamp(a["latest"][0])}) <b>{a["latest"][1]:,} people</b> '
                 f'were playing {html.escape(name)}{aka}. It has about <b>{a["avg7"]:,} players</b> '
                 f'at a typical moment, and we have seen as many as <b>{a["peak"]:,}</b> at once. ')
+        if c.get("rank"):
+            lead += f'That makes it <b>{rank_text(c, cat=False)}</b>. '
         if facts:
             bd, bh, _ = facts["busy"]
             qd, qh, _ = facts["quiet"]
@@ -485,6 +500,8 @@ def main():
             fit_desc(f"{a['latest'][1]:,} people were playing {name}"
                      + (f" ({alias})" if alias else "") + " at our last check.",
                      [f"Peak: {a['peak']:,}.",
+                      f"#{c['rank'][0]} of {c['rank'][1]} games we track."
+                      if c.get("rank") else "",
                       f"Lowest this week: {a['low7'][1]:,}." if a["low7"] else "",
                       f"{short(meta['visits'])} visits."
                       if meta and meta.get("visits") else ""],

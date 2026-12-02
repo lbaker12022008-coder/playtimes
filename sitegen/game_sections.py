@@ -184,6 +184,31 @@ def versus_normal(a):
             f"than {when_}")
 
 
+def rank_text(c, cat=True):
+    """"#12 of the 180 Roblox games we track" - or "" for a game without a rank.
+
+    Always "games we track", never a place on Roblox: the site holds only games
+    Roblox labels Minimal or Mild, and several of the biggest are neither. The rank
+    is by players at a typical moment over the last week (avg7), and only games
+    with 7+ days of readings take part - see where `rank` is set in main(). The
+    category half is added only where 5+ ranked games share the category, because
+    "#2 of 3" is a list too short to be a ranking.
+    """
+    if not c.get("rank"):
+        return ""
+    n, m = c["rank"]
+    out = f"#{n} of the {m} Roblox games we track"
+    if cat and c.get("cat_rank"):
+        cn, cm = c["cat_rank"]
+        out += f", and #{cn} of the {cm} {c['genre']} games"
+    return out
+
+
+def span_text(t0, t1):
+    """'Mon 2 Nov to Sun 8 Nov', for a week we recorded."""
+    return f"{when(t0)} to {when(t1)}"
+
+
 def facts_html(c, a, f, meta=None):
     """The key numbers as a list, so they are in the page itself and not only in a chart."""
     rows = [("Latest player count", f'{a["latest"][1]:,}',
@@ -191,6 +216,26 @@ def facts_html(c, a, f, meta=None):
             ("Players at a typical moment", f'{a["avg7"]:,}', "average over the last 7 days"),
             ("Highest player count ever seen", f'{a["peak"]:,}',
              f'the most we have recorded, on {when(a["peak_at"])}{peak_note(a)}')]
+    if c.get("rank"):
+        n, m = c["rank"]
+        note = f'of the {m} Roblox games we track, by players at a typical moment'
+        if c.get("cat_rank"):
+            cn, cm = c["cat_rank"]
+            note += f'; #{cn} of the {cm} {html.escape(c["genre"])} games'
+        rows.append(("Rank among the games we track", f"#{n}", note))
+    # Records: typical figures (a day's average, a week's average), set beside the
+    # highest single reading above, which is the observation. Only once there are
+    # RECORD_DAYS whole days, or the "record" is just the week we started watching.
+    rec = a.get("records")
+    if rec:
+        d, v = rec["day"]
+        rows.append(("Busiest day we have recorded", f"{v:,}",
+                     f"typical players on {when(d)}, the most since we started "
+                     f"counting on {when(a['first'])}"))
+        if rec["week"]:
+            w0, w1, wv = rec["week"]
+            rows.append(("Busiest week we have recorded", f"{wv:,}",
+                         f"typical players from {span_text(w0, w1)}"))
     if a["high7"] and a["low7"]:
         rows += [("Highest this week", f'{a["high7"][1]:,}', f'at {stamp(a["high7"][0])}'),
                  ("Lowest this week", f'{a["low7"][1]:,}', f'at {stamp(a["low7"][0])}')]
@@ -330,6 +375,21 @@ def history_html(name, a, days=21):
             f'<tbody>{rows}</tbody></table></div></details></div>')
 
 
+def record_sentence(a):
+    """The busiest day and week as one or two sentences for the FAQ, or ""."""
+    rec = a.get("records")
+    if not rec:
+        return ""
+    d, v = rec["day"]
+    out = (f" Its busiest whole day was {when(d)}, with about {v:,} players at a "
+           f"typical moment.")
+    if rec["week"]:
+        w0, w1, wv = rec["week"]
+        out += (f" Its busiest week was {span_text(w0, w1)}, at about {wv:,} at a "
+                f"typical moment.")
+    return out
+
+
 def faq_html(c, a, f, meta, pattern):
     """The questions people type into Google, answered with our own numbers.
 
@@ -348,8 +408,15 @@ def faq_html(c, a, f, meta, pattern):
                f"{when(a['peak_at'])}."
                + (f" This week the highest was {a['high7'][1]:,}, at {stamp(a['high7'][0])}."
                   if a["high7"] else "")
+               + record_sentence(a)
                + f" We have been counting since {when(a['first'])}, so a record from before "
                f"then would not show here."))
+    if c.get("rank"):
+        qa.append((f"How popular is {name}?",
+                   f"{name} is {rank_text(c)}, ranked by how many people play at a "
+                   f"typical moment over the last 7 days. That is about {a['avg7']:,} "
+                   f"players. This ranks only the games on this site, not every game "
+                   f"on Roblox."))
     if a["low7"]:
         qa.append((f"What is the lowest player count {name} has?",
                    f"The fewest people we saw in {name} over the last 7 days was "
@@ -418,6 +485,7 @@ def faq_html(c, a, f, meta, pattern):
             (f"{g}#stats", "See this week&rsquo;s lowest and highest"),
         f"How many people play {name}?":
             (hist, "See the player count day by day"),
+        f"How popular is {name}?": ("/popular", "See every game we track, most played first"),
         f"What is the best time to play {name}?": (f"{g}#byhour", "See every hour on a graph"),
         f"When is {name} busiest?": (f"{g}#byhour", "See every hour on a graph"),
         f"Do people still play {name}?": (f"{g}#dead", "See the 45-day trend"),
