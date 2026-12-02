@@ -24,7 +24,7 @@ import roblox_api
 # anything defined anywhere. A new part goes into this list.
 PARTS = ["settings", "style", "head", "app_files", "layout", "helpers", "stats",
          "game_sections", "updates_events", "scripts", "page_bodies", "output",
-         "list_pages", "monthly", "versus"]
+         "list_pages", "monthly", "versus", "badges"]
 _HERE = os.path.dirname(os.path.abspath(__file__))
 for _part in PARTS:
     _path = os.path.join(_HERE, "sitegen", _part + ".py")
@@ -917,6 +917,13 @@ def main():
         "That page does not exist. Browse every Roblox game player count we track instead.",
         wide=True, back=None, canon="/404", noindex=True))
 
+    # ---- embeddable player-count badges (sitegen/badges.py)
+    # A small picture per indexable game for other people's sites, linking back
+    # here, and the /embed page that hands out the code for it.
+    badged = write_badges(cards)
+    if badged:
+        write("embed.html", embed_page(badged))
+
     # ---- sitemap and robots
     #
     # The sitemap is the list of pages we are asking Google to look at, so it holds
@@ -936,6 +943,8 @@ def main():
     pages += [(u, "0.7", today) for _, u in cat_pages]
     pages += month_sitemap
     pages += vs_sitemap                    # the "<A> vs <B>" pages, all indexable
+    if badged:
+        pages.append(("/embed", "0.4", today))   # the badges themselves stay out
     for c in cards:
         if not index_ok(c):
             continue

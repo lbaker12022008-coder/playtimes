@@ -278,7 +278,10 @@ def facts_html(c, a, f, meta=None):
                       for i, (k, v, note) in enumerate(rows))
             + "</dl>"
             + ('<button class="morestats" type="button" aria-controls="facts" '
-               'aria-expanded="false">More stats</button>' if len(rows) > 3 else ""))
+               'aria-expanded="false">More stats</button>' if len(rows) > 3 else "")
+            # A badge exists only for a game in the sitemap - see write_badges().
+            + (f'<p class="embedlink small"><a href="/embed?game={c["slug"]}">'
+               f'Embed this player count</a></p>' if index_ok(c) else ""))
 
 
 def hours_table_html(name, week):
