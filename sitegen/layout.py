@@ -191,11 +191,21 @@ def ad_rail(where):
             f'</aside>')
 
 
+BANNER_SMALL = "/256/144/"
+
+
 def banner_html(url, name=""):
     """The game's wide artwork, faded out behind the top of the page. Decorative, so it
     is hidden from screen readers and left out entirely when Roblox has no picture."""
     if not url:
         return ""
+    # The page asks for a 256x144 copy, not the 768x432 one we hold (which stays the
+    # og:image a shared link shows). Blurred and faded it looks the same - compared by
+    # pixel diff at 390, 1920 and 2560px in both themes - at about a fifth of the bytes,
+    # and at full size it was the page's LCP element on a phone. Roblox serves every
+    # size from one address with only the size part changed (checked on all 316 games),
+    # so the small one is that address rewritten; anything else falls back unchanged.
+    url = url.replace("/768/432/", BANNER_SMALL, 1)
     return (f'<div class="banner" aria-hidden="true"><img src="{html.escape(url)}" alt="" '
             f'decoding="async" fetchpriority="low"></div>')
 
