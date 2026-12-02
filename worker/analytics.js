@@ -173,6 +173,41 @@ function fillDays(rows, from, to, first) {
  * must stay so, since it runs against the same database the public site writes to on
  * every page view.
  */
+/**
+ * How many page views were thrown away as robots, for this window and all time.
+ *
+ * It lives in this file for the reason everything else here does: it has to use
+ * the SAME window as the view figures it is printed beside. Worked out anywhere
+ * else, the two would disagree the first time a boundary moved, and a reader
+ * could not tell which was wrong.
+ *
+ * A COUNT ONLY. The `robots` table holds a day and a number, no path and no
+ * User-Agent - see worker/notpeople.js.
+ *
+ * It returns available:false rather than throwing, because `robots` is created by
+ * its own schema file: a deployment where that was never run must still show
+ * every real figure, losing only this line.
+ */
+export async function readRobots(env, win) {
+  try {
+    const r = await env.DB.prepare(
+      /* `window` is a keyword in SQLite, hence in_window. */
+      "SELECT SUM(CASE WHEN day >= ?1 AND day <= ?2 THEN n ELSE 0 END) AS in_window, " +
+      "SUM(n) AS all_time, MIN(day) AS first_day FROM robots"
+    ).bind(win.from, win.to).all();
+    const row = (r.results || [])[0] || {};
+    return {
+      available: true,
+      window: Number(row.in_window || 0),
+      all_time: Number(row.all_time || 0),
+      first_day: row.first_day || ""
+    };
+  } catch (e) {
+    return { available: false, window: 0, all_time: 0, first_day: "" };
+  }
+}
+
+
 export async function readAnalytics(env, win) {
   const q = (sql, binds) => env.DB.prepare(sql).bind(...binds).all();
 

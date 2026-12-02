@@ -20,13 +20,15 @@ import { handlePush, runPushCron } from "./push.js";
 import { readOps, syncOps } from "./ops.js";
 import { kickJobs } from "./kick.js";
 import {
-  readAnalytics, windowFor, dayIn, today as siteToday, shiftDay, ZONE, ZONE_FROM
+  readAnalytics, readRobots, windowFor, dayIn, today as siteToday, shiftDay,
+  ZONE, ZONE_FROM
 } from "./analytics.js";
 import { buildInsights } from "./insights.js";
 import { buildExport, csvResponse } from "./export.js";
 import { maybeSyncGsc, readGsc, refreshGsc } from "./gsc.js";
 import { dashboardBody } from "./admin_ui.js";
 import { readFeed } from "./feed.js";
+import { isRobot, countRobot } from "./notpeople.js";
 
 const COOKIE = "pt_admin";
 const SESSION_HOURS = 8;
@@ -248,6 +250,15 @@ async function recordHit(request, env) {
      analytics.js. Still a day and never a clock, so nothing recorded here gets any
      closer to identifying somebody than it did before. */
   const day = dayIn(Date.now());
+  // A robot is counted separately and never as a view. The User-Agent is read
+  // and thrown away; see worker/notpeople.js for why that keeps the Privacy
+  // Policy's promise exactly as it stands. The answer is the same 204 either
+  // way, so nothing on the outside can tell it was ignored. The robot tally is
+  // keyed on the same `day` as the views, so the two cannot drift apart.
+  if (isRobot(request.headers.get("user-agent"))) {
+    await countRobot(env, day);
+    return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+  }
   await env.DB.prepare(
     "INSERT INTO views (day, path, n) VALUES (?1, ?2, 1) " +
     "ON CONFLICT (day, path) DO UPDATE SET n = n + 1"
@@ -261,6 +272,9 @@ async function recordHit(request, env) {
  * to a running total, so one visit cannot be told apart from another.
  */
 async function recordTime(request, env) {
+  // Same gate as recordHit. Not counted again - one tally is enough, and it is
+  // the view count that the dashboard reports.
+  if (isRobot(request.headers.get("user-agent"))) return noContent();
   const [rawPath, rawSeconds] = (await request.text()).split("|");
   const p = (rawPath || "").trim().split(/[?#]/)[0];
   const seconds = Math.round(Number(rawSeconds));
@@ -644,6 +658,9 @@ async function adminData(request, env) {
        window before it, all computed in worker/analytics.js so a card and the chart
        under it cannot work the same number out two different ways. */
     range: await readAnalytics(env, win),
+    /* How many views were binned as robots over the same window, so the figures
+       above can be trusted rather than just being smaller than last week. */
+    robots: await readRobots(env, win),
     /* What people searched for to get here. Four distinct states, one of which is
        "the secrets are not set yet" carrying its own setup steps - so the panel can
        explain itself rather than look broken before the owner has done their part. */

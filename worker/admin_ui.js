@@ -995,6 +995,19 @@ function pTraffic() {
         (newOnes.length > 5 ? ' and more' : '') + '.</p>' : '');
   }
 
+  /* Say what was thrown away, or a view count that halved reads as the counter
+     breaking rather than as the filter working. No apostrophes in this text: the
+     whole script is inside single quotes. */
+  var rb = D.robots || {};
+  var robotNote = '';
+  if (rb.available && rb.all_time > 0) {
+    robotNote = '<p class="flag">' + num(rb.window) + ' robot page views were ' +
+      'ignored in this period and are not in any figure above. Googlebot and the ' +
+      'advertising crawlers run JavaScript, so before 1 Dec 2026 they were counted ' +
+      'as visitors. Counting them started on ' + usDate(rb.first_day) +
+      ', so an earlier period shows none.</p>';
+  }
+
   return '<h2 class="vh">Traffic</h2>' + rangeBar() +
     '<div class="cards">' +
     kpi({ label: 'Page views', value: num(v.value), change: v.change,
@@ -1015,7 +1028,7 @@ function pTraffic() {
     '<div class="sec"><h2>Page views over time</h2><div class="card">' +
     lineChart('trchart', v.series, 'acc') +
     '<p class="readout" id="trread">Drag across the chart to read a day.</p>' +
-    startedNote(v) + zoneNote() + '</div></div>' +
+    startedNote(v) + zoneNote() + robotNote + '</div></div>' +
     '<div class="row2">' +
     '<div class="card"><h2>By day of the week</h2>' + colBars(wk) +
     '<p class="flag">Average views per day, so a period holding two Mondays and one ' +
