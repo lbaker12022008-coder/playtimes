@@ -24,7 +24,7 @@ import roblox_api
 # anything defined anywhere. A new part goes into this list.
 PARTS = ["settings", "style", "head", "app_files", "layout", "helpers", "stats",
          "game_sections", "updates_events", "scripts", "page_bodies", "output",
-         "list_pages"]
+         "list_pages", "monthly"]
 _HERE = os.path.dirname(os.path.abspath(__file__))
 for _part in PARTS:
     _path = os.path.join(_HERE, "sitegen", _part + ".py")
@@ -629,6 +629,8 @@ def main():
               cards,
               "Roblox game rankings by live player count: the most played games we track, "
               "with typical and peak players for each. Updated four times a day.",
+              extra=f'<p class="mut small">Looking for a whole month? See the '
+                    f'<a href="{MONTH_URL}">most popular Roblox games by month</a>.</p>',
               listname="Most played Roblox games by typical player count")
     list_page("growing", seo_title("Roblox Games Growing Fastest This Week"),
               "Roblox games that are growing",
@@ -674,6 +676,11 @@ def main():
         trail=[("All games", "/"), ("Trending", "/trending")],
         schema=[item_list(up[:12], "Roblox games trending up this week")] if up else None,
         noindex=not (up or down), modified=iso_day(now)))
+
+    # ---- most popular games by month (sitegen/monthly.py): the hub, one page per
+    # month at a permanent address, and the sitemap entries for the ones worth
+    # indexing, which the sitemap below picks up.
+    month_sitemap = write_month_pages(db, cards, now)
 
     # ---- site-wide event calendar
     all_events.sort(key=lambda e: e["start"])
@@ -898,6 +905,7 @@ def main():
     if au_n:
         pages.append((ALL_UPDATES_URL, "0.8", today))
     pages += [(u, "0.7", today) for _, u in cat_pages]
+    pages += month_sitemap
     for c in cards:
         if not index_ok(c):
             continue
