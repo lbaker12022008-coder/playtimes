@@ -1325,7 +1325,8 @@ background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12p
 .cmprec h2.small{font-size:1rem;margin:0 0 8px}
 .cmprec ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .cmprec li{display:flex;align-items:stretch;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
-.cmprec li a{display:flex;align-items:center;gap:6px;min-height:40px;min-width:0;padding:0 4px 0 14px;color:var(--ink);text-decoration:none;font-size:.9rem;overflow-wrap:anywhere}
+.cmprec li a{display:block;box-sizing:border-box;min-height:40px;min-width:0;padding:10px 4px 10px 14px;line-height:1.25;color:var(--ink);text-decoration:none;font-size:.9rem;overflow-wrap:anywhere}
+.cmprec li a .mut{white-space:nowrap;margin-left:4px}
 .cmprec li a:hover,.cmprec li a:focus-visible{color:var(--acc)}
 .cmprec li button{flex:none;width:40px;min-height:40px;border:0;background:none;color:var(--mut);font-size:1.2rem;cursor:pointer;border-radius:999px}
 .cmprec li button:hover,.cmprec li button:focus-visible{color:var(--ink)}
@@ -1349,7 +1350,7 @@ background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12p
 .wrap .tbl th:last-child,.wrap .tbl td:last-child{white-space:normal}
 .wrap .tbl td,.wrap .tbl th{padding:7px 5px}
 }
-@media(max-width:360px){.wrap .tbl{font-size:.88rem}}
+@media(max-width:420px){.wrap .tbl{font-size:.88rem}}
 @media(max-width:900px){
 div.vtog button{width:40px;height:40px}
 details:not([class])>summary,details.wkmore>summary{padding-top:9px;padding-bottom:9px;margin:0}
