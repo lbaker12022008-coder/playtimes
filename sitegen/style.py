@@ -1300,6 +1300,14 @@ h1{font-size:1.5rem}
 .vsicons .thumb{width:84px;flex:none;border-radius:16px}
 .vsicons b{color:var(--mut);font-size:1.1rem}
 .vstbl th{font-weight:600}
-@media(max-width:620px){.vsicons .thumb{width:60px;border-radius:12px}}"""
+@media(max-width:620px){.vsicons .thumb{width:60px;border-radius:12px}}
+.embedlink{margin:10px 0 0}.embedlink a{color:var(--mut)}
+.emb .embox{margin:12px 0}.emb .embox label{display:block;font-weight:600;margin-bottom:4px}
+.emb .emcode{width:100%;box-sizing:border-box;font:.85rem/1.4 ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--solid);color:var(--ink);resize:vertical;overflow-wrap:anywhere}
+.emb .emcopy{margin-top:6px;padding:6px 14px;border:0;cursor:pointer;font:inherit;font-weight:700}
+.emb .emstyle{border:0;padding:0;margin:0 0 8px}.emb .emstyle legend{font-weight:600;padding:0}
+.emb .emstyle label{display:inline-block;margin:4px 16px 4px 0}
+.emb .empre img{max-width:100%;height:auto}
+.emb .emlist{columns:2 260px;padding-left:18px}.emb .emlist li{overflow-wrap:anywhere}"""
 
 CSS = CSS.replace("__LIGHT__", LIGHT).replace("__DARK__", DARK)
