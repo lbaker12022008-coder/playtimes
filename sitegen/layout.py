@@ -1,0 +1,407 @@
+# Part of build_site.py: The frame around every page: header, menu, footer, ad slots, page().
+#
+# build_site.py loads every file in sitegen/ into ONE shared namespace, in the
+# order listed in its PARTS, so anything defined in another part can be used
+# here without importing it. An editor may underline those names; that is
+# expected. Run `python3 build_site.py` (or a preview build) to check.
+
+SUN = ('<svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/>'
+       '<path d="M12 1.6v3.1m0 14.6v3.1M4.6 4.6l2.2 2.2m10.4 10.4 2.2 2.2M1.6 12h3.1m14.6 0h3.1'
+       'M4.6 19.4l2.2-2.2M17.2 6.8l2.2-2.2" stroke="currentColor" stroke-width="2" '
+       'stroke-linecap="round" fill="none"/></svg>')
+MOON = ('<svg class="moon" viewBox="0 0 24 24" aria-hidden="true">'
+        '<path d="M21 14.2A9.2 9.2 0 1 1 9.8 3 7.4 7.4 0 0 0 21 14.2z"/></svg>')
+ICON_MENU = ('<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2.5" width="14" height="2" rx="1"/>'
+             '<rect x="1" y="7" width="14" height="2" rx="1"/><rect x="1" y="11.5" width="14" height="2" rx="1"/></svg>')
+ICON_SEARCH = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 1 0 3.37 9.85l3.14 '
+               '3.14a1 1 0 0 0 1.42-1.42l-3.14-3.14A5.5 5.5 0 0 0 7 1.5zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg>')
+ICON_GRID = ('<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1.6"/>'
+             '<rect x="9" y="1" width="6" height="6" rx="1.6"/><rect x="1" y="9" width="6" height="6" rx="1.6"/>'
+             '<rect x="9" y="9" width="6" height="6" rx="1.6"/></svg>')
+# An arrow coming down onto a tray: the one glyph every app store and download
+# button has settled on, so it needs no label to be understood.
+ICON_BELL = ('<svg viewBox="0 0 16 16" aria-hidden="true">'
+             '<path d="M8 1.3a4.2 4.2 0 0 0-4.2 4.2v2.3L2.4 10a1 1 0 0 0 .85 1.5h9.5A1 1 0 0 0 '
+             '13.6 10l-1.4-2.2V5.5A4.2 4.2 0 0 0 8 1.3z"/>'
+             '<path d="M6.2 12.6a1.9 1.9 0 0 0 3.6 0z"/></svg>')
+ICON_INSTALL = ('<svg viewBox="0 0 16 16" aria-hidden="true">'
+                '<path d="M7 1.4h2v5.2l1.9-1.9 1.4 1.4L8 10.4 3.7 6.1l1.4-1.4L7 6.6z"/>'
+                '<path d="M2.6 12h10.8a1 1 0 0 1 0 2H2.6a1 1 0 0 1 0-2z"/></svg>')
+ICON_STAR = ('<svg viewBox="0 0 16 16" aria-hidden="true">'
+             '<path d="M8 1.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.4l-3.8 2 .7-4.3-3.1-3 '
+             '4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.6" '
+             'stroke-linejoin="round"/></svg>')
+ICON_CAL = ('<svg viewBox="0 0 16 16" aria-hidden="true">'
+            '<rect x="1.3" y="2.8" width="13.4" height="11.9" rx="2" fill="none" '
+            'stroke="currentColor" stroke-width="1.6"/>'
+            '<path d="M1.3 6.4h13.4M5 1.3v2.8M11 1.3v2.8" fill="none" '
+            'stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>')
+ICON_CLOCK = ('<svg viewBox="0 0 16 16" aria-hidden="true">'
+              '<circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+              '<path d="M8 4.3v4l2.6 1.6" fill="none" stroke="currentColor" '
+              'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+ICON_LIST = ('<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="14" height="3" rx="1.4"/>'
+             '<rect x="1" y="6.5" width="14" height="3" rx="1.4"/><rect x="1" y="11" width="14" height="3" rx="1.4"/></svg>')
+
+# Runs before anything is drawn, so the page never flashes the wrong theme or view.
+BOOT = ("<script>try{var d=document.documentElement,t=localStorage.getItem('pt_theme');"
+        "if(t)d.setAttribute('data-theme',t);"
+        "d.setAttribute('data-view',localStorage.getItem('pt_view')==='list'?'list':'grid')}"
+        "catch(e){document.documentElement.setAttribute('data-view','grid')}</script>")
+
+# Counts one page view. No cookies, no login, nothing about the visitor is stored.
+#
+# A browser being driven by a test script is not a visitor, and counting one makes
+# the whole dashboard say nothing. On 22 Nov 2026 the figures were mostly us: the
+# site recorded 156 views across 114 DIFFERENT pages in a day, which is a sweep
+# rather than a person, and hundreds of one-second loads had dragged the homepage's
+# average reading time down to 19 seconds while the pages real people had read sat
+# at 35-70. `navigator.webdriver` is the browser's own flag, set by Puppeteer,
+# Selenium and Playwright and false in an ordinary browser, so one check keeps our
+# sweeps out of the numbers. It is read and thrown away: nothing further is
+# collected about anybody, and a visitor who is not a robot is unaffected.
+#
+# It is not proof against a robot that wants to hide - the flag can be switched off,
+# and a crawler that runs no JavaScript was never counted in the first place. It is
+# aimed at our own testing, which is what the numbers were actually full of.
+HIT = ('<script>if(!navigator.webdriver){'
+       'try{fetch("/api/hit",{method:"POST",headers:{"content-type":"text/plain"},'
+       'body:location.pathname,keepalive:true})}catch(e){}'
+       # Then measure how long the page is actually being looked at, and send the
+       # total once, as the visitor leaves. Nothing identifying is sent.
+       '(function(){var seen=0,since=document.hidden?0:Date.now(),sent=false;'
+       'function stop(){if(since){seen+=Date.now()-since;since=0}}'
+       'function start(){if(!since)since=Date.now()}'
+       'document.addEventListener("visibilitychange",function(){document.hidden?stop():start()});'
+       'function send(){if(sent)return;stop();var s=Math.round(seen/1000);'
+       'if(s<1||s>3600)return;sent=true;'
+       'try{navigator.sendBeacon("/api/time",location.pathname+"|"+s)}catch(e){}}'
+       'addEventListener("pagehide",send);'
+       'document.addEventListener("visibilitychange",function(){if(document.hidden)send()})})();'
+       '}</script>')
+
+# The sections along the top of every page: (key, label, address)
+TABS = [("home", "All games", "/"),
+        ("popular", "Most popular", "/popular"),
+        ("trending", "Trending", "/trending"),
+        ("growing", "Growing", "/growing"),
+        ("shrinking", "Shrinking", "/shrinking"),
+        ("events", "Event calendar", "/events"),
+        ("compare", "Compare games", "/compare"),
+        ("plan", "Plan a session", "/plan")]
+
+# TABS is still the whole section list - sitemap.xml is built from it, and a page
+# left out here is a page we never ask Google to look at. This is what the panel
+# behind the three-line button leaves out (17 Nov 2026, owner's call). Growing and
+# Shrinking were taken out with these two and put back the same day, so do not
+# assume the grouping means anything: it is the two the owner did not want listed.
+# Both of these are still reachable from the footer, which is what stops them
+# becoming pages we ask Google to crawl and then link from nowhere.
+PANEL_HIDE = {"popular", "trending"}
+
+# Words for the five busy-ness levels, used all over the site.
+WORDS = ["no data", "very quiet", "quiet", "average", "busy", "very busy"]
+
+
+# Where ads go once AdSense is approved. The side columns and the strip along the
+# bottom only exist once AD_SLOTS names real ad units, so the live site is not
+# covered in empty boxes while the review runs - the loader alone is what the
+# review needs. A preview build shows them outlined, so the shape is visible.
+SHOW_RAILS = bool(AD_SLOTS) or OUT != "docs"
+
+
+# The shape of each slot, which is what decides the AdSense unit written into it.
+# The side rails sit in a 168px column 600px tall with overflow:hidden, which is a
+# 160x600 wide skyscraper and nothing else - so they are asked for at a FIXED size.
+# A responsive unit there can come back taller than its box and be clipped, and a
+# clipped ad is an AdSense policy breach rather than a cosmetic fault. The bottom
+# strip is the opposite case: 66px tall on a phone and 98px from 900px up, so it
+# has to be told to fit the width it is given.
+AD_SHAPE = {
+    "left":   'style="display:inline-block;width:160px;height:600px"',
+    "right":  'style="display:inline-block;width:160px;height:600px"',
+    "bottom": 'style="display:block" data-ad-format="horizontal" '
+              'data-full-width-responsive="true"',
+}
+
+
+def ad_rail(where):
+    """One place an ad may appear. The AdSense loader goes in the page head once (the
+    ADS setting) and is never repeated here; what each rail carries is the per-unit
+    <ins> and the one push() that fills it, which is a different thing.
+
+    Three states: no AdSense at all (nothing), a preview or a site under review
+    (an outlined box, so the shape is visible), and a real unit."""
+    if not SHOW_RAILS:
+        return ""
+    cls = "railb" if where == "bottom" else "rail"
+    # A real ad unit is written into the LIVE site only. A preview that loaded
+    # real ads would be scoring real impressions from a page nobody is reading,
+    # which is invalid traffic: Google counts it against the account and has
+    # closed accounts over it. So a preview always gets the outline, however
+    # much of AD_SLOTS is filled in.
+    slot = AD_SLOTS.get(where) if OUT == "docs" else None
+    if not slot:
+        # A preview build, or the live site while AdSense is still reviewing it.
+        # Hidden from screen readers because there is genuinely nothing in it.
+        return (f'<aside class="{cls}" id="ad-{where}" aria-hidden="true">'
+                f'<div class="adbox">Ad space<br>({where})</div></aside>')
+    # data-tag-for-age-treatment is Google's TFAT signal, which replaced the
+    # deprecated TFCD and TFUA tags. 1 is child treatment, 2 is teen, and 0 is no
+    # age treatment. BOTH 1 and 2 switch personalised advertising and remarketing
+    # off, so 0 is the only value that leaves them on - there is no middle setting.
+    #
+    # It is 0 by the owner's decision of 1 Dec 2026, who as the operator of the
+    # site is the person who determines its audience. It had been 1 for about two
+    # hours, written on the assumption that much of this audience is nine years
+    # old - and that assumption had never been measured. What HAS been measured
+    # says otherwise: Search Console reports 45 desktop clicks against 44 mobile,
+    # and the searches arriving here include "practical basketball patch notes"
+    # and "build a boat for treasure update log", which is not how a nine-year-old
+    # types. Roblox sign-in is 13+ by Roblox's own rule. The same notes already
+    # record one audience assumption ("overwhelmingly on phones") being asserted,
+    # used to justify an ads decision, and then disproved by the numbers.
+    #
+    # WHAT IS NOW RESTING ON THAT CALL, so it can be revisited rather than
+    # rediscovered:
+    #   - Google classifies content itself, whatever this tag says, and much of
+    #     the subject matter here (Adopt Me, Grow a Garden) is played by children.
+    #     If they disagree, the usual outcome is ad serving switched off.
+    #   - A site-level setting in the AdSense dashboard would override this, and
+    #     Google applies whichever treatment is the more conservative. So check
+    #     there too before concluding the tag is doing anything.
+    #   - Personalised ads in the EEA and the UK need a consent message. That is
+    #     configured in AdSense under Privacy and messaging, not here.
+    # The Privacy Policy's Ads section describes whichever value this is. If it
+    # changes, that prose changes with it and POLICY_DATE moves.
+    #
+    # It is written out as 0 rather than left off the tag. An explicit value is a
+    # decision somebody can find and argue with; an absent attribute is one nobody
+    # can tell from an oversight.
+    #
+    # NO aria-hidden on a real unit. An ad is a focusable iframe, and hiding a
+    # focusable thing from a screen reader while the keyboard still tabs into it
+    # is worse than not hiding it at all. The empty box above is a different
+    # case: there is nothing in it.
+    return (f'<aside class="{cls}" id="ad-{where}">'
+            f'<ins class="adsbygoogle" {AD_SHAPE[where]} '
+            f'data-ad-client="{AD_CLIENT}" data-ad-slot="{slot}" '
+            f'data-tag-for-age-treatment="0"></ins>'
+            f'<script>(adsbygoogle=window.adsbygoogle||[]).push({{}})</script>'
+            f'</aside>')
+
+
+def banner_html(url, name=""):
+    """The game's wide artwork, faded out behind the top of the page. Decorative, so it
+    is hidden from screen readers and left out entirely when Roblox has no picture."""
+    if not url:
+        return ""
+    return (f'<div class="banner" aria-hidden="true"><img src="{html.escape(url)}" alt="" '
+            f'decoding="async" fetchpriority="low"></div>')
+
+
+def back_link(href="/", label="All games"):
+    """A back button at the top of a page. It just says "Back"; the label only
+    describes where it lands, for screen readers and the hover tooltip.
+
+    The href is a real link, so it works without JavaScript and gives someone
+    arriving from Google somewhere to go; if the visitor came from elsewhere on
+    the site, a small script turns it into a true Back instead, returning them
+    to their place in the list."""
+    where = f"Back to {html.escape(label.lower())}"
+    return f'<a class="back" href="{href}" data-back aria-label="{where}" title="{where}">&larr; Back</a>'
+
+
+
+def page(title, body, desc="", wide=False, nav="", tail="", banner="",
+         back=("/", "All games"), canon="", image="", trail=None,
+         schema=None, noindex=False, modified=""):
+    """Every page gets the same top bar, and the stylesheet decides how much of it fits.
+
+    The row of sections is eight pills. On a phone they do not fit, and a row you have
+    to drag sideways was the most cluttered thing on the page, so there the stylesheet
+    hides the row and the menu button holds the same links instead. On a screen wide
+    enough for the row it hides the menu button instead. Either way the links are on
+    the page exactly once, and every page works the same way, which is the point.
+
+    The search-engine arguments:
+      canon     this page's one true address, e.g. "/game/doors". Addresses have no
+                ".html" on the end: Cloudflare serves the file "game/doors.html" at
+                "/game/doors" and bounces "/game/doors.html" to it with a 307. The
+                page a visitor actually lands on is therefore the one without it, so
+                that is the one the canonical tag, the breadcrumbs, the links and the
+                sitemap all have to name. They used to say ".html", which pointed
+                every canonical tag at an address that redirected somewhere else -
+                conflicting advice to Google on all 304 pages. The file written to
+                disk still keeps its ".html"; only the address drops it.
+      image     a picture for when the page is shared on Discord, WhatsApp or X.
+      trail     the breadcrumb trail, [(label, address)], ending with this page.
+      schema    extra structured data dictionaries for jsonld().
+      noindex   keep this one page out of Google even when the rest of the site is in.
+      modified  the date the page's facts last changed, as YYYY-MM-DD.
+    """
+    # The menu marks the page you are on, so it is clear where you already are
+    # without having to read every link.
+    # (The row of section pills that used to sit under the header is gone. It was a
+    # second navigation that only ever appeared on a wide screen, and the panel
+    # already holds the same links plus two more. The footer still lists them as
+    # plain visible links, so nothing is hidden from a search engine.)
+    drawer = "".join(f'<a href="{u}" data-sec="{k}"'
+                     f'{" aria-current=page" if k == nav else ""}>{html.escape(t)}</a>'
+                     for k, t, u in TABS if k not in PANEL_HIDE)
+    # The same shape at every width: logo, name, game picker, then the buttons on
+    # the right. The account is the first of those buttons, next to the search, at
+    # every width - it is about the person rather than about the page, and while it
+    # sat inside the panel it went unfound. It is written EMPTY here: ptPaint() in
+    # FAVJS fills it once /api/me has answered, because only the worker knows
+    # whether anybody is signed in and a built page is the same file for everyone.
+    # Light/dark stays in the panel. Search is in both: a wide screen has room, so
+    # the magnifier sits in the bar from 900px up (.deskonly) and the panel hides
+    # its own search row to match. Nothing in the scripts had to change for that
+    # second copy, because they bind every [data-search] and [data-themebtn]
+    # rather than an id - keep it that way.
+    # The account used to be here and is now the first thing in the panel: the owner
+    # wanted the bar down to icons so the notification bell could have a place in it.
+    # Both are written EMPTY - ptPaint() fills them once /api/me has answered, because
+    # a built page is the same file for everyone and only the worker knows who is
+    # signed in. :empty collapses whichever of them has nothing to say.
+    # The name and the bell are BOTH computer-only, and the stylesheet is what does
+    # it: a phone's bar has room for the logo, the game picker and two buttons, and
+    # a name in there pushed the picker down to a stub. Everything they lead to is
+    # still reachable on a phone - the account and a Notifications row both sit in
+    # the panel behind the three lines, which is where a phone was always going.
+    buttons = (f'<div class="acctbar"></div>'
+               f'<div class="nots"></div>'
+               f'<button class="iconb deskonly" data-search type="button" '
+               f'aria-label="Search for a game">{ICON_SEARCH}</button>'
+               f'<button class="iconb" id="menubtn" type="button" aria-expanded="false" '
+               f'aria-controls="drawer" aria-label="Menu">{ICON_MENU}</button>')
+    # These two are position:fixed and must be written OUTSIDE <header>. The header
+    # has backdrop-filter, and that makes it the containing block for any fixed
+    # descendant: inside it, the side menu was 88px tall instead of the height of
+    # the screen, and the search panel was pinned to the header's own box rather
+    # than the page. They sit after </header> as siblings instead.
+    # The panel, in order: who you are and the controls that are in the bar on a
+    # computer, then Get the app, then the sections, then the theme at the very
+    # bottom. On a computer the first three collapse, so Get the app is the first
+    # thing in the panel and Light mode the last - which is the order asked for at
+    # both widths, out of one piece of markup rather than two.
+    extras = (f'<div class="drawer" id="drawer" hidden>'
+              f'<div class="dtop">'
+              f'<div class="acct"></div>'
+              # Filled by ptPaint only for somebody signed in, and hidden from 900px
+              # up where the bell is in the bar - the same trick the search row uses,
+              # so the one control is never offered twice on the same screen.
+              f'<div class="notsrow"></div>'
+              f'<button class="drow" data-search type="button">{ICON_SEARCH}'
+              f'<span>Search for a game</span></button>'
+              # Busy, Quiet and Popular are NOT here (19 Nov 2026, owner's call:
+              # "remove them from the side menu since it's on the home page").
+              # They only ever showed below 900px - from 900 up the bar carries
+              # them - and below 900px they are three buttons under the homepage
+              # search box, which is the page everybody starts on. Nothing is cut
+              # off: Popular is in the footer, and busy and quiet are the homepage
+              # asked a question rather than pages of their own, so they are also
+              # the chips the homepage already offers.
+              # The footer has linked /install since it was built, but the footer is
+              # at the bottom of a long page and this menu is how people actually get
+              # about: without a row here the page could only be reached by typing it.
+              # It sits with the controls rather than among the sections because it is
+              # a thing to do, not a part of the site to go and read.
+              f'<a class="drow" href="/install">{ICON_INSTALL}'
+              f'<span>Get the app</span></a>'
+              f'</div>'
+              f'<nav aria-label="Sections">{drawer}'
+              f'<a href="/roblox-updates">Roblox updates this week</a>'
+              f'<a href="/busiest-hours">When is Roblox busiest?</a>'
+              f'<a href="/about">About</a></nav>'
+              # Last of all, under its own rule: it is the one row nobody comes to the
+              # menu for, and it was sitting above every section.
+              f'<div class="dbot">'
+              f'<button class="drow themeic" data-themebtn type="button">{SUN}{MOON}'
+              f'<span class="tlab">Dark mode</span></button>'
+              f'</div></div>'
+              f'<div class="amenu" id="amenu" hidden></div>'
+              f'<div class="sheet" id="sheet" hidden><div class="sheetbox">'
+              f'<input id="q" type="search" placeholder="Search for a game" aria-label="Search for a game">'
+              f'<div id="qout" class="qout"></div></div></div>'
+              # Outside <header>, like the drawer and the sheet: .hdr carries
+              # backdrop-filter, which makes it the containing block for anything
+              # fixed inside it, and this is fixed to the window.
+              f'<nav class="tabbar" aria-label="Quick links">'
+              f'<button class="tbb" data-search type="button">{ICON_SEARCH}'
+              f'<span>Search</span></button>'
+              f'<a class="tbb" href="/#favs" data-tb="favs">{ICON_STAR}'
+              f'<span>Saved</span></a>'
+              f'<a class="tbb" href="/events" data-tb="events">{ICON_CAL}'
+              f'<span>Events</span></a>'
+              f'<a class="tbb" href="/plan" data-tb="plan">{ICON_CLOCK}'
+              f'<span>Plan</span></a></nav>')
+    # The bar is the same shape on every page of the site and at every width -
+    # see the note by `.hdr .in` in the stylesheet for why it stopped following the
+    # column of words underneath it.
+    crumb_html, crumb_data = crumbs(trail or [])
+    # Back and the trail are both "where am I and how do I leave", so they share one
+    # line instead of taking a line each. The trail is the one that goes on a phone:
+    # it wraps onto three lines there, and the copy Google reads is the structured
+    # data below, not this, so hiding it costs nothing.
+    topnav = ((f'<div class="topnav">{back_link(*back) if back else ""}{crumb_html}</div>')
+              if (back or crumb_html) else "")
+    blocks = jsonld(*([crumb_data] + list(schema or [])))
+    # Where the page lives. This is the address a visitor really ends up on (no
+    # ".html"), which is the only one worth telling Google about.
+    url = abs_url(canon or "/")
+    social = ""
+    # Every page gets a picture when it is shared. A game page has its own
+    # artwork; everything else falls back to the brand card, because a bare link
+    # with no preview is the one that does not get clicked.
+    image = image or abs_url("/og.png")
+    if image:
+        social = (f'<meta property="og:image" content="{html.escape(image)}">'
+                  f'<meta name="twitter:card" content="summary_large_image">')
+    else:
+        social = '<meta name="twitter:card" content="summary">'
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(desc)}"><meta name="theme-color" content="#A855F7">
+{robots_meta(noindex)}<link rel="canonical" href="{html.escape(url)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="{html.escape(SITE)}">
+<meta property="og:title" content="{html.escape(title)}">
+<meta property="og:description" content="{html.escape(desc)}">
+<meta property="og:url" content="{html.escape(url)}">{social}
+{f'<meta property="article:modified_time" content="{modified}">' if modified else ''}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{html.escape(SITE)}">
+<link rel="preconnect" href="https://tr.rbxcdn.com" crossorigin>
+{BOOT}<style>{CSS}</style>{blocks}<script>{FAVJS}</script>{ADS}</head><body>
+<a class="skip" href="#content">Skip to the page</a>
+{banner_html(banner)}<header class="hdr"><div class="in"><div class="hrow">
+<a class="logo" href="/">{logo_svg()}<span class="wordmark">Play<b>Time</b></span></a>
+<div class="gpick" id="gpick"></div>
+<nav class="hnav" aria-label="Find games"><a href="/?for=busy" data-hn="busy">Busy now</a>
+<a href="/?for=quiet" data-hn="quiet">Quiet now</a>
+<a href="/popular" data-hn="popular">Popular</a>
+<a class="more" href="/growing" data-hn="growing">Growing</a>
+<a class="more" href="/shrinking" data-hn="shrinking">Shrinking</a>
+<a class="more" href="/events" data-hn="events">Events</a>
+<a class="more" href="/compare" data-hn="compare">Compare</a>
+<a class="more" href="/plan" data-hn="plan">Plan</a></nav><div class="gap"></div>
+{buttons}</div></div></header>{extras}
+<div class="shell{' ads' if SHOW_RAILS else ''}{' wideads' if SHOW_RAILS and wide else ''}">{ad_rail('left')}
+<div class="w{' wide' if wide else ''}">{topnav}<main id="content">{body}</main>
+<footer class="foot"><nav class="small"><a href="/">All games</a>
+<a href="/popular">Most played</a><a href="/trending">Trending</a>
+<a href="/growing">Growing</a><a href="/shrinking">Shrinking</a>
+<a href="/busiest-hours">When is Roblox busiest?</a>
+<a href="/roblox-updates">Roblox updates this week</a>
+<a href="/events">Event calendar</a><a href="/compare">Compare games</a>
+<a href="/plan">Plan a session</a>
+<a href="/about">About</a><a href="/install">Get the app</a><a href="/privacy">Privacy Policy</a>
+<a href="/terms">Terms of Service</a></nav>
+<p class="mut small">Not affiliated with or endorsed by Roblox Corporation. Based on public player counts, so it
+shows when people play, not whether a game is good or safe.{foot_contact()}</p></footer>
+</div>{ad_rail('right')}</div>{ad_rail('bottom')}
+{tail}<script>{CHROME_JS}</script>{HIT}</body></html>"""
