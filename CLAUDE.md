@@ -2091,6 +2091,28 @@ pass and no page comes near Google's limits.
   = 18`), which was dragging the last point of every history chart down.
 
 ## Files
+- **`build_site.py` is split across `sitegen/`** (2 Dec 2026), so that two sessions
+  or agents can work on different parts of the site at once without overwriting each
+  other. Everywhere these notes say "in `build_site.py`", the function or constant now
+  lives in one of the `sitegen/*.py` files - `grep -n "def name" sitegen/*.py` finds it.
+  `build_site.py` keeps the imports, `main()` and the loader.
+  - **The parts are not modules.** `build_site.py` runs each one, in the order of its
+    `PARTS` list, into its own namespace, exactly as if the code were still written out
+    in one file. So a part uses anything from another part with no import, and an
+    editor's "undefined name" underline in a part is expected. A new part has to be
+    added to `PARTS`. `settings.py` holds the constants these notes call "settings at
+    the top" (`MIN_SAMPLES`, `NOINDEX`, `ADS`, `DOMAIN`, `POLICY_DATE`...).
+  - Parts: `settings`, `style` (palettes + CSS), `head` (robots, canonical, JSON-LD,
+    logo), `app_files` (icons, manifest, service worker), `layout` (header, footer, ad
+    slots, `page()`), `helpers`, `stats` (`analyze()` and the maths), `game_sections`,
+    `updates_events`, `scripts` (all browser JavaScript), `page_bodies`, `output`
+    (`write()`, `prune()`, theme/stats for the worker), `list_pages`.
+  - **The split was proved to change nothing**: the site was built before and after
+    with the clock frozen and the same `data.db`, and all 980 files matched except two
+    events pages, which also differed between two builds of the *unchanged* code -
+    Roblox returns an event's `eventCategories` in no fixed order, so `event_kind()`
+    can name a different first category from one build to the next.
+  - `build.yml`'s `paths` includes `sitegen/**`, so a change there rebuilds the site.
 - `build_site.py`: all page design (CSS, HTML, JS) lives here. Settings at the top: `SITE`, `MIN_SAMPLES`, `ADS`, `NOINDEX`, `OUT` (reads `SITE_OUT`), `DOMAIN`, `CONTACT`, `SPIKE`.
 - `roblox_api.py`: every Roblox call made while building (icons, descriptions, game passes, events, and the colour each icon reads as). It reads PNGs itself, with the `zlib` that comes with Python, rather than pulling in Pillow: the build server installs nothing, so it must stay dependency-free. Icons are asked for as PNG only for the colour; the pages still use the WebP ones. Answers are cached in `.cache/` (gitignored) so a rebuild is instant; a cold build takes about 40 seconds for 51 games. If an endpoint dies, the function returns `None` and the page quietly leaves that section out.
 - `collector.py`, `cloud/collector_cloud.py`, `cloud/build_cloud.py`: data pipeline. They import each other, so change them together.
