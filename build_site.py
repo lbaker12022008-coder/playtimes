@@ -2281,6 +2281,57 @@ def iso_day(ts):
     return datetime.fromtimestamp(ts, timezone.utc).date().isoformat()
 
 
+def policy_day():
+    """POLICY_DATE as a sitemap date. Derived, never typed twice.
+
+    POLICY_DATE is written in words because the pages print it to be read. The
+    sitemap and article:modified_time want the ISO form of the same day, and the
+    two must not be able to drift, so it is parsed rather than repeated. A
+    POLICY_DATE reworded by hand into something unparseable returns "" and the
+    caller falls back, which is wrong but is not a false claim.
+    """
+    try:
+        return datetime.strptime(POLICY_DATE, "%B %d, %Y").date().isoformat()
+    except ValueError:
+        return ""
+
+
+def content_day(stamps, now, fallback, floor=""):
+    """The day a page's own content last changed, from the moments that make it up.
+
+    lastmod is supposed to mean "when this page's content last changed", and until
+    1 Dec 2026 every game sub-page used the newest player-count reading instead -
+    always minutes old, so the sitemap told Google that the whole site changed on
+    every one of the four daily builds. That is not a small untruth: a lastmod
+    nobody can rely on is one Google learns to ignore, and 1,185 pages all moving
+    at once reads as churn rather than as a site being looked after.
+
+    A game page is the defensible case and keeps the reading date: its averages,
+    its trend and its verdict really are recomputed from new readings every day.
+    The sub-pages are not - a game-pass page changes when the creators change a
+    pass - so each one is dated from its own content instead.
+
+    Anything missing, zero, or in the future is dropped rather than trusted: dates
+    arrive from Roblox, and `_iso` already answers 0 for "no date". With nothing
+    left to go on it falls back rather than inventing a date.
+
+    The error this can make is being a little STALE, never too fresh, and that is
+    the safe direction: lastmod is a hint and Google re-crawls regardless, whereas
+    a page claiming to have changed when it has not is the thing being fixed here.
+
+    `floor` is the day the page could first have existed, and it is not optional
+    padding. Game passes are often years old - Natural Disaster Survival's were
+    made in 2017 - and a page cannot have changed before it was first built, so
+    without the floor the sitemap claimed a 2017 lastmod for a page written in
+    November 2026. That is the same kind of untruth as stamping everything with
+    today, pointing the other way, and it invites Google to treat a current page
+    as ancient. ISO dates compare correctly as plain strings, so max() is enough.
+    """
+    good = [int(t) for t in stamps if t and 0 < int(t) <= now]
+    day = iso_day(max(good)) if good else fallback
+    return max(day, floor) if floor else day
+
+
 def iso_moment(ts):
     """A point in time -> '2026-11-16T14:00:00Z'.
 
@@ -6738,6 +6789,27 @@ def main():
         # for every upcoming event rather than the handful this game's own page
         # shows, because /events lists far more of them.
         c["events"], c["upcoming"] = len(events or []), len(upcoming)
+        # When each of this game's sub-pages last really changed, for its lastmod
+        # and its article:modified_time. See content_day(). An event that has
+        # already started is what the updates page lists, so that page moves when
+        # one starts as well as when the creators announce it; `created` is the
+        # announcement and `start` is the update itself, and the later of the two
+        # is when the page gained the row. Roblox not answering leaves `events` or
+        # `passes` as None and yesterday's page in place, so the fallback stands.
+        past_ev = [e for e in (events or []) if e["start"] <= now]
+        fallback = iso_day(a["last"])
+        # No sub-page can have changed before we had any data for the game, which
+        # is when it was first built. See content_day() for why that matters.
+        floor = iso_day(a["first"])
+        c["mod"] = {
+            "events": content_day([e["created"] for e in (events or [])],
+                                  now, fallback, floor),
+            "updates": content_day([e["created"] for e in past_ev]
+                                   + [e["start"] for e in past_ev],
+                                   now, fallback, floor),
+            "passes": content_day([p.get("created") for p in (passes or [])],
+                                  now, fallback, floor),
+        }
         vlabel, vcol, vtext, _ = verdict(a)
         pattern = update_pattern(events, a["spikes"], now)
         # For /roblox-updates: what this game announced in the last 7 days, and
@@ -6891,7 +6963,7 @@ def main():
                       f'{jsdata({"s": s, "n": name, "i": c["icon"] or ""})};</script>'
                       f'<script>{SHARED_JS}ptCountdowns();</script>'
                       f'<script>{PUSH_JS}</script>'),
-                noindex=thin or c["no_events"], modified=iso_day(a["last"]), have=has))
+                noindex=thin or c["no_events"], modified=c["mod"]["events"], have=has))
 
         if has["passes"]:
             write(f"passes/{s}.html", side_page(
@@ -6905,7 +6977,7 @@ def main():
                 f"Every game pass the creators sell for {html.escape(name)}, what they say "
                 f"each one contains, and the price in Robux and in dollars.",
                 par_b, play, trail,
-                noindex=thin or c["no_passes"], modified=iso_day(a["last"]), have=has))
+                noindex=thin or c["no_passes"], modified=c["mod"]["passes"], have=has))
 
         if has["questions"]:
             write(f"questions/{s}.html", side_page(
@@ -7007,7 +7079,7 @@ def main():
                            ("Updates in order", f"/updates/{s}")],
             # An update page with nothing on it is a thin page, so we keep it on the
             # site (the button still works) but ask Google not to list it.
-            noindex=thin or not upd or c["no_updates"], modified=iso_day(a["last"])))
+            noindex=thin or not upd or c["no_updates"], modified=c["mod"]["updates"]))
 
         write(f"game/{s}.html", page(
             seo_title(*([f"{name} ({alias}) Player Count Today, Peak & Graph",
@@ -7357,13 +7429,15 @@ def main():
     write("privacy.html", page(
         seo_title(f"Privacy Policy - {SITE}"), privacy_body(),
         f"What {SITE} stores, what it never asks for, and how to delete your data.",
-        canon="/privacy", trail=[("All games", "/"), ("Privacy Policy", "/privacy")]))
+        canon="/privacy", trail=[("All games", "/"), ("Privacy Policy", "/privacy")],
+        modified=policy_day()))
     write("terms.html", page(
         seo_title(f"Terms of Service - {SITE}"), terms_body(),
         f"The rules for using {SITE}, written in plain language: what the site is, what the "
         f"numbers mean, and why they are estimates rather than official Roblox figures.",
         canon="/terms",
-        trail=[("All games", "/"), ("Terms of Service", "/terms")]))
+        trail=[("All games", "/"), ("Terms of Service", "/terms")],
+        modified=policy_day()))
 
     # A page for addresses that do not exist. The worker hands this back with a 404
     # status, so a search engine knows the page is really gone instead of guessing.
@@ -7395,19 +7469,34 @@ def main():
     for c in cards:
         if not index_ok(c):
             continue
+        # The game page and the questions page are recomputed from new readings
+        # every day, so the reading date is the honest one for those two. The other
+        # three carry a date out of their own content - see content_day().
         last = iso_day(c["a"]["last"])
+        mod = c.get("mod") or {}
         pages.append((f'/game/{c["slug"]}', "0.9", last))
         for folder in ("updates", "events", "passes", "questions"):
             empty = {"updates": "no_updates", "passes": "no_passes",
                      "events": "no_events"}.get(folder)
             if c.get("has_" + folder) and not (empty and c.get(empty)):
-                pages.append((f'/{folder}/{c["slug"]}', "0.5", last))
+                pages.append((f'/{folder}/{c["slug"]}', "0.5", mod.get(folder, last)))
+    # The Privacy Policy and the Terms change when they are edited and never
+    # otherwise, and POLICY_DATE is already the thing that has to be moved when
+    # they are, so it is the real date for both. About and Install keep today:
+    # About states counts that are computed from the data and so does move daily,
+    # and Install is a single page not worth a mechanism of its own.
+    policy_iso = policy_day() or today
     pages += [("/about", "0.3", today), ("/install", "0.3", today),
-              ("/privacy", "0.2", today), ("/terms", "0.2", today)]
+              ("/privacy", "0.2", policy_iso), ("/terms", "0.2", policy_iso)]
 
     def entry(u, pri, mod):
+        # No changefreq. It said "daily" on every page including the Terms of
+        # Service, which was the same untruth lastmod was telling, and Google has
+        # said for years that it ignores the field - so the honest move is to drop
+        # it rather than to work out a fake value per page. priority stays: it is
+        # also ignored, but it is at least not a claim about the world.
         return (f"<url><loc>{html.escape(base + u)}</loc><lastmod>{mod}</lastmod>"
-                f"<changefreq>daily</changefreq><priority>{pri}</priority></url>")
+                f"<priority>{pri}</priority></url>")
 
     write("sitemap.xml",
           '<?xml version="1.0" encoding="UTF-8"?>\n'
