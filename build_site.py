@@ -22,13 +22,30 @@ MIN_SAMPLES = 200          # how many player counts a game needs before it gets 
 # prune() deletes any it had, so lowering it back to 2 is the undo and the pages
 # come straight back on the next build - nothing is lost, the readings live on the
 # data branch. Each game gains about 71 a day at the current collection rate.
-ADS = ""                   # paste your AdSense <script> here
+# --- Advertising (Google AdSense) -------------------------------------------
+# AD_CLIENT is the publisher id Google gave us. It is NOT a secret: it is written
+# into every page of the site and into ads.txt, both of which anybody can read.
+AD_CLIENT = "ca-pub-5612498722015958"
+# The loader, in the head of every page exactly once. It is built from AD_CLIENT
+# rather than pasted, so the id in the script and the id in ads.txt cannot drift.
+ADS = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/'
+       f'adsbygoogle.js?client={AD_CLIENT}" crossorigin="anonymous"></script>'
+       if AD_CLIENT else "")
+# The three ad units, filled in once AdSense has approved the site and the units
+# have been made in the AdSense dashboard: {"left": "1234567890", ...}.
+#
+# Live since 1 Dec 2026. The names match the units in the AdSense dashboard.
+AD_SLOTS = {
+    "left":   "7173455884",
+    "right":  "2225874822",
+    "bottom": "8599711482",
+}
 NOINDEX = False            # True = ask Google NOT to list the site (set False when you launch)
 OUT = os.environ.get("SITE_OUT") or "docs"   # which folder to write the site into
 DOMAIN = "https://playtimestats.com"   # no slash on the end; this is what makes the sitemap real
 ROBUX_USD = 0.0125         # rough dollars per Robux (800 Robux costs $9.99)
 CONTACT = "contact@playtimestats.com"  # forwarded to the owner by Cloudflare Email Routing
-POLICY_DATE = "November 19, 2026"  # change this whenever you edit the Privacy Policy
+POLICY_DATE = "December 1, 2026"  # change this whenever you edit the Privacy Policy
 
 SPIKE = 1.5                # a day this much busier than normal is "likely an update or event"
 
@@ -264,9 +281,35 @@ box-shadow:0 0 6px hsl(var(--glowh) 92% 72%/.95),0 0 15px 2px hsl(var(--glowh) 9
 .shell{padding-bottom:62px}
 @media(min-width:900px){.shell{padding-bottom:0}}
 .railb{display:block;position:sticky;bottom:62px;z-index:8;
-background:var(--glass);backdrop-filter:blur(10px);border-top:1px solid var(--line);
 padding:6px;text-align:center;height:66px}
 @media(min-width:900px){.railb{height:98px;bottom:0}}
+/* An ad that did not arrive must not leave a bar across the bottom of every page.
+   This is NOT only about the review period. A small site with thin traffic draws
+   thin demand, and a slot nobody bid on is ordinary here rather than an edge case.
+   (It used to say the cause was non-personalised advertising, which was true while
+   the units were tagged as child-directed and stopped being true on 1 Dec 2026 -
+   see ad_rail. The behaviour it describes is unchanged either way.)
+   Two rules, because there are two ways for nothing to turn up.
+   1. AdSense answered and had nothing: it writes data-ad-status="unfilled" on the
+      <ins>, and the strip collapses to nothing.
+   2. AdSense never answered at all - blocked, offline, or the site not approved
+      yet - and no attribute is ever written. So the glass, the blur and the
+      border are NOT on .railb itself; they arrive only once a unit says it is
+      filled. Anything else is invisible empty space, which is what the side
+      rails already are, rather than a grey bar reading as a broken page.
+   The strip must keep its size and stay in the layout until then: AdSense
+   measures the box to choose an ad, and a box hidden before the ad loads
+   measures zero and is never filled at all.
+   Specificity: :has() carries its argument's weight, so these beat the plain
+   .railb rules above wherever they sit - the one place in this stylesheet a
+   later single-class rule does not win. */
+.railb:has(>ins[data-ad-status="filled"]){background:var(--glass);
+backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.railb:has(>ins[data-ad-status="unfilled"]){display:none}
+/* A preview or an un-approved build draws the dashed placeholder instead of an
+   <ins>, and that still wants the bar behind it so the shape is visible. */
+.railb:has(>.adbox){background:var(--glass);backdrop-filter:blur(10px);
+border-top:1px solid var(--line)}
 .adbox{width:100%;height:100%;border:1px dashed var(--line);border-radius:12px;color:var(--mut);
 display:grid;place-items:center;font-size:.8rem;background:var(--shade);text-align:center;padding:8px}
 a{color:var(--acc)}
@@ -1691,21 +1734,91 @@ WORDS = ["no data", "very quiet", "quiet", "average", "busy", "very busy"]
 
 
 # Where ads go once AdSense is approved. The side columns and the strip along the
-# bottom only exist when ADS is filled in, so the live site is not covered in empty
-# boxes while we wait. A preview build shows them outlined, so the shape is visible.
-SHOW_RAILS = bool(ADS) or OUT != "docs"
+# bottom only exist once AD_SLOTS names real ad units, so the live site is not
+# covered in empty boxes while the review runs - the loader alone is what the
+# review needs. A preview build shows them outlined, so the shape is visible.
+SHOW_RAILS = bool(AD_SLOTS) or OUT != "docs"
+
+
+# The shape of each slot, which is what decides the AdSense unit written into it.
+# The side rails sit in a 168px column 600px tall with overflow:hidden, which is a
+# 160x600 wide skyscraper and nothing else - so they are asked for at a FIXED size.
+# A responsive unit there can come back taller than its box and be clipped, and a
+# clipped ad is an AdSense policy breach rather than a cosmetic fault. The bottom
+# strip is the opposite case: 66px tall on a phone and 98px from 900px up, so it
+# has to be told to fit the width it is given.
+AD_SHAPE = {
+    "left":   'style="display:inline-block;width:160px;height:600px"',
+    "right":  'style="display:inline-block;width:160px;height:600px"',
+    "bottom": 'style="display:block" data-ad-format="horizontal" '
+              'data-full-width-responsive="true"',
+}
 
 
 def ad_rail(where):
-    """An empty, correctly sized box for an ad. The AdSense loader goes in the page head
-    once (the ADS setting); these are only the places an ad may appear, so the script is
-    never repeated here. Until ADS is filled in, previews outline them and the live site
-    leaves them out entirely."""
+    """One place an ad may appear. The AdSense loader goes in the page head once (the
+    ADS setting) and is never repeated here; what each rail carries is the per-unit
+    <ins> and the one push() that fills it, which is a different thing.
+
+    Three states: no AdSense at all (nothing), a preview or a site under review
+    (an outlined box, so the shape is visible), and a real unit."""
     if not SHOW_RAILS:
         return ""
     cls = "railb" if where == "bottom" else "rail"
-    inner = "" if ADS else f'<div class="adbox">Ad space<br>({where})</div>'
-    return f'<aside class="{cls}" id="ad-{where}" aria-hidden="true">{inner}</aside>'
+    # A real ad unit is written into the LIVE site only. A preview that loaded
+    # real ads would be scoring real impressions from a page nobody is reading,
+    # which is invalid traffic: Google counts it against the account and has
+    # closed accounts over it. So a preview always gets the outline, however
+    # much of AD_SLOTS is filled in.
+    slot = AD_SLOTS.get(where) if OUT == "docs" else None
+    if not slot:
+        # A preview build, or the live site while AdSense is still reviewing it.
+        # Hidden from screen readers because there is genuinely nothing in it.
+        return (f'<aside class="{cls}" id="ad-{where}" aria-hidden="true">'
+                f'<div class="adbox">Ad space<br>({where})</div></aside>')
+    # data-tag-for-age-treatment is Google's TFAT signal, which replaced the
+    # deprecated TFCD and TFUA tags. 1 is child treatment, 2 is teen, and 0 is no
+    # age treatment. BOTH 1 and 2 switch personalised advertising and remarketing
+    # off, so 0 is the only value that leaves them on - there is no middle setting.
+    #
+    # It is 0 by the owner's decision of 1 Dec 2026, who as the operator of the
+    # site is the person who determines its audience. It had been 1 for about two
+    # hours, written on the assumption that much of this audience is nine years
+    # old - and that assumption had never been measured. What HAS been measured
+    # says otherwise: Search Console reports 45 desktop clicks against 44 mobile,
+    # and the searches arriving here include "practical basketball patch notes"
+    # and "build a boat for treasure update log", which is not how a nine-year-old
+    # types. Roblox sign-in is 13+ by Roblox's own rule. The same notes already
+    # record one audience assumption ("overwhelmingly on phones") being asserted,
+    # used to justify an ads decision, and then disproved by the numbers.
+    #
+    # WHAT IS NOW RESTING ON THAT CALL, so it can be revisited rather than
+    # rediscovered:
+    #   - Google classifies content itself, whatever this tag says, and much of
+    #     the subject matter here (Adopt Me, Grow a Garden) is played by children.
+    #     If they disagree, the usual outcome is ad serving switched off.
+    #   - A site-level setting in the AdSense dashboard would override this, and
+    #     Google applies whichever treatment is the more conservative. So check
+    #     there too before concluding the tag is doing anything.
+    #   - Personalised ads in the EEA and the UK need a consent message. That is
+    #     configured in AdSense under Privacy and messaging, not here.
+    # The Privacy Policy's Ads section describes whichever value this is. If it
+    # changes, that prose changes with it and POLICY_DATE moves.
+    #
+    # It is written out as 0 rather than left off the tag. An explicit value is a
+    # decision somebody can find and argue with; an absent attribute is one nobody
+    # can tell from an oversight.
+    #
+    # NO aria-hidden on a real unit. An ad is a focusable iframe, and hiding a
+    # focusable thing from a screen reader while the keyboard still tabs into it
+    # is worse than not hiding it at all. The empty box above is a different
+    # case: there is nothing in it.
+    return (f'<aside class="{cls}" id="ad-{where}">'
+            f'<ins class="adsbygoogle" {AD_SHAPE[where]} '
+            f'data-ad-client="{AD_CLIENT}" data-ad-slot="{slot}" '
+            f'data-tag-for-age-treatment="0"></ins>'
+            f'<script>(adsbygoogle=window.adsbygoogle||[]).push({{}})</script>'
+            f'</aside>')
 
 
 def banner_html(url, name=""):
@@ -2193,6 +2306,57 @@ def icon_alt(name):
 def iso_day(ts):
     """A point in time -> '2026-10-31'. The form sitemaps and structured data want."""
     return datetime.fromtimestamp(ts, timezone.utc).date().isoformat()
+
+
+def policy_day():
+    """POLICY_DATE as a sitemap date. Derived, never typed twice.
+
+    POLICY_DATE is written in words because the pages print it to be read. The
+    sitemap and article:modified_time want the ISO form of the same day, and the
+    two must not be able to drift, so it is parsed rather than repeated. A
+    POLICY_DATE reworded by hand into something unparseable returns "" and the
+    caller falls back, which is wrong but is not a false claim.
+    """
+    try:
+        return datetime.strptime(POLICY_DATE, "%B %d, %Y").date().isoformat()
+    except ValueError:
+        return ""
+
+
+def content_day(stamps, now, fallback, floor=""):
+    """The day a page's own content last changed, from the moments that make it up.
+
+    lastmod is supposed to mean "when this page's content last changed", and until
+    1 Dec 2026 every game sub-page used the newest player-count reading instead -
+    always minutes old, so the sitemap told Google that the whole site changed on
+    every one of the four daily builds. That is not a small untruth: a lastmod
+    nobody can rely on is one Google learns to ignore, and 1,185 pages all moving
+    at once reads as churn rather than as a site being looked after.
+
+    A game page is the defensible case and keeps the reading date: its averages,
+    its trend and its verdict really are recomputed from new readings every day.
+    The sub-pages are not - a game-pass page changes when the creators change a
+    pass - so each one is dated from its own content instead.
+
+    Anything missing, zero, or in the future is dropped rather than trusted: dates
+    arrive from Roblox, and `_iso` already answers 0 for "no date". With nothing
+    left to go on it falls back rather than inventing a date.
+
+    The error this can make is being a little STALE, never too fresh, and that is
+    the safe direction: lastmod is a hint and Google re-crawls regardless, whereas
+    a page claiming to have changed when it has not is the thing being fixed here.
+
+    `floor` is the day the page could first have existed, and it is not optional
+    padding. Game passes are often years old - Natural Disaster Survival's were
+    made in 2017 - and a page cannot have changed before it was first built, so
+    without the floor the sitemap claimed a 2017 lastmod for a page written in
+    November 2026. That is the same kind of untruth as stamping everything with
+    today, pointing the other way, and it invites Google to treat a current page
+    as ancient. ISO dates compare correctly as plain strings, so max() is enough.
+    """
+    good = [int(t) for t in stamps if t and 0 < int(t) <= now]
+    day = iso_day(max(good)) if good else fallback
+    return max(day, floor) if floor else day
 
 
 def iso_moment(ts):
@@ -3533,6 +3697,29 @@ def event_habits(name, events, now):
     return (f'<div class="card"><h2>How often does {html.escape(name)} have events?</h2>'
             f'{seen}<ul class="habits">'
             + "".join(f"<li>{b}</li>" for b in bits) + '</ul></div>')
+
+
+def checked_line(now, what="updates"):
+    """When we last asked Roblox, said on the page rather than only in the markup.
+
+    The pages that bring people here are the updates ones: nine of the top ten
+    searches reaching this site are about game updates, and /updates/dandy-s-world
+    alone had 3,356 impressions in its first 29 days. Somebody typing "dandy's
+    world updates" wants the newest thing, and the first question they have on
+    arriving is whether this page knows about today.
+
+    It had no answer. The sitemap carried a lastmod and the head carried
+    article:modified_time, so the machines could tell; the reader could not, and
+    Google says it reads the date shown on the page.
+
+    The wording is "last looked", not "last updated", and that distinction is the
+    whole point. This page really is rebuilt four times a day and really does ask
+    Roblox each time - that is true and worth saying. Claiming the CONTENT changed
+    when nothing has would be the fake freshness Google demotes sites for, and it
+    would be a lie to the reader as well.
+    """
+    return (f'<p class="mut small">We last looked for new {what} on '
+            f'<b>{when(now)}</b>. We check four times a day.</p>')
 
 
 def next_update_line():
@@ -5795,12 +5982,20 @@ one device, but everything works without it. See our <a href="/privacy">Privacy 
 
 def privacy_body():
     if ADS:
+        # Worded to be true from the moment the loader script goes live, which is
+        # before any ad actually appears: Google's advertising code is running on
+        # the page during the review, so saying "we show ads" would be wrong and
+        # saying nothing would be worse. Do not reword this to "shows ads".
         ads = """<h2>Ads</h2>
-<p>This site shows ads from Google AdSense to pay for running it. Google and its partners may use cookies or similar
-technology to show ads and to measure them. You can learn how Google uses this information at
+<p>We use Google AdSense to show ads, which is how we pay for running the site. Google's advertising code runs on
+every page, and Google and its partners may use cookies or similar technology to show ads and to measure them.
+You can learn how Google uses this information at
 <a href="https://policies.google.com/technologies/partner-sites">policies.google.com/technologies/partner-sites</a>
 and turn off personalized ads at <a href="https://adssettings.google.com">adssettings.google.com</a>.
-We do not control these cookies, and we never pass Google any personal information about you.</p>"""
+We do not control these cookies, and we never pass Google any personal information about you.</p>
+<p>Google may use what it knows about you to pick which ads you see, including from your visits to other
+websites. The second link above is where you turn that off for yourself, and it takes about a minute. We never
+hand Google anything about you, because we do not collect anything to hand over.</p>"""
     else:
         ads = """<h2>Ads</h2>
 <p>This site does not show ads right now. If we add ads later (for example from Google AdSense), we will update this
@@ -5975,8 +6170,18 @@ def update_history(was, cards, had_events):
     # An address that is live again is not an old address. A game can be renamed back.
     for live in now_slugs.values():
         old.pop(live, None)
-    ever = sorted(set(was["had_events"]) | {str(u) for u in had_events})
-    return {"slugs": now_slugs, "old": old, "had_events": ever}
+    ever = set(was["had_events"]) | {str(u) for u in had_events}
+    # A page we have ALREADY PUBLISHED is proof that game once had events, whatever
+    # Roblox says today. Without this the memory only knows what it has watched
+    # since it was written, so a game whose events had already aged out before then
+    # - /events/durian-garden, /events/ragdoll-soccer - would be pruned on the very
+    # next build and 404 on an address Google has indexed. Reading docs/ makes the
+    # memory bootstrap itself from the live site instead of needing to be seeded by
+    # hand, and it costs one directory listing a build.
+    for c in cards:
+        if os.path.exists(f"docs/events/{c['slug']}.html"):
+            ever.add(str(c["uid"]))
+    return {"slugs": now_slugs, "old": old, "had_events": sorted(ever)}
 
 
 def write_bytes(path, data):
@@ -6087,6 +6292,41 @@ def write_stats(db, games, cards, waiting):
     with open("worker/stats.js", "w", encoding="utf-8") as f:
         f.write("// Written by build_site.py on every build. Do not edit by hand.\n"
                 "export default " + json.dumps(stats, indent=1) + ";\n")
+
+
+def updates_schema(name, past, slug):
+    """A game's announced updates, newest first, as a schema.org ItemList.
+
+    The page IS an ordered, dated list, and until now it said so only to a human.
+    This does not buy a rich result - Google draws no stars for a generic list -
+    and it should not be sold as one. What it does is let Google read the page as
+    the ordered thing it is, on the pages Search Console says carry 53% of this
+    site's impressions and every one of its best-converting searches.
+
+    Each entry is a CreativeWork rather than a bare ListItem name, because a
+    ListItem has nowhere to put a date and the date is half of what an update is.
+
+    Capped at 60. The whole list is in the HTML either way; this is a summary for a
+    parser, and a 150-entry block of JSON on every page would cost every reader
+    bytes to tell Google what the first sixty already tell it.
+
+    Nothing is invented: the names and dates are the creators' own, the same ones
+    printed on the page, and a game with no announced updates gets no block at all
+    rather than an empty list.
+    """
+    if not past:
+        return None
+    return {"@type": "ItemList",
+            "name": f"{name} updates in order",
+            "url": abs_url(f"/updates/{slug}"),
+            "numberOfItems": len(past),
+            "itemListOrder": "https://schema.org/ItemListOrderDescending",
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1,
+                 "item": {"@type": "CreativeWork",
+                          "name": e["title"],
+                          "datePublished": iso_moment(e["start"])}}
+                for i, e in enumerate(past[:60])]}
 
 
 def item_list(cards, name):
@@ -6611,6 +6851,27 @@ def main():
         # for every upcoming event rather than the handful this game's own page
         # shows, because /events lists far more of them.
         c["events"], c["upcoming"] = len(events or []), len(upcoming)
+        # When each of this game's sub-pages last really changed, for its lastmod
+        # and its article:modified_time. See content_day(). An event that has
+        # already started is what the updates page lists, so that page moves when
+        # one starts as well as when the creators announce it; `created` is the
+        # announcement and `start` is the update itself, and the later of the two
+        # is when the page gained the row. Roblox not answering leaves `events` or
+        # `passes` as None and yesterday's page in place, so the fallback stands.
+        past_ev = [e for e in (events or []) if e["start"] <= now]
+        fallback = iso_day(a["last"])
+        # No sub-page can have changed before we had any data for the game, which
+        # is when it was first built. See content_day() for why that matters.
+        floor = iso_day(a["first"])
+        c["mod"] = {
+            "events": content_day([e["created"] for e in (events or [])],
+                                  now, fallback, floor),
+            "updates": content_day([e["created"] for e in past_ev]
+                                   + [e["start"] for e in past_ev],
+                                   now, fallback, floor),
+            "passes": content_day([p.get("created") for p in (passes or [])],
+                                  now, fallback, floor),
+        }
         vlabel, vcol, vtext, _ = verdict(a)
         pattern = update_pattern(events, a["spikes"], now)
         # For /roblox-updates: what this game announced in the last 7 days, and
@@ -6709,8 +6970,13 @@ def main():
         # Google had indexed. The history remembers, so the page stays.
         if events:
             had_events_now.append(uid)
+        # Three ways to know this game should have an events page: Roblox is
+        # listing some now, the history remembers it did, or we have already
+        # published one. The third is what catches a game whose events aged out
+        # before the history existed - see update_history.
         has = {"updates": bool(upd),
-               "events": bool(events) or str(uid) in hist["had_events"],
+               "events": bool(events) or str(uid) in hist["had_events"]
+                         or os.path.exists(f"docs/events/{s}.html"),
                "passes": bool(par_b), "questions": bool(faq)}
         # The sitemap only asks Google to look at a page that has something on it.
         for folder, yes in has.items():
@@ -6749,7 +7015,8 @@ def main():
                  "Events"),
                 f"Every event the creators have put on Roblox&rsquo;s calendar for "
                 f"{html.escape(name)}, with a live countdown to the next one.",
-                cal_b + event_habits(name, events, now), play, trail,
+                checked_line(now, "events") + cal_b + event_habits(name, events, now),
+                play, trail,
                 extra_schema=event_schema(c, upcoming, now),
                 # This page has the events bell on it and the countdown to the next
                 # one, so it needs what drives both. The other two side pages have
@@ -6758,7 +7025,7 @@ def main():
                       f'{jsdata({"s": s, "n": name, "i": c["icon"] or ""})};</script>'
                       f'<script>{SHARED_JS}ptCountdowns();</script>'
                       f'<script>{PUSH_JS}</script>'),
-                noindex=thin or c["no_events"], modified=iso_day(a["last"]), have=has))
+                noindex=thin or c["no_events"], modified=c["mod"]["events"], have=has))
 
         if has["passes"]:
             write(f"passes/{s}.html", side_page(
@@ -6772,7 +7039,7 @@ def main():
                 f"Every game pass the creators sell for {html.escape(name)}, what they say "
                 f"each one contains, and the price in Robux and in dollars.",
                 par_b, play, trail,
-                noindex=thin or c["no_passes"], modified=iso_day(a["last"]), have=has))
+                noindex=thin or c["no_passes"], modified=c["mod"]["passes"], have=has))
 
         if has["questions"]:
             write(f"questions/{s}.html", side_page(
@@ -6852,6 +7119,7 @@ def main():
             f'<button class="fav" id="fav" data-s="{s}" aria-pressed="false">'
             f'&#9734; Save</button></div>'
             f'{game_tabs(s, has, "updates")}</div></div>'
+            + checked_line(now)
             + (upd or '<div class="card"><p class="none">The creators have not announced any '
                       'updates on Roblox for this game yet, and we have not been watching long '
                       'enough to spot a jump in players. Check back soon.</p></div>')
@@ -6869,11 +7137,12 @@ def main():
             upd_desc,
             wide=True, banner=c["banner"],
             canon=f"/updates/{s}", image=c["banner"] or c["icon"] or "",
+            schema=[x for x in [updates_schema(name, past_ev, s)] if x],
             trail=trail + [(f"{name} player count", f"/game/{s}"),
                            ("Updates in order", f"/updates/{s}")],
             # An update page with nothing on it is a thin page, so we keep it on the
             # site (the button still works) but ask Google not to list it.
-            noindex=thin or not upd or c["no_updates"], modified=iso_day(a["last"])))
+            noindex=thin or not upd or c["no_updates"], modified=c["mod"]["updates"]))
 
         write(f"game/{s}.html", page(
             seo_title(*([f"{name} ({alias}) Player Count Today, Peak & Graph",
@@ -7223,13 +7492,15 @@ def main():
     write("privacy.html", page(
         seo_title(f"Privacy Policy - {SITE}"), privacy_body(),
         f"What {SITE} stores, what it never asks for, and how to delete your data.",
-        canon="/privacy", trail=[("All games", "/"), ("Privacy Policy", "/privacy")]))
+        canon="/privacy", trail=[("All games", "/"), ("Privacy Policy", "/privacy")],
+        modified=policy_day()))
     write("terms.html", page(
         seo_title(f"Terms of Service - {SITE}"), terms_body(),
         f"The rules for using {SITE}, written in plain language: what the site is, what the "
         f"numbers mean, and why they are estimates rather than official Roblox figures.",
         canon="/terms",
-        trail=[("All games", "/"), ("Terms of Service", "/terms")]))
+        trail=[("All games", "/"), ("Terms of Service", "/terms")],
+        modified=policy_day()))
 
     # A page for addresses that do not exist. The worker hands this back with a 404
     # status, so a search engine knows the page is really gone instead of guessing.
@@ -7261,19 +7532,34 @@ def main():
     for c in cards:
         if not index_ok(c):
             continue
+        # The game page and the questions page are recomputed from new readings
+        # every day, so the reading date is the honest one for those two. The other
+        # three carry a date out of their own content - see content_day().
         last = iso_day(c["a"]["last"])
+        mod = c.get("mod") or {}
         pages.append((f'/game/{c["slug"]}', "0.9", last))
         for folder in ("updates", "events", "passes", "questions"):
             empty = {"updates": "no_updates", "passes": "no_passes",
                      "events": "no_events"}.get(folder)
             if c.get("has_" + folder) and not (empty and c.get(empty)):
-                pages.append((f'/{folder}/{c["slug"]}', "0.5", last))
+                pages.append((f'/{folder}/{c["slug"]}', "0.5", mod.get(folder, last)))
+    # The Privacy Policy and the Terms change when they are edited and never
+    # otherwise, and POLICY_DATE is already the thing that has to be moved when
+    # they are, so it is the real date for both. About and Install keep today:
+    # About states counts that are computed from the data and so does move daily,
+    # and Install is a single page not worth a mechanism of its own.
+    policy_iso = policy_day() or today
     pages += [("/about", "0.3", today), ("/install", "0.3", today),
-              ("/privacy", "0.2", today), ("/terms", "0.2", today)]
+              ("/privacy", "0.2", policy_iso), ("/terms", "0.2", policy_iso)]
 
     def entry(u, pri, mod):
+        # No changefreq. It said "daily" on every page including the Terms of
+        # Service, which was the same untruth lastmod was telling, and Google has
+        # said for years that it ignores the field - so the honest move is to drop
+        # it rather than to work out a fake value per page. priority stays: it is
+        # also ignored, but it is at least not a claim about the world.
         return (f"<url><loc>{html.escape(base + u)}</loc><lastmod>{mod}</lastmod>"
-                f"<changefreq>daily</changefreq><priority>{pri}</priority></url>")
+                f"<priority>{pri}</priority></url>")
 
     write("sitemap.xml",
           '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -7350,6 +7636,22 @@ def main():
           "User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /auth/\nAllow: /\n\n"
           + (f"Sitemap: {base}/sitemap.xml\n" if base else
              "# Sitemap: set DOMAIN in build_site.py and this line appears\n"))
+
+    # ads.txt tells the ad exchanges which sellers are allowed to sell advertising
+    # on this domain, so nobody can pass off fake inventory as ours. AdSense asks
+    # for it and will nag in the dashboard until it is there.
+    #
+    # The id here is written "pub-..." with no "ca-" on the front. The script in
+    # the page head uses "ca-pub-...". That difference is the IAB spec's and
+    # Google's, not a typo, and getting it wrong is the usual reason AdSense goes
+    # on reporting the file as missing - so it is derived here rather than typed.
+    #
+    # f08c47fec0942fa0 is Google's own certification-authority id, the same for
+    # every AdSense publisher. prune() only ever deletes .html and .ics, so this
+    # file is safe at the top level.
+    if AD_CLIENT:
+        seller = AD_CLIENT[3:] if AD_CLIENT.startswith("ca-") else AD_CLIENT
+        write("ads.txt", f"google.com, {seller}, DIRECT, f08c47fec0942fa0" + "\n")
 
     write_stats(db, games, cards, waiting)
     write_theme()

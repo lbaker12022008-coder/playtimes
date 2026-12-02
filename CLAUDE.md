@@ -15,6 +15,27 @@ A website called **PlayTime** that shows when popular Roblox games are busiest a
 6. Cloudflare Workers (project `playtimes`) auto-deploys from `main` within seconds of each push. Its deploy command must be plain `npx wrangler deploy`; settings now come from `wrangler.jsonc`.
 
 ## Finding new games (`discover.py`)
+**PAUSED 1 Dec 2026, and both of its starters are off.** Google's November 2026
+core update completed on 24 Nov and the site's search impressions fell from 5,012
+a day to 13 on that same day (see "The November 2026 core update" below). Nothing
+in this script caused that - but it was quadrupling the site while Google was
+reassessing it: **304 pages on 14 Nov, 781 by 20 Nov, 1,185 by 1 Dec**, at ten
+games and fifty pages a morning, bound for `MAX_TOTAL` 400 games and roughly
+2,000 pages, and by then reaching games almost nobody searches for. Growing a
+three-week-old site fourfold with pages that cannot earn traffic is the opposite
+of what a core update rewards.
+
+- **Turning it back on means uncommenting TWO things**, and switching off only one
+  is why both are named here: the `schedule` in `.github/workflows/discover.yml`
+  **and** the `discover.yml` entry in `JOBS` in `worker/kick.js`. The worker's
+  cron is what actually starts these jobs; the workflow's own `schedule` is the
+  backstop for a lost token, so turning off either alone looks done and carries on
+  adding ten games a day.
+- Nothing is deleted, and **a hand-run from the Actions tab still works** and still
+  defaults to a dry run. The collector still reads all 310 games already in
+  `games.txt`; only the finding of NEW ones is paused.
+- The rest of this section describes how it works and still applies.
+
 Roblox's front page turns over in weeks. A game can go from nothing to 50,000 players
 in days, and nobody searching for its quiet hours would find us. `discover.py` reads
 Roblox's own charts once a day and appends what is missing to `games.txt`, so the site
@@ -99,7 +120,111 @@ keeps up without anyone remembering to check.
   - **Everything collected before this date is still polluted, and none of it has
     been cleaned.** An "all time" figure on the dashboard is therefore mostly us;
     only 22 Nov 2026 onwards means anything.
+  - **And most of what came AFTER is crawlers, not people** (measured 1 Dec 2026,
+    when the owner asked whether the page views were real). On 1 Dec the site
+    recorded **642 views across 487 different pages, 415 of them seen exactly
+    once** - which is a sweep of the sitemap, not anyone browsing - while only
+    **100 reading-time beacons** arrived, so 542 views never stayed long enough to
+    close a page. Google sent **zero clicks** that whole week, so almost none of it
+    came from search. The spike (420 views on 30 Nov, 642 on 1 Dec, against ~110 a
+    day before) lines up with requesting the AdSense review, which crawls the site.
+    - **`navigator.webdriver` only catches OUR testing**, as the note above
+      already says. Googlebot and Google's AdSense crawler both run JavaScript and
+      do not set that flag, so they are counted as views.
+    - **Honest reading of the numbers: a few dozen real people a day, not
+      hundreds.** The reading beacons are the closest thing to a person, and even
+      those averaged 11.7 seconds on 1 Dec - a glance, not the 35-70 seconds real
+      readers showed before.
+    - **Built the same day: `worker/notpeople.js`.** See below.
+  - **And then ALL OF IT was deleted, on 2 Dec 2026**, at the owner's instruction
+    ("delete all of the bots"), once the filter above was live and proven.
+    - **1,249 view rows (1,750 views) and 331 reading rows (561 reads) went** -
+      everything from 23 Nov to 2 Dec, the whole of both tables.
+    - **"All the bots" and "all of it" were the same set, and that is the point.**
+      No User-Agent was ever stored, so there is nothing in the database to tell a
+      bot row from a human row after the fact; separating them would have meant
+      guessing, and a guess presented as data is worse than an empty table. Every
+      single day also carried the sweep ratio - **1.2 to 2.2 views per distinct
+      page**, where a person reads two or three pages and a crawler reads one each
+      of hundreds - and Google sent **zero clicks** from 25 to 29 Nov, so none of
+      it could have come from search.
+    - **Backed up first** to `.backup/views_20261202T045033Z.json` and
+      `dwell_20261202T045033Z.json` (gitignored), the same way the 23 Nov
+      clear-out was, so it can come back.
+    - **Nothing else was touched**: `todos` (9 rows) and `users` (6 rows) are
+      intact, and so are saved games and the push tables.
+    - **The empty state was PROVEN, not assumed**, because completely empty is a
+      state these tables had never been in since launch and the owner would have
+      found out by opening the page. 30 checks ran the real SQL from
+      `analytics.js` against an empty SQLite built from the project's own schema
+      files, at 7, 30 and 90 days: the chart series comes back a **full run of
+      zeroes rather than a short array**, `change()` is `null` rather than 0 or
+      Infinity, the weekday breakdown still has seven entries, and no `NaN` or
+      `Infinity` appears anywhere in the payload.
+    - **So figures from 2 Dec 2026 onwards are people**, and there is no longer
+      any period on the dashboard that needs a caveat. The previous note's rule -
+      date an exclusion from when the change went LIVE, not when it was written -
+      is why the cutoff is the deploy and not the commit.
+
+- **Robots are not counted, and the User-Agent is read and thrown away**
+  (`worker/notpeople.js`, 1 Dec 2026). `navigator.webdriver` catches a *driven*
+  browser; Googlebot and Google's AdSense crawler run JavaScript and set no such
+  flag, so they ran the beacon like anybody else and the dashboard was measuring
+  crawlers (the measurement is in the bullet above). `isRobot()` gates both
+  `/api/hit` and `/api/time` in `index.js`.
+  - **Nothing about the User-Agent is stored**, nothing is derived from it, and no
+    row gains a column - the same shape as the `webdriver` check. The Privacy
+    Policy's promise is about what the site **records**, which is unchanged to the
+    letter, so `POLICY_DATE` did **not** move. **Do not grow this** into anything
+    that keeps the string, counts browsers or splits mobile from desktop: those
+    were asked for and refused on 22 Nov 2026, and this file's "what the dashboard
+    must never claim to measure" list still stands.
+  - **A real person wrongly binned is the worse error**, because the whole point is
+    to find out how many real people there are. So the pattern is names and
+    unambiguous words, and three decisions in it are load-bearing:
+    - **`google` alone is deliberately NOT in it.** The Google app on iOS sends
+      `GSA/` in its User-Agent and is a real child reading the site, so a bare
+      `google` would throw away genuine visitors. Google's crawlers are named one
+      by one instead - including **`mediapartners`**, the AdSense crawler, which
+      carries no "bot" and is very likely what the 30 Nov - 1 Dec spike was.
+    - **`whatsapp` is not in it either.** The link-preview fetcher is a robot but
+      an in-app browser can carry the same word and that is a person, and the
+      fetcher runs no JavaScript so it never reaches the beacon anyway.
+    - **`bot`, `crawl` and `spider` ARE in it** as plain words, because no
+      mainstream browser has ever carried one.
+  - **It is not proof against a robot that wants to hide.** A crawler can send any
+    User-Agent, and one that runs no JavaScript was never counted. It is aimed at
+    the honest ones, which is what the numbers were full of.
+  - **45 checks**, in the scratchpad: 17 real browsers kept - including the Google
+    app on iOS and Android and the Facebook, Instagram, WhatsApp and Roblox in-app
+    browsers - and 28 robots binned. Worth re-running after adding any pattern,
+    because that list is where a false positive would appear.
+  - **The reply is the same 204 either way**, so nothing outside can tell a view
+    was ignored.
+  - **It COUNTS what it threw away**, in `robots` (`worker/schema_robots.sql`): a
+    day and a number, nothing else. Without it a view count falling from 642 to a
+    few dozen reads as the counter breaking rather than as the filter working.
+    `readRobots()` lives in `analytics.js` so it uses the **same window** as the
+    figures printed beside it, and answers `available:false` rather than throwing
+    if that schema file was never run. Shown as a line under the Traffic chart.
 - `build_site.py` writes `worker/stats.js` on every `docs` build; the dashboard reads it. Preview builds skip it.
+- **Clock times are Mountain time; DAY totals are still UTC and still say so**
+  (1 Dec 2026, owner's request). Only the clock moved, and the split is deliberate:
+  `views` and `dwell` store a **day**, which is what the two beacons write, so
+  shifting that boundary would move views between days and **cannot be done at all
+  for the days already recorded** - the time of day was never kept. A real moment
+  can be re-expressed in another zone; a day cannot. The Recent runs card says this
+  once, so the two kinds of time are not read as a contradiction.
+  - Worked out with the browser's own timezone database (`America/Denver`) rather
+    than by subtracting seven hours, so it stays right when the clocks change, and
+    the column heading prints whatever the browser reports - **MST** half the year,
+    **MDT** the other half - rather than naming a zone we assumed. `ZLBL` and the
+    numbers come from the same attempt, so if a browser will not do timezones at
+    all both fall back to UTC and the heading says UTC.
+  - **Writing this broke the worker in the way this file keeps warning about**: two
+    table names quoted in backticks **inside a comment** ended the template literal.
+    The parse check caught it, which is exactly why that check exists - and it is
+    the second time the warning itself has caused the fault.
 - **The charts are drawn the way the site draws its own** (23 Nov 2026, owner's
   request: "make them the same as the ones on the live site, with the dots and
   everything"). `lineChart` now puts a dot on every reading like `dayGraph`, takes
@@ -179,8 +304,55 @@ can trust is worse than the plain one it replaces.
     from no views to some views is not "up 100%". Not hypothetical on a site this
     young: `/game/fish-it` had 37 views one week against **0** the week before. The
     card prints nothing rather than a number that cannot mean anything.
-  - **Every day boundary is UTC**, which is what the two beacons write. A local
-    midnight would double-count one day and lose another.
+  - **Every day boundary is midnight in Colorado** (1 Dec 2026, owner's request:
+    "i want the data to be in colorado mountain standard time not utc"). It was UTC
+    until then, and the reasoning was sound as far as it went - UTC was what the two
+    beacons wrote, so the dashboard had to read what was there. The trouble is where
+    everybody is: Colorado is seven hours behind UTC in winter and six in summer, so
+    every page view after 5pm local was filed under tomorrow. On a site read by
+    American schoolchildren after school that is the busiest part of the day, so the
+    Monday column was carrying Sunday evening and "views today" at breakfast meant
+    yesterday afternoon. Measured at the time rather than argued about: one probe
+    asked both questions at the same instant and got **2026-12-01 in the zone against
+    2026-12-02 in UTC**.
+    - **`analytics.js` owns the boundary** - `ZONE`, `ZONE_FROM`, `dayIn()` and
+      `shiftDay()` - and both beacons in `index.js`, the KPI tiles, the window and
+      every chart call the one helper. That is the same rule as "only one place works
+      a visitor number out", applied to the calendar: a tile and the chart under it
+      must not cut the day at different instants.
+    - **`America/Denver`, never minus seven hours.** A fixed offset is right for half
+      the year and silently an hour out for the other half, and the day that matters
+      most is the one the clocks change on. There is a test for the summer offset.
+    - **`shiftDay()` counts DAYS, not 24-hour blocks**, because a day is not always
+      24 hours long. Stepping back thirty blocks across the March or November change
+      lands on the same date twice and loses one off the far end of the window. The
+      same trap caught `ops.js`, whose day strip was built out of
+      `floor(ts / 86400)`.
+    - **The days already recorded could NOT be re-cut, and were not.** `views` and
+      `dwell` keep a date and no clock, which is the Privacy Policy's promise and not
+      an oversight, so there is nothing to recut them from. Rows before `ZONE_FROM`
+      are UTC days; `zoneNote()` says so for as long as a window still reaches back
+      that far and then stops drawing itself, the same shape the old test-traffic
+      warning had. **Eight days of history was the whole cost of moving it on
+      1 December**; in a year it would have been a year, which is the argument for
+      never putting this off again.
+    - **`ops.js` re-cut its whole history and needs no caveat**, because `ops_runs`
+      carries a real timestamp. Page views are the only thing that cannot.
+    - **The Google charts get no timezone label at all.** Search Console's day
+      boundaries are Google's, and the help pages do not say which zone they are cut
+      in - so the panel says the days are cut by Google rather than naming a zone we
+      have not established. Do not "finish" this by writing Pacific on it without
+      evidence. `gsc.js` asks for a window in the owner's calendar, which is only
+      which dates we request.
+    - **Proven inside workerd, not just in Node.** `dayIn()` falls back to UTC if the
+      runtime has no timezone database, so a Worker without one would have made the
+      whole change a silent no-op that passed every test on a machine with full ICU.
+      A throwaway probe worker on its own port answered correctly for both seasons
+      before any of this shipped.
+    - `export.js` is deliberately untouched: its timestamp column is named
+      `last_reading_utc` and really is UTC, and the `date` column in the by-day CSV
+      is now the owner's own date, which is the natural reading for the person
+      downloading it.
   - A window with no rows comes back as a **run of zeroes, not a short array**, or a
     chart quietly redraws 30 days as 3 and reads as a cliff.
   - 22 checks cover the window and comparison maths, and the SQL was cross-checked
@@ -191,7 +363,8 @@ can trust is worse than the plain one it replaces.
   104 pages, 22 Nov 156 across 114, which is a sweep and not a person - and the
   dashboard flagged any window reaching into them.
   - **645 view rows and 470 reading rows went**, everything up to and including
-    22 November: 1,919 of 2,121 views. What is left is 46 genuine views from 23 Nov.
+    22 November: 1,919 of 2,121 views. What was left was 46 genuine views from
+    23 Nov - and that too has since gone; see the second clear-out below.
     A copy was written to `.backup/` (gitignored) first, so it can come back.
   - **The old boundary was a day too early**, which is worth knowing if this ever has
     to be done again. The commit that made the beacons skip automated browsers was
@@ -746,6 +919,121 @@ standing rule rather than a rewrite waiting to happen.
     goes with it loads every page type and fires both triggers, because `FAVJS` is
     in the head of all of them.
 - **Game switcher** (top left, `CHROME_JS`): the last 8 games viewed, kept in `pt_recent`. Each game page sets `window.PT_GAME` near the end of its body, which must stay *before* the `CHROME_JS` tag at the end of the page. `CHROME_JS` is on every page, so it may only use helpers from `FAVJS` (which is in the head) such as `ptEsc` - not `esc` from `SHARED_JS`, which only chart pages load.
+- **AdSense is set up as far as it can go without approval** (1 Dec 2026). The
+  publisher id is `ca-pub-5612498722015958` and it is **not a secret** - it is in
+  every page and in `ads.txt`, which anybody can read.
+  - **`ADS` and `AD_SLOTS` are deliberately two settings.** `AD_CLIENT` builds the
+    loader into the head of every page, which is all Google's review needs;
+    `AD_SLOTS` holds the three real ad unit ids and is what `SHOW_RAILS` reads. So
+    the live site carries no rails at all while the review runs, rather than three
+    blank boxes for however many days it takes. **Filling in `AD_SLOTS` is the one
+    change that turns advertising on.**
+  - **`ads.txt` is written by the build from `AD_CLIENT`**, and the id in it is
+    `pub-...` while the id in the page is `ca-pub-...`. That difference is the IAB
+    spec's and Google's, not a typo, and getting it wrong is the usual reason
+    AdSense goes on reporting the file as missing - so it is derived, never typed
+    twice. `prune()` only deletes `.html` and `.ics`, so a top-level file is safe.
+  - **Every unit carries `data-tag-for-age-treatment="0"`, which is the owner's
+    call of 1 Dec 2026** ("i dont need it targeted for children"). **TFCD and TFUA
+    are deprecated** and TFAT replaced them: **1 is child, 2 is teen, 0 is neither,
+    and both 1 and 2 switch personalised advertising and remarketing off**, so 0 is
+    the only value that leaves them on. There is no middle setting, which is the
+    fact that decided this - "teen" would have been a more accurate label and worth
+    exactly the same money.
+    - It was `1` for about two hours first, written on the assumption that much of
+      this audience is nine years old. **That assumption had never been measured.**
+      What has been measured points the other way: Search Console reports **45
+      desktop clicks against 44 mobile**, and the searches arriving here include
+      "practical basketball patch notes" and "build a boat for treasure update
+      log". Roblox sign-in is 13+ by Roblox's own rule. These notes already record
+      one audience assumption - "overwhelmingly on phones" - being asserted, used
+      to justify an ads decision, and then disproved by the numbers; this is the
+      second.
+    - **The operator determines the audience, and the owner is the operator.** What
+      rests on that call, so it can be revisited rather than rediscovered: Google
+      classifies content itself whatever the tag says, and much of the subject
+      matter here is played by children; a **site-level setting in the AdSense
+      dashboard would override this**, since Google applies whichever treatment is
+      more conservative; and **personalised ads in the EEA and the UK need a
+      consent message**, configured under Privacy and messaging in AdSense, not in
+      this repo.
+    - **The Privacy Policy describes whichever value this is**, so the two move
+      together and `POLICY_DATE` moves with them. It used to promise "we tell
+      Google that this site is made for children"; it now says Google may pick ads
+      from your visits to other sites and points at the opt-out. **A policy left
+      saying something untrue is far worse than a mistagged slot**, and nothing in
+      the code would have caught it - the same trap as the homepage that went on
+      advertising the deleted calendar reminders for a day.
+    - A tag on the request still **beats any site-level setting**, which is why it
+      is written per unit either way.
+  - **Manual units, not Auto ads, and that was a decision.** Auto ads are one
+    script and Google places the ads itself, but Google's documentation says
+    nothing about whether the child tag reaches them, and this is not a thing to
+    guess at. Manual units are documented, and the three rails were already
+    fixed-size slots.
+  - **A preview NEVER renders a real unit**, whatever `AD_SLOTS` holds
+    (`slot = AD_SLOTS.get(where) if OUT == "docs" else None`). Real ads on a page
+    nobody is reading are **invalid traffic**, which Google counts against the
+    account and has closed accounts over.
+  - **The side rails ask for a fixed 160x600 and the bottom strip is responsive**,
+    because of the boxes they sit in. A rail is 168px wide, 600px tall and
+    `overflow:hidden`, so a responsive unit can come back taller than its box and
+    be **clipped - which is a policy breach, not a cosmetic fault**. The bottom
+    strip is 66px on a phone and 98px from 900px up, so that one has to be told to
+    fit the width it is given. `AD_SHAPE` holds the two answers.
+  - **No `aria-hidden` on a real unit.** An ad is a focusable iframe, and hiding a
+    focusable thing from a screen reader while the keyboard still tabs into it is
+    worse than not hiding it. The empty placeholder box keeps `aria-hidden`,
+    because there genuinely is nothing in it. The rails carried it unconditionally
+    until this change.
+  - **The Privacy Policy switches wording on `ADS`, so it changed the day the
+    loader went live rather than the day the first ad appears** - Google's code is
+    running on the page throughout the review, so "we show ads" would have been
+    wrong and silence would have been worse. It reads "We use Google AdSense to
+    show ads"; **do not reword it to "shows ads"**. `POLICY_DATE` moved to
+    1 Dec 2026.
+  - **`AD_SLOTS` is filled in and the rails are live** (1 Dec 2026): left
+    `7173455884`, right `2225874822`, bottom `8599711482`. The units were made as
+    AdSense's default **responsive** ones; the two side rails are nonetheless
+    asked for at a fixed 160x600 in the page code, which is allowed - the slot id
+    is an identifier, not a size.
+  - **An ad that does not arrive must leave NOTHING behind, and that needed
+    fixing before the slots could go in.** `.railb` painted its glass, blur and
+    border unconditionally, so an unfilled request left a grey bar across the
+    bottom of every page. **This is not a review-period problem**: the site is
+    tagged as directed to children and therefore serves non-personalised ads
+    only, which have less demand behind them, so an unfilled request is ordinary
+    here. There are **two** ways for nothing to turn up and each needs its own
+    rule:
+    - AdSense answered and had nothing: it writes `data-ad-status="unfilled"` on
+      the `<ins>`, and `.railb:has(>ins[data-ad-status="unfilled"])` collapses the
+      strip.
+    - AdSense never answered at all - blocked, offline, or the site not approved
+      yet - and **writes no attribute ever**, so a rule waiting on `unfilled`
+      waits for good. The paint therefore lives on
+      `.railb:has(>ins[data-ad-status="filled"])` and not on `.railb`, and
+      anything else is invisible empty space.
+    - **The strip must keep its size and stay in the layout until then.** AdSense
+      measures the box to choose an ad, so a box hidden before the ad loads
+      measures zero width and is **never filled at all**. Collapse after, never
+      hide before.
+    - The side rails need none of this: they carry no background, so an unfilled
+      one is invisible margin on a wide screen.
+    - These are the one place in this stylesheet where a later single-class rule
+      does **not** win, because `:has()` carries its argument's specificity.
+  - **The CSS was proved in a browser with FAKE `<ins>` elements and no AdSense
+    script on the page**, across all four states (filled, unfilled, never
+    answered, preview placeholder). That is the only way to test it: a real page
+    load would have scored real ad impressions, which is the very invalid traffic
+    the preview guard exists to prevent. **For the same reason, do not point
+    puppeteer at the live site now that ads serve** - check the markup with curl,
+    which runs no JavaScript, and leave the visual check to the owner.
+  - **Still to do, and only the owner can**: the site was at "Requires review"
+    on 1 Dec 2026 with ownership verified. Until Google approves it, every unit
+    comes back unfilled or unanswered and the page looks exactly as it did
+    before - which is the whole point of the rules above. Worth one look at the
+    bottom strip on a real phone the day ads first serve, since a clipped ad is
+    a policy breach and nothing here can test that before Google fills it.
 - **Ads**: `ad_rail()` gives a left rail, a right rail and a sticky bottom strip, sized but empty, with ids `ad-left`, `ad-right`, `ad-bottom`. The AdSense loader belongs in `ADS` and goes in the page head **once**; the rails must never repeat it. `SHOW_RAILS` means the slots show dashed outlines in previews and are left out of the live site until `ADS` is filled in, so visitors never see empty grey boxes. Rails need 1480px of screen. **The bottom strip runs at every width**, 66px on a phone or a tablet and 98px from 900px up, and it is the only slot a phone ever sees. It used to start at 900px too, on the reasoning that phones should stay clean - which meant every phone and an iPad held upright carried no advertising at all, and since this audience is overwhelmingly on phones that was most of the site's income switched off. It would have shown up only after AdSense was live and the earnings made no sense. 66px is about a 50px banner once the padding and the rule are taken off: a bar on an 844px-tall phone is spending screen the visitor came for, so it takes as little as an ad can take and still be one. `z-index:8` keeps it under the header (9), the scrim (25) and the drawer and sheet (30), so an open menu covers it; `position:sticky` rather than `fixed` means it still takes its space at the end of the page, so the footer is never left hidden underneath it. Measured on emulated devices at 390, 768, 1024, 1280 and 1920 across four page types: present at all twenty, rails still only from 1480, nothing scrolls sideways. **The middle track is capped at the width the page actually uses** - 820px, or 1400px when `page()` adds `wideads` alongside `ads` - rather than `1fr`. A `1fr` middle track swallows every spare pixel, so on a 2560px monitor the reading column stayed 820px in the centre while the ads sat nearly 700px out at the edges, reading as two stray boxes instead of a page; capping it lets `justify-content:center` centre all three together. It must stay `minmax(0,Npx)` and never a flat width, or a screen between 1480 and 1776px scrolls sideways on the wide pages.
 - **The bar is ONE width, 1200px, on every page and at every screen size** (19 Nov
   2026, owner's call: "why does the header get smooshed when i go to a new tab").
@@ -1418,6 +1706,36 @@ All of this lives in `build_site.py`. Nothing here is a trick: every number a pa
     `/data.json`, `/games.json`, `/events.json`, both sitemaps, `robots.txt`, the
     icons, `/api/me`, `/admin` and `/auth/login` are all untouched. No chain is
     longer than two hops and none loops.
+- **`lastmod` is each page's OWN date, and must never be the newest player count
+  again** (1 Dec 2026). Every game sub-page used `iso_day(a["last"])` - the newest
+  reading, always minutes old - so the sitemap told Google that **1,166 of its
+  1,185 pages had changed today, on every one of the four daily builds**. A
+  `lastmod` nobody can rely on is one Google learns to ignore, and 1,185 pages all
+  moving at once reads as churn rather than as a site being looked after.
+  - A **game page and a questions page keep the reading date**, because that one is
+    defensible: their averages, trend and verdict really are recomputed daily.
+  - The other three are dated from what they are actually made of, which we already
+    fetch: `events` from the latest `createdUtc` among the game's events, `updates`
+    from the later of `createdUtc` and `start` across events that have **already
+    started** (that page gains a row when an update starts as much as when it is
+    announced), `passes` from the latest `created` among the game passes.
+  - **`content_day()` takes a FLOOR and it is not padding.** Natural Disaster
+    Survival's game passes were made in 2017, so the first run dated that page
+    `2017-06-16` - a page first built in November 2026. That is the same untruth as
+    stamping everything with today, pointing the other way, and it invites Google to
+    treat a current page as ancient. The floor is the game's first reading, which is
+    when the page could first have existed.
+  - **Privacy and Terms carry `POLICY_DATE`**, parsed by `policy_day()` rather than
+    typed a second time, and written into the pages as well so the page and the
+    sitemap cannot disagree. **About keeps today** - it states counts computed from
+    the data, so it really does move daily.
+  - **`changefreq` is gone.** It said "daily" on every page including the Terms of
+    Service, which was the same untruth, and Google has ignored the field for years,
+    so dropping it beats inventing a per-page value. `priority` stays: also ignored,
+    but at least not a claim about the world.
+  - Measured on a full preview build off real data: 5 distinct dates became 33,
+    nothing before collection started and nothing in the future, and every page's
+    `article:modified_time` matches its sitemap entry.
 - **Three separate switches decide what Google sees**: `NOINDEX` for the whole site while designing, `noindex=True` for one page, and `sitemap.xml` for the list we actually ask Google to look at. `index_ok(card)` is the gate: a game needs 3+ days of history and to have been seen in 48+ of the week's 168 hours. Below that it keeps its page (it still works and is still linked) but is noindexed and left out of the sitemap, so the site never fills up with "too new to say" pages.
 - **The facts are in the HTML, not only in the charts.** Everything from `DAYS` down to `game_schema()` in the "page sections" part of `build_site.py` writes a game's numbers out as text: the opening paragraph, `facts_html`, `short_answer`, `hours_table_html` (all 168 hours as a real table, inside a `<details>`), `history_html` (the day-by-day player count history) and `faq_html`. The charts, the heatmap and the countdown are still drawn by the browser, because only the browser knows the visitor's timezone. **Anything the builder writes is in UTC and says so**; the browser replaces `#best` and `#quiet` with the same fact on the reader's own clock.
 - **Every answer on a questions page links to the part of the game page that
@@ -1472,6 +1790,47 @@ All of this lives in `build_site.py`. Nothing here is a trick: every number a pa
 - **`sitemap.xml`** is the real sitemap, with `lastmod` per page. `sitemap.txt` is still written so an address already given to Google keeps working. **Sitemaps need full web addresses**, so they are useless until `DOMAIN` is set; the build prints a warning when it is empty.
 - **`docs/404.html`** is a real page, and `worker/index.js` hands it back with a 404 status through the `ASSETS` binding in `wrangler.jsonc`. Do **not** set `not_found_handling` in `wrangler.jsonc`: Cloudflare would then answer every unmatched address itself and the worker would never run, breaking `/admin`, `/api/*` and sign-in.
 - **`check_seo.py`** skips `/admin` and `/api/*`, because the worker answers those and there is no file to find. It reads a built folder and reports broken links, missing or duplicated titles and descriptions, a canonical that points at the wrong page, skipped heading levels, pictures with no alt text, structured data that is not valid JSON, and sitemap entries that do not exist. `python check_seo.py preview` after a preview build, `python check_seo.py docs` after a real one. The build workflow runs it and prints the report, but never fails the build on it.
+
+## The November 2026 core update
+**Google's November 2026 core update began on 10 Nov and Google confirmed it
+complete on 24 Nov 2026. This site's search traffic collapsed on the same day.**
+Diagnosed 1 Dec 2026 after the owner confirmed Search Console showed no manual
+action and no security issue.
+
+      date      impressions  clicks  avg position
+      20 Nov          5,012      33           7.3   <- peak
+      23 Nov          2,573      21           7.5
+      24 Nov            342       1           9.1   <- rollout completes
+      25 Nov             13       0           5.2
+      29 Nov             48       0          15.3
+
+- **It is a demotion, not a deindexing, and the difference matters.** The pages are
+  still indexed and still being shown - 13 to 48 impressions a day - at position
+  15-19 instead of 7. If something were technically broken, impressions would be
+  zero. Core updates routinely land their biggest moves in the final days of a
+  rollout.
+- **Ruled out, by measuring rather than reasoning**, and worth not re-doing:
+  `robots.txt` allows everything; every page answers 200 with `index,follow`;
+  canonicals are right; the sitemap serves; **Googlebot is served normally with no
+  Cloudflare challenge** (requested with its user agent - this was the prime
+  suspect); and all 1,185 indexable pages have a **distinct title and a distinct
+  description**, zero duplicates.
+- **The `site-upgrade` merge is NOT the cause**, though it is how we found that it
+  reached `main` on 23 Nov 16:56 despite the note saying it needed asking for by
+  name. The slide starts **21 Nov**, three days earlier, and that merge made pages
+  longer and fixed invented claims.
+- **Republishing creators' text is not the problem either.** On an updates page the
+  creators' own words are a median **15%** of it; only 33 of 267 are half or more.
+- **What was done about it**: `discover.py` paused (above) and `lastmod` made honest
+  (under Search engines). Both reduce what a core update punishes and are worth
+  keeping whether or not rankings return.
+- **Google's own guidance is to wait a full week after completion before judging**,
+  which was 1 Dec. The stored figures run three days behind, so recovery would show
+  around 4-5 Dec. One source reported a December 2026 core update already
+  announced, unconfirmed - so movement in the following weeks may not mean what it
+  appears to.
+- **Correlation, not proof.** The date match is very strong and every alternative
+  above was eliminated, but it remains correlation.
 
 ## The site upgrade (branch `site-upgrade`, on the dev copy, NOT live)
 Everything in this section is on the `staging` branch and therefore on
@@ -1820,6 +2179,10 @@ reads them.
 **The three that prevent confusion:**
 7. **Your own preview folder** (`SITE_OUT=preview2`). Two builds writing into one
    folder produce a jumble that reads convincingly as a code bug.
+   - **`.gitignore` says `preview*/` now, not `preview/`** (1 Dec 2026). It had
+     only ever covered the folder named in the old instructions, so the one this
+     rule actually tells you to use was untracked-but-committable - 758 built
+     pages one `git add -A` away from the repo.
 8. **Your own port.** Do not assume 8000 or 8777 is free.
 9. **Do not kill processes by name.** `taskkill /IM node.exe` and the like take
    down the other session's servers and background jobs too. Kill only the one
@@ -1992,9 +2355,25 @@ Launch checklist, in order:
      settle near the live count rather than the old 304.
    - **Re-submitting the same address in Search Console -> Sitemaps is what forces a fresh fetch.** Worth doing after any change that moves the page count a long way - the Nov 2026 split, which gave every game its own Events, Questions, What-costs-money and Updates pages, more than doubled the site and none of those were in the list Google held.
    - Still worth checking which property is being looked at. **`www` no longer serves a duplicate** - re-measured 20 Nov 2026, every `www` address 301s to the bare name - but a `www` property in Search Console would still be a separate property reporting on redirects.
-5. **AdSense** once 20+ pages have real data. **Search Console now says which pages
-   to care about**: the `/updates/` pages carry the traffic (see the Search Console
-   section above), so they are where advertising will actually be seen. Mark the site as child-directed. Paste the script into `ADS`; the Privacy Policy changes its ad wording on its own when `ADS` is set, so re-read it afterwards.
+5. **AdSense** - **everything on our side is done, 1 Dec 2026.** Publisher id in,
+   loader on every page, `ads.txt` served, all three ad units live, and
+   `data-tag-for-age-treatment="0"` on every slot by the owner's decision; see the
+   Ads bullet under "Look and layout" for what rests on that.
+   - **`ads.txt` reading "Not found" in AdSense on the day it ships is normal.**
+     Checked on 1 Dec 2026 rather than assumed: it answers 200 as `text/plain` on
+     the apex, `www` 301s to it, `robots.txt` does not block it, and
+     Mediapartners-Google gets 200 on both it and a real page. AdSense's own "last
+     updated" was **three minutes after the file first went live**. It re-crawls
+     about daily. **Do not delete and re-add the site to force it** - that restarts
+     the review clock, which is the slower of the two things being waited on.
+   **What is left is Google's**: the site is at "Requires review" with ownership
+   verified, and nothing in this repo can move that along. Until it passes, every
+   unit comes back unfilled and the pages look exactly as they did before.
+   **Search Console says which pages to care about**: the `/updates/` pages carry
+   the traffic, so that is where advertising will actually be seen.
+   If the review is refused, the likeliest reason for a site shaped like this one
+   is "low value content" - 1,139 pages generated from four templates - and the
+   answer to that is a reply naming what Google actually said, not a guess.
 6. Check `POLICY_DATE` is right whenever the Privacy Policy or Terms change.
 
 Waiting on data, nothing to do:

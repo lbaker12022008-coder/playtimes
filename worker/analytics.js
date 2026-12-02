@@ -48,10 +48,68 @@ const isDay = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const toDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 const dayMs = (s) => Date.parse(s + "T00:00:00Z");
 
-/** Today in UTC. Every day boundary on the dashboard is UTC, because that is what
-    the two beacons write, and mixing in a local midnight would double-count one day
-    and lose another. */
-export const today = () => toDay(Date.now());
+/* ---------------------------------------------------- where a day begins and ends
+
+   A day on this dashboard ends at midnight in Colorado, not at midnight in
+   Greenwich.
+
+   It used to be UTC, and the reasoning was sound as far as it went: UTC was what
+   the two beacons wrote, so this file had to read what was actually there. The
+   trouble is where the owner and the visitors are. Colorado is seven hours behind
+   UTC in winter and six in summer, so every page view after 5pm local was being
+   filed under tomorrow - and on a site read by American schoolchildren after
+   school, that is the busiest part of the day. The Monday column was carrying
+   Sunday evening, and "views today" at breakfast meant yesterday afternoon.
+
+   So the beacons moved (recordHit and recordTime in index.js) and this moved with
+   them. Both now call dayIn(), so the counter and every figure drawn from it cut
+   the day at the same instant and cannot drift apart.
+
+   WHAT COULD NOT BE DONE is re-cutting the days already recorded. views and dwell
+   store a day and no clock - deliberately, because a timestamp per visit is a step
+   towards following one child around the site, and the Privacy Policy promises we
+   keep "the page address, the date, and that number of seconds, and nothing else".
+   There is therefore nothing to recut them FROM. Rows written before ZONE_FROM are
+   UTC days, rows after it are Mountain days, and the dashboard says so for as long
+   as a window still reaches back that far. Eight days of history was the whole cost
+   of moving it now; in a year it would have been a year.
+
+   America/Denver rather than a fixed seven hours, so the clocks changing in March
+   and November does not silently move the boundary for a fortnight. */
+export const ZONE = "America/Denver";
+
+/** The first day counted the new way. The worker deploys within seconds of a push,
+    so the boundary moves the moment this ships - and it is dated from the DEPLOY
+    and not from when the code was written, which is the mistake the note at the top
+    of this file records being made once already. */
+export const ZONE_FROM = "2026-12-01";
+
+/** The calendar date a moment falls on, in ZONE. Assembled from formatToParts
+    rather than trusting a locale to render YYYY-MM-DD, because the string is a
+    database key and has to be exactly that shape. */
+export function dayIn(ms) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date(ms));
+    const g = {};
+    for (const p of parts) g[p.type] = p.value;
+    if (g.year && g.month && g.day) return g.year + "-" + g.month + "-" + g.day;
+  } catch (err) {
+    /* No timezone database in this runtime. Fall back to UTC - the behaviour this
+       replaced - rather than to a guessed offset, so the worst case is something
+       already understood and never an hour nobody can account for. */
+  }
+  return toDay(ms);
+}
+
+/** Today, where the owner is. */
+export const today = () => dayIn(Date.now());
+
+/** A day's neighbour, counted in DAYS and not in hours, so a clock change cannot
+    make two steps land on the same date or skip one. The midnight-UTC anchor is
+    only a calendar device here: both ends are plain YYYY-MM-DD. */
+export const shiftDay = (day, delta) => toDay(dayMs(day) + delta * DAY);
 
 /**
  * Works out the window to report on, and the window to compare it against.
@@ -115,6 +173,41 @@ function fillDays(rows, from, to, first) {
  * must stay so, since it runs against the same database the public site writes to on
  * every page view.
  */
+/**
+ * How many page views were thrown away as robots, for this window and all time.
+ *
+ * It lives in this file for the reason everything else here does: it has to use
+ * the SAME window as the view figures it is printed beside. Worked out anywhere
+ * else, the two would disagree the first time a boundary moved, and a reader
+ * could not tell which was wrong.
+ *
+ * A COUNT ONLY. The `robots` table holds a day and a number, no path and no
+ * User-Agent - see worker/notpeople.js.
+ *
+ * It returns available:false rather than throwing, because `robots` is created by
+ * its own schema file: a deployment where that was never run must still show
+ * every real figure, losing only this line.
+ */
+export async function readRobots(env, win) {
+  try {
+    const r = await env.DB.prepare(
+      /* `window` is a keyword in SQLite, hence in_window. */
+      "SELECT SUM(CASE WHEN day >= ?1 AND day <= ?2 THEN n ELSE 0 END) AS in_window, " +
+      "SUM(n) AS all_time, MIN(day) AS first_day FROM robots"
+    ).bind(win.from, win.to).all();
+    const row = (r.results || [])[0] || {};
+    return {
+      available: true,
+      window: Number(row.in_window || 0),
+      all_time: Number(row.all_time || 0),
+      first_day: row.first_day || ""
+    };
+  } catch (e) {
+    return { available: false, window: 0, all_time: 0, first_day: "" };
+  }
+}
+
+
 export async function readAnalytics(env, win) {
   const q = (sql, binds) => env.DB.prepare(sql).bind(...binds).all();
 
@@ -248,6 +341,9 @@ function byWeekday(series) {
   const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const out = names.map((label) => ({ label, n: 0, days: 0, average: null }));
   for (const d of series) {
+    /* The day string is a plain calendar date, so reading it back as UTC midnight
+       is the right way to get its weekday whatever timezone cut it. Do not "fix"
+       this to a local parse: that would shift some dates by one. */
     const i = new Date(d.day + "T00:00:00Z").getUTCDay();
     out[i].n += d.n;
     out[i].days += 1;

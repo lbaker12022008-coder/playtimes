@@ -1,6 +1,6 @@
 data.db
 __pycache__/
-preview/
+preview*/
 datarepo/
 *.pyc
 

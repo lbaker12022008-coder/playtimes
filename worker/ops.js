@@ -42,6 +42,8 @@ const HEADERS = {
   "x-github-api-version": "2022-11-28"
 };
 
+import { dayIn, today, shiftDay } from "./analytics.js";
+
 const now = () => Math.floor(Date.now() / 1000);
 const unix = (iso) => (iso ? Math.floor(new Date(iso).getTime() / 1000) : null);
 
@@ -224,21 +226,31 @@ export async function readOps(env, days = 30) {
   };
 }
 
-/** Runs grouped into UTC days, oldest first, with empty days present as zeroes. */
+/** Runs grouped into days where the owner is, oldest first, with empty days present
+    as zeroes.
+
+    Unlike page views, these can be re-cut for the WHOLE history and not only from
+    the day the boundary moved, because ops_runs stores a real timestamp. So this
+    strip of lights says Mountain days all the way back and needs no caveat.
+
+    It walks day strings rather than 86400-second blocks: a block is a fixed length
+    and a day is not, so stepping back in 24-hour jumps across the March or November
+    clock change would land on the same date twice and skip another. */
 function byDay(runs, days) {
-  const out = [];
-  const today = Math.floor(now() / 86400);
   const seen = new Map();
   for (const r of runs) {
-    const d = Math.floor(r.started / 86400);
+    const d = dayIn(r.started * 1000);
     if (!seen.has(d)) seen.set(d, { ok: 0, failed: 0 });
     const s = seen.get(d);
     if (r.ok === 1) s.ok++;
     else if (r.ok === 0) s.failed++;
   }
-  for (let d = today - days + 1; d <= today; d++) {
-    const s = seen.get(d) || { ok: 0, failed: 0 };
-    out.push({ day: new Date(d * 86400e3).toISOString().slice(0, 10), ok: s.ok, failed: s.failed });
+  const out = [];
+  const end = today();
+  for (let i = days - 1; i >= 0; i--) {
+    const day = shiftDay(end, -i);
+    const s = seen.get(day) || { ok: 0, failed: 0 };
+    out.push({ day, ok: s.ok, failed: s.failed });
   }
   return out;
 }

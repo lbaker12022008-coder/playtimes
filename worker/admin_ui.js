@@ -339,17 +339,105 @@ var usDate = function (iso) {
   var p = String(iso).slice(0, 10).split('-');
   return p.length === 3 ? p[1] + '/' + p[2] + '/' + p[0] : String(iso);
 };
-/* The same, with the clock, for the rows that list when something ran. UTC, as
-   their column headings already say. */
+/* Clock times are shown in the owner's own Mountain time, worked out with the
+   browser's own timezone database rather than by subtracting seven hours, so it
+   stays right when the clocks change: America/Denver is MST for half the year and
+   MDT for the other half, and ZLBL says which rather than guessing.
+
+   DAY figures stay UTC and still say so. That is not an oversight: views and
+   dwell store a day, which is what the two beacons write, so moving the boundary
+   would shift views between days and could not be done for the days already
+   recorded. The clock can move because it is a real moment; a day cannot.
+
+   The label and the numbers come from the same attempt, so they can never
+   disagree: if the browser will not do timezones at all, both fall back to UTC. */
+var ZONE = 'America/Denver';
+var zoneFmt = null, ZLBL = 'UTC';
+/* The zone is named by the payload (analytics.js owns it, because that is where
+   the day boundary the counter writes is decided) and only defaulted here, so the
+   two halves of the dashboard cannot drift on to different clocks. Called once at
+   load so a chart drawn before the first answer is still right, and again as soon
+   as the answer lands. */
+function zoneSet(name) {
+  if (name) ZONE = name;
+  zoneFmt = null;
+  ZLBL = 'UTC';
+  try {
+    var f = new Intl.DateTimeFormat('en-US', {
+      timeZone: ZONE, month: '2-digit', day: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    });
+    f.formatToParts(new Date());
+    zoneFmt = f;
+  } catch (e) { return; }
+  ZLBL = 'MT';
+  try {
+    var p = new Intl.DateTimeFormat('en-US', {
+      timeZone: ZONE, timeZoneName: 'short'
+    }).formatToParts(new Date());
+    for (var i = 0; i < p.length; i++) {
+      if (p[i].type === 'timeZoneName') ZLBL = p[i].value;
+    }
+  } catch (e) {}
+}
+zoneSet();
+/* formatToParts gives a list; this turns it into something to read fields off. */
+var tparts = function (fmt, d) {
+  var o = {}, p = fmt.formatToParts(d);
+  for (var i = 0; i < p.length; i++) o[p[i].type] = p[i].value;
+  /* Some engines write midnight as 24 with hour12 off. */
+  if (o.hour === '24') o.hour = '00';
+  return o;
+};
+/* Date and clock, for the rows that list when something ran. */
 var usWhen = function (ms, withYear) {
   var d = new Date(ms), z = function (n) { return (n < 10 ? '0' : '') + n; };
+  if (zoneFmt) {
+    try {
+      var o = tparts(zoneFmt, d);
+      if (o.month && o.hour) {
+        return o.month + '/' + o.day +
+          (withYear === false ? '' : '/' + o.year) +
+          ' ' + o.hour + ':' + o.minute;
+      }
+    } catch (e) {}
+  }
   return z(d.getUTCMonth() + 1) + '/' + z(d.getUTCDate()) +
     (withYear === false ? '' : '/' + d.getUTCFullYear()) +
     ' ' + z(d.getUTCHours()) + ':' + z(d.getUTCMinutes());
 };
-var day10 = function (back) {
-  return new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+/* Just the clock, named, for a single time standing on its own in a sentence. */
+var clockAt = function (ms) {
+  var d = new Date(ms), z = function (n) { return (n < 10 ? '0' : '') + n; };
+  if (zoneFmt) {
+    try {
+      var o = tparts(zoneFmt, d);
+      if (o.hour) return o.hour + ':' + o.minute + ' ' + ZLBL;
+    } catch (e) {}
+  }
+  return z(d.getUTCHours()) + ':' + z(d.getUTCMinutes()) + ' ' + ZLBL;
 };
+/* Today where the owner is, which is what decides the window the page asks for.
+   Taken in the zone rather than from UTC: on a Colorado evening the UTC date is
+   already tomorrow, so a window ending there ended on a day with nothing in it
+   and the chart finished on a stray zero. */
+var zoneToday = function () {
+  if (zoneFmt) {
+    try {
+      var o = tparts(zoneFmt, new Date());
+      if (o.year && o.month && o.day) return o.year + '-' + o.month + '-' + o.day;
+    } catch (e) {}
+  }
+  return new Date().toISOString().slice(0, 10);
+};
+/* Counted in DAYS, not in 24-hour blocks: a day is not always 24 hours long, so
+   stepping back thirty blocks across the March or November clock change lands on
+   the same date twice and loses one off the far end of the window. */
+var dayAdd = function (day, delta) {
+  return new Date(Date.parse(day + 'T00:00:00Z') + delta * 864e5)
+    .toISOString().slice(0, 10);
+};
+var day10 = function (back) { return dayAdd(zoneToday(), -back); };
 
 /* ------------------------------------------------------- what the page is showing */
 var D = null;                      /* the last payload */
@@ -506,7 +594,7 @@ function lineChart(id, pts, hue, dots) {
 
 /* Drag, click, hover, touch-drag or arrow keys. The readout names the day and the
    number, because an SVG cannot be read by anything that reads text. */
-function chartCursor(svg, out, pts, noun) {
+function chartCursor(svg, out, pts, noun, dayz) {
   if (!svg || !pts.length) return;
   var zl = svg.querySelector('.cz'), dot = svg.querySelector('.cd');
   var step = pts.length > 1 ? (W - PAD * 2) / (pts.length - 1) : 0;
@@ -526,9 +614,16 @@ function chartCursor(svg, out, pts, noun) {
     /* The line under the chart stays, and is the only readout a finger or the
        arrow keys get: on a touch screen the hand covers the point it is on, and
        a box under it would be behind the hand. */
-    out.textContent = nm + ', ' + usDate(p.day) + ' (UTC): ' + plural(p.n, word);
+    /* A figure against a date only means something if you know where that date
+       ends, so the day is named with the zone that cut it. The Google charts pass
+       no label on purpose: those days are cut by Google and nothing here has
+       established in which zone, so claiming one would be inventing a fact. The
+       panel says whose days they are, in words, instead. */
+    var zn = dayz || '';
+    var when = usDate(p.day) + (zn ? ' (' + zn + ')' : '');
+    out.textContent = nm + ', ' + when + ': ' + plural(p.n, word);
     if (e && e.pointerType === 'mouse') {
-      chartTip(nm + ', ' + usDate(p.day) + ' (UTC)<br><b>' + num(p.n) + '</b> ' +
+      chartTip(nm + ', ' + when + '<br><b>' + num(p.n) + '</b> ' +
         word + (p.n === 1 ? '' : 's'), e.clientX, e.clientY, svg);
     }
   }
@@ -646,7 +741,7 @@ function load() {
       if (r.status === 401) { location.href = '/admin'; throw new Error('signed out'); }
       return r.json();
     })
-    .then(function (d) { D = d; paint(); })
+    .then(function (d) { D = d; zoneSet((d.zone || {}).name); paint(); })
     .catch(function (e) {
       var p = $('#p-' + TAB);
       if (p) p.innerHTML = '<p class="empty">Could not load the numbers. ' + esc(e.message) + '</p>';
@@ -782,7 +877,7 @@ function pOverview() {
     '<div class="sec"><h2>Page views over time</h2><div class="card">' +
     lineChart('ovchart', v.series, 'acc') +
     '<p class="readout" id="ovread">Drag across the chart, or use the arrow keys, to read a day.</p>' +
-    startedNote(v) +
+    startedNote(v) + zoneNote() +
     '</div></div>' +
     /* Clicks from Google beside our own views, because the two answer different
        halves of "is anybody finding this site". Only when there is something to
@@ -793,7 +888,8 @@ function pOverview() {
         '<p class="readout" id="ovgsread">Drag across the chart, or use the arrow ' +
         'keys, to read a day.</p>' +
         '<p class="flag">Google finalises its figures two to three days late, so this ' +
-        'ends on ' + esc(usDate((D.gsc || {}).to)) + '.</p>' +
+        'ends on ' + esc(usDate((D.gsc || {}).to)) + '. These days are cut by Google ' +
+        'rather than by us, so they will not line up exactly with the chart above.</p>' +
         '</div></div>'
       : '') +
     lightsHtml();
@@ -810,6 +906,23 @@ function startedNote(v) {
   return '<p class="flag">Nothing was recorded before ' + esc(usDate(v.first_day)) +
     ', so the flat stretch before it is days nobody was counting, not days nobody ' +
     'came.</p>';
+}
+
+/* The days recorded before the boundary moved were filed by UTC date and cannot
+   be recut: views and dwell keep a date and no clock, which is the Privacy
+   Policy's promise and not an oversight, so there is nothing to recut them from.
+   While a window still reaches back that far the chart is two things end to end,
+   and one sentence is cheaper than pretending otherwise. It removes itself once
+   it stops being true - the same shape the old test-traffic warning had, which is
+   why that one could be deleted without leaving a trace. */
+function zoneNote() {
+  var z = D.zone || {}, w = D.range && D.range.window;
+  if (!z.from || !w || !w.from || w.from >= z.from) return '';
+  return '<p class="flag">Days have ended at midnight ' + ZLBL + ' since ' +
+    esc(usDate(z.from)) + '. Before that they ended at midnight UTC, seven hours ' +
+    'earlier, and they cannot be moved now: the counter keeps a date and no clock. ' +
+    'So on the earliest days here an evening view may be sitting on the day after ' +
+    'the one you were reading.</p>';
 }
 
 function insightsHtml() {
@@ -882,6 +995,19 @@ function pTraffic() {
         (newOnes.length > 5 ? ' and more' : '') + '.</p>' : '');
   }
 
+  /* Say what was thrown away, or a view count that halved reads as the counter
+     breaking rather than as the filter working. No apostrophes in this text: the
+     whole script is inside single quotes. */
+  var rb = D.robots || {};
+  var robotNote = '';
+  if (rb.available && rb.all_time > 0) {
+    robotNote = '<p class="flag">' + num(rb.window) + ' robot page views were ' +
+      'ignored in this period and are not in any figure above. Googlebot and the ' +
+      'advertising crawlers run JavaScript, so before 1 Dec 2026 they were counted ' +
+      'as visitors. Counting them started on ' + usDate(rb.first_day) +
+      ', so an earlier period shows none.</p>';
+  }
+
   return '<h2 class="vh">Traffic</h2>' + rangeBar() +
     '<div class="cards">' +
     kpi({ label: 'Page views', value: num(v.value), change: v.change,
@@ -901,7 +1027,8 @@ function pTraffic() {
     '</div>' +
     '<div class="sec"><h2>Page views over time</h2><div class="card">' +
     lineChart('trchart', v.series, 'acc') +
-    '<p class="readout" id="trread">Drag across the chart to read a day.</p></div></div>' +
+    '<p class="readout" id="trread">Drag across the chart to read a day.</p>' +
+    startedNote(v) + zoneNote() + robotNote + '</div></div>' +
     '<div class="row2">' +
     '<div class="card"><h2>By day of the week</h2>' + colBars(wk) +
     '<p class="flag">Average views per day, so a period holding two Mondays and one ' +
@@ -1165,7 +1292,7 @@ function pSystem() {
            drift, which is the whole reason the cadence is measured rather than
            assumed. Say "any time now" instead of naming an hour that has gone. */
         if (due <= Date.now()) return 'any time now';
-        return new Date(due).toISOString().slice(11, 16) + ' UTC';
+        return clockAt(due);
       })() + '</dd>' +
       '<dt>30-day success</dt><dd>' + (rate === null ? '-' : rate + '% (' + w.window.ok + '/' + w.window.runs + ')') + '</dd>' +
       '<dt>All time</dt><dd>' + num(a.total || 0) + ' runs, ' + num(a.failures || 0) + ' failed</dd>' +
@@ -1200,7 +1327,8 @@ function pSystem() {
       why: 'Game pages built at the last build. Each also has four sub-pages.' }) +
     '</div></div>' +
     '<div class="sec"><h2>Recent runs</h2><div class="card pad0"><div class="tw"><table>' +
-    '<thead><tr><th>Job</th><th>When (UTC)</th><th>Result</th><th class="n">Took</th></tr></thead><tbody>' +
+    '<thead><tr><th>Job</th><th>When (' + ZLBL + ')</th><th>Result</th>' +
+    '<th class="n">Took</th></tr></thead><tbody>' +
     (recent.length ? recent.map(function (r) {
       return '<tr><td>' + esc(r.wf) + '</td><td>' +
         usWhen(r.at * 1000) + '</td><td>' +
@@ -1208,7 +1336,12 @@ function pSystem() {
           : (r.ok === 0 ? '<span class="pill r">failed</span>' : '<span class="pill">running</span>')) +
         '</td><td class="n">' + (r.secs ? secs(r.secs) : '-') + '</td></tr>';
     }).join('') : '<tr><td colspan="4" class="empty">No runs recorded yet.</td></tr>') +
-    '</tbody></table></div></div></div>' +
+    '</tbody></table></div></div>' +
+    '<p class="flag">Every date and time on this dashboard is ' + ZLBL + ', your ' +
+    'own. The strip of lights above is cut at your midnight for its whole history, ' +
+    'because each run carries a real timestamp; page-view days could only be moved ' +
+    'from the day the counter itself changed, which the Traffic tab owns up to.</p>' +
+    '</div>' +
     feedHtml() +
     dl([['runs', 'All runs'], ['errors', 'Failed runs only']]);
 }
@@ -1220,7 +1353,8 @@ function feedHtml() {
   var ev = f.events || [];
   var mark = { fault: 'r', ok: 'g', run: '', person: 'a', save: '', bell: '' };
   return '<div class="sec"><h2>Recent activity</h2><div class="card pad0"><div class="tw">' +
-    '<table><thead><tr><th>When (UTC)</th><th>Ago</th><th>What</th></tr></thead><tbody>' +
+    '<table><thead><tr><th>When (' + ZLBL + ')</th><th>Ago</th>' +
+    '<th>What</th></tr></thead><tbody>' +
     (ev.length ? ev.map(function (e) {
       return '<tr><td>' + usWhen(e.at * 1000, false) +
         '</td><td>' + ago(e.at) + '</td><td><span class="pill ' + (mark[e.kind] || '') + '">' +
@@ -1268,7 +1402,8 @@ function pSearch() {
   return head +
     '<div class="tools"><button class="btn ghost" id="gscgo" type="button">Fetch again</button>' +
     '<span class="mut small" id="gscmsg">' + esc(usDate(g.from)) + ' to ' + esc(usDate(g.to)) +
-    ', read ' + ago(g.fetched) + '.</span></div>' +
+    ', read ' + ago(g.fetched) + '. Days here are cut by Google, not by us.' +
+    '</span></div>' +
     '<div class="cards">' +
     kpi({ label: 'Clicks', value: num(t.clicks), change: null,
       why: 'Times somebody clicked through to the site from a Google results page.' }) +
@@ -1295,7 +1430,8 @@ function pSearch() {
     barRows((g.queries || []).slice(0, 15).map(function (q) {
       return { label: q.query, v: q.impressions,
         right: num(q.clicks) + ' / ' + num(q.impressions) };
-    })) + '<p class="flag">Clicks / impressions. Sorted by impressions.</p></div>' +
+    })) + '<p class="flag">Clicks / impressions. Sorted by impressions.</p>' +
+    coverNote(g) + '</div>' +
     '<div class="card"><h2>Pages Google sends people to</h2>' +
     barRows((g.pages || []).slice(0, 15).map(function (p) {
       return { label: String(p.page).replace('https://playtimestats.com', ''), v: p.impressions,
@@ -1412,6 +1548,27 @@ function dl(list) {
    has finalised and reported nothing for is a day with no clicks, which really is
    zero. The window itself already stops at the last day Google answered for, so
    this never fills past the end either - see gsc.js. */
+/* How much of the site the list above is actually describing, which is the one
+   thing that makes a 6% list and a 0.86% headline make sense together instead of
+   looking like a contradiction. Measured 2 Dec 2026: the named searches carry a
+   third of the clicks off a twentieth of the impressions, so the low site-wide
+   rate is a vast tail of searches we appear in and nobody wants us for - NOT the
+   titles on the pages that work, which was the obvious and wrong reading.
+   Drawn only when the numbers are there, so an older stored payload is not a gap. */
+function coverNote(g) {
+  var c = g.coverage || {}, s = c.site || {}, q = c.queries || {};
+  if (!s.impressions || !q.impressions) return '';
+  var ip = 100 * q.impressions / s.impressions;
+  var cp = s.clicks ? 100 * q.clicks / s.clicks : 0;
+  return '<p class="flag">These ' + num(q.rows) + ' searches are <b>' +
+    ip.toFixed(1) + '%</b> of everything Google showed you and <b>' +
+    cp.toFixed(0) + '%</b> of every click you got, at ' +
+    (100 * q.clicks / q.impressions).toFixed(1) + '% - against ' +
+    (100 * s.clicks / s.impressions).toFixed(2) + '% across the whole site. ' +
+    'The gap is the long tail of searches you turn up in and nobody wants you ' +
+    'for, not the pages that work.</p>';
+}
+
 function gscSeries() {
   var g = D.gsc || {};
   if (g.state !== 'ok') return [];
@@ -1464,13 +1621,13 @@ function badges() {
 
 function wirePanel() {
   /* Charts. Each needs its cursor bound after the markup exists. */
-  [['ovchart', 'ovread', D.range.views.series],
-   ['trchart', 'trread', D.range.views.series],
-   ['gschart', 'gsread', gscSeries(), 'click'],
-   ['ovgsc', 'ovgsread', gscSeries(), 'click']
+  [['ovchart', 'ovread', D.range.views.series, 'page view', ZLBL],
+   ['trchart', 'trread', D.range.views.series, 'page view', ZLBL],
+   ['gschart', 'gsread', gscSeries(), 'click', ''],
+   ['ovgsc', 'ovgsread', gscSeries(), 'click', '']
   ].forEach(function (x) {
     var svg = document.getElementById(x[0]), out = document.getElementById(x[1]);
-    if (svg && out && x[2] && x[2].length) chartCursor(svg, out, x[2], x[3]);
+    if (svg && out && x[2] && x[2].length) chartCursor(svg, out, x[2], x[3], x[4]);
   });
 
   var q = $('#gq');
