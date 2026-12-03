@@ -428,6 +428,39 @@ def similar_updates_html(card, cards, latest, now):
 WEEK_URL = "/roblox-updates"
 
 
+def latest_updates_html(cards, latest, now, n=6):
+    """The games whose creators announced something most recently, on the homepage.
+
+    Measured from Search Console on 2 Dec 2026, before this was built: of the top
+    100 searches reaching the site, updates were 77% of the clicks and player
+    counts 14%, and "best time to play" - the phrase the homepage's title was built
+    around - did not appear at all. The homepage never mentioned updates, and the
+    all-games hub at WEEK_URL had no impressions whatever, because nothing
+    prominent linked to it. This row is the homepage serving the question most
+    people arrive with, and passing its weight to the pages that answer it.
+
+    Only a game whose updates page is in the index is offered. latest already holds
+    only games with at least one finished update, so no tile leads to an empty
+    page; index_ok() then keeps out a game too new to have been worth listing,
+    since linking the homepage at a page we ask Google to ignore spends the
+    strongest link on the site on nothing.
+
+    It sits OUTSIDE the grid the search box and the busy/quiet chooser filter -
+    those are pointed at one grid by id - so it holds still while somebody
+    narrows the list below it, which is right: "what changed lately" does not
+    depend on what you typed.
+    """
+    picks = sorted((c for c in cards if latest.get(c["slug"]) and index_ok(c)),
+                   key=lambda c: -latest[c["slug"]])[:n]
+    if len(picks) < 2:
+        return ""                         # one lonely tile is not worth a heading
+    return (row_head("Latest game updates",
+                     f'<a class="small" href="{WEEK_URL}">Every update this week &rarr;</a>')
+            + grid(picks, "latestupd",
+                   href=lambda c: f'/updates/{c["slug"]}',
+                   meta=lambda c: f'<span>{ago(latest[c["slug"]], now)}</span>'))
+
+
 def week_updates_page(items, expected, cards, now):
     """/roblox-updates: every update announced across the site in the last 7 days.
 
