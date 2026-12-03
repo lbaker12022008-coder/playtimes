@@ -231,6 +231,11 @@ def seo_title(*headlines):
     own, so " | PlayTime" is the cheapest eleven characters on the page to lose.
     """
     for h in headlines:
+        # A headline that already names the site ("Privacy Policy - PlayTime") must
+        # not have it added again: until 2 Dec 2026 four pages were titled
+        # "... - PlayTime | PlayTime".
+        if SITE in h and len(h) <= 62:
+            return h
         if len(f"{h} | {SITE}") <= 62:
             return f"{h} | {SITE}"
         if len(h) <= 62:
