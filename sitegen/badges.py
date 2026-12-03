@@ -7,7 +7,14 @@
 # expected. Run `python3 build_site.py` (or a preview build) to check.
 #
 # Why this exists: creators and fans put a small picture on their own site, README,
-# DevForum post or fan wiki, and the picture links back to the game's page here.
+# or forum post, and the picture links back to the game's page here.
+#
+# Where a picture CANNOT go, and the page says so: Fandom wikis refuse pictures from
+# other sites, Discord does not draw SVG at all, and a Roblox game description takes
+# neither pictures nor outside links. The labels used to promise "fan wikis" and
+# "Discord-style text", so somebody following them pasted code and saw nothing.
+# Those places get the fifth box, a plain link to the game page, which Discord turns
+# into a preview card with the game's own picture.
 #
 # What the badge says, and why that and not the latest reading:
 #   The site is built as files four times a day, so a badge is a picture that was
@@ -144,12 +151,13 @@ def embed_snippets(slug, name, card=False):
     img = f'{DOMAIN}/{BADGE_DIR}/{"card/" if card else ""}{slug}.svg'
     alt = f"{name} player count on {SITE}"
     md_alt = alt.replace("[", "").replace("]", "")
-    return [("HTML (websites, fan wikis)",
+    return [("HTML (your own website or blog)",
              f'<a href="{page}"><img src="{img}" alt="{html.escape(alt, quote=True)}"></a>'),
-            ("Markdown (GitHub README, DevForum, Discord-style text)",
+            ("Markdown (GitHub README, forums that use Markdown)",
              f"[![{md_alt}]({img})]({page})"),
             ("BBCode (older forums)", f"[url={page}][img]{img}[/img][/url]"),
-            ("Just the picture's address", img)]
+            ("Just the picture's address", img),
+            ("Just a link (Discord, Fandom wikis, YouTube, X)", page)]
 
 
 def embed_body(badged):
@@ -167,7 +175,7 @@ def embed_body(badged):
         f'<code>/{BADGE_DIR}/{c["slug"]}.svg</code></li>'
         for c in sorted(badged, key=lambda c: c["name"].lower()))
     return f"""<div class="doc emb"><h1>Put a player count badge on your site</h1>
-<p class="lede">Show how many people play a Roblox game, on your own website, GitHub page, forum post or fan wiki.
+<p class="lede">Show how many people play a Roblox game, on your own website, GitHub page or forum post.
 The badge is a small picture. Clicking it opens that game's page here.</p>
 <div class="card"><h2>Pick a game</h2>
 <p><label for="emgame">Game</label><br><select id="emgame" class="sel">{opts}</select></p>
@@ -179,6 +187,10 @@ The badge is a small picture. Clicking it opens that game's page here.</p>
 <p class="mut small">Copy the box for the place you are posting, and paste it in.
 Without JavaScript the boxes show {html.escape(first["name"])}: swap <code>{first["slug"]}</code> for your game's name from the list below.
 For the card, put <code>card/</code> after <code>/{BADGE_DIR}/</code>.</p></div>
+<h2>Discord, wikis, YouTube and X</h2>
+<p>These places will not show the badge picture. Fandom wikis block pictures from other sites, Discord does not show this kind of picture, and YouTube and X only take text.
+Use the last box, <b>Just a link</b>, instead.</p>
+<p>On Discord the link turns into a small preview with the game's picture. On a wiki, put it under External links, for example: <i>Player count history (PlayTime)</i>.</p>
 <h2>What the number means</h2>
 <p>It is the number of players at a typical moment. We work it out from all our player counts over the last 7 days.
 So it is our estimate, not a live count. It will not match what Roblox shows at this second.</p>
@@ -210,7 +222,7 @@ function draw(){
  var page=D+'/game/'+s,img=D+'/badge/'+(card?'card/':'')+s+'.svg';
  var alt=n+' player count on PlayTime',md=alt.split('[').join('').split(']').join('');
  var codes=['<a href="'+page+'"><img src="'+img+'" alt="'+attr(alt)+'"></a>',
-  '[!['+md+']('+img+')]('+page+')','[url='+page+'][img]'+img+'[/img][/url]',img];
+  '[!['+md+']('+img+')]('+page+')','[url='+page+'][img]'+img+'[/img][/url]',img,page];
  codes.forEach(function(c,i){var t=document.getElementById('emb'+i);if(t)t.value=c;});
  var pre=document.getElementById('empre');
  if(pre){pre.innerHTML='';var a=document.createElement('a');a.href='/game/'+s;
@@ -242,7 +254,8 @@ def embed_page(badged):
                   "Roblox Player Count Badges"),
         embed_body(badged),
         "Free player count badges for any Roblox game we track. Copy the code for your "
-        "website, GitHub README, DevForum post or fan wiki. Rebuilt four times a day.",
+        "website, blog, GitHub README or forum, or a plain link for Discord and wikis. "
+        "Rebuilt four times a day.",
         canon="/embed",
         trail=[("All games", "/"), ("Player count badges", "/embed")],
         tail=f"<script>{EMBED_JS}</script>")

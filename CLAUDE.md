@@ -2163,6 +2163,13 @@ pass and no page comes near Google's limits.
     7-day TYPICAL figure and must never say live or right now - a count pasted on
     someone else's site reads as live, and a typical figure stays true for hours. No
     tracking. SVGs stay out of the sitemap; `prune()` covers both folders and `.svg`.
+    - **Where a badge picture cannot go** (3 Dec 2026): Fandom wikis refuse pictures
+      from other sites, Discord does not draw SVG, and YouTube, X and Roblox game
+      descriptions take text only. `/embed` used to label its boxes "fan wikis" and
+      "Discord-style text", so following them gave nothing. It now has a fifth box,
+      **Just a link**, to the game page (Discord makes that a preview card from the
+      page's `og:image`), and a section saying which places need it. `EMBED_JS`'s
+      `codes` array must stay in the same order as `embed_snippets()`.
   - **Weekly recap** (`sitegen/weekly.py`): `/this-week` and permanent
     `/roblox-week/<YYYY>-w<WW>` pages. Coverage is counted against the days actually
     collected (counted against all 7, the 30 Nov-1 Dec outage would have left week
