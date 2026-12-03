@@ -238,7 +238,8 @@ draw();
 
 def embed_page(badged):
     return page(
-        seo_title(f"Roblox player count badges for your site - {SITE}"),
+        seo_title("Roblox Player Count Badge for Your Site or README",
+                  "Roblox Player Count Badges"),
         embed_body(badged),
         "Free player count badges for any Roblox game we track. Copy the code for your "
         "website, GitHub README, DevForum post or fan wiki. Rebuilt four times a day.",
