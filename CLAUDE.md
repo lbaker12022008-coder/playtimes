@@ -1304,6 +1304,34 @@ standing rule rather than a rewrite waiting to happen.
   now runs games, then "Where the numbers come from", then the footer. **The footer
   is what keeps every section linked for a search engine**, so it is not optional
   and nothing should be taken out of it.
+- **The homepage leads with game UPDATES, not busy hours** (2 Dec 2026). Measured
+  from Search Console before building it: of the top 100 queries reaching the site,
+  updates were **77% of clicks and 76% of impressions**, player counts 14% and 22%,
+  and "best time to play" - the phrase the title was built around - did not appear
+  once. The hub `/roblox-updates` had **no impressions at all**, because nothing
+  prominent linked to it.
+  - Title "Roblox Game Updates in Order & Player Counts"; "in order" is the exact
+    shape people type. Player counts stay, being the second thing people search.
+    Busy and quiet stay in the lede: nobody searches them, but nobody else has them.
+  - **"Update lists", never "every update".** A list is only what the creators
+    chose to post - Anime Adventures is on update 21.5 by its own name and has one
+    event on Roblox - so "every" would be a claim the data cannot back.
+  - `latest_updates_html()` (in `sitegen/updates_events.py`) is a row of the six
+    most recently updated games under the search box, linking to their updates
+    pages and to `/roblox-updates`. **Only games passing `index_ok()`**, so no
+    homepage link is spent on a page Google is told to ignore. It has its own id,
+    `#latestupd`, and sits outside the `#all` grid that the search box and the
+    busy/quiet chooser filter, so it holds still while somebody narrows the list.
+  - **Four tiles on a phone, not six** (`#latestupd li:nth-child(n+5)` in
+    `sitegen/style.py`). Measured: six pushed "All games" from 499px to 1,319px on
+    a 390px phone; four puts it at 1,076. That remaining cost is the price of
+    leading with updates and was taken knowingly.
+  - **The honest limit**: update searches land on the game updates pages, not the
+    homepage, so this does not by itself lift "dandys world updates". It tells
+    Google what the site is about and passes the homepage's weight to the pages
+    that win.
+  - Measured on a local preview with every ad domain blocked: LCP 916 ms against
+    996 before, CLS 0, nothing scrolls sideways at 320/390/768/1280.
 - **The homepage lede is one sentence.** It was four lines saying the same thing three
   ways. The two numbers that make it believable - games tracked and readings taken -
   are still there, in small type underneath, because they are the reason to trust the

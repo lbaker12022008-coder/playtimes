@@ -620,13 +620,21 @@ def main():
     # which is where anybody checking our working would look.
     top = cards[0] if cards else None
     body = (
-        '<div class="hero rise"><h1>Roblox player counts and the <em>best times</em> to play</h1>'
+        # Led by updates since 2 Dec 2026 - see latest_updates_html() for the
+        # measurement. "In order" is in it on purpose: it is the exact shape people
+        # type ("dandys world updates in order", "all adopt me updates in order").
+        '<div class="hero rise"><h1>Roblox game <em>updates</em> in order, plus player counts</h1>'
         # One line, then the numbers underneath in small type. It was a four-line
         # paragraph that said the same thing three ways; the two numbers are still
         # here because they are the reason to believe the rest of the site, but they
         # are not what somebody arriving needs to read first.
-        f'<p class="lede">The quietest and busiest hours for {len(cards)} Roblox games, '
-        f'in your own timezone.</p>'
+        # "Update lists", not "every update": a list is only as long as what the
+        # creators chose to post, and some post almost nothing - Anime Adventures is
+        # on update 21.5 by its own name and has one event on Roblox. Busy and quiet
+        # stay in this sentence: nobody searches for them, but they are what this
+        # site can tell you that nobody else can.
+        f'<p class="lede">Update lists for {len(cards)} Roblox games, in order, and when '
+        f'each one is busy or quiet.</p>'
         f'</div>'
         '<input id="s" type="search" placeholder="Search for a game" aria-label="Search for a game">'
         # Phone only. On a computer these three are in the bar at the top of every
@@ -636,6 +644,9 @@ def main():
         '<a href="/?for=busy" data-hn="busy">Busy now</a>'
         '<a href="/?for=quiet" data-hn="quiet">Quiet now</a>'
         '<a href="/popular" data-hn="popular">Popular</a></nav>'
+        # Under the search box rather than above it: somebody who came for one game
+        # should still find the box first.
+        + latest_updates_html(cards, latest_update, now)
         + ask_html()
         # The categories used to be a bare row of pills under the chooser, with nothing
         # saying what they were. On a phone they wrapped onto five lines, which read as
@@ -655,21 +666,31 @@ def main():
            'we keep it. Roblox does not. It only ever shows you right now, never last Tuesday. '
            'Add our readings up by hour and by day and you can see each game\'s week. Compare '
            'one week with the next and you can see whether a game is growing or shrinking.</p>'
+           # Said plainly, including the limit, because the lists are now the first
+           # thing on the page and a short one should not read as us losing data.
+           '<p>The update lists come from the game makers. Roblox lets them post events '
+           'on their game, and most use those to say what changed. We put them in order. '
+           'If the makers of a game never post them, its list will be short.</p>'
            '<p class="mut small">An average is our best guess, worked out from the readings we '
            'took. A highest player count is different: that is one real reading we saw. Nothing '
            'here says whether a game is good, fair or safe for a child.</p></div>')
         + ask_js(cards))
     write("index.html", page(
-        f"Roblox Player Counts & Best Times to Play Games | {SITE}", body,
-        "Track Roblox game player counts, discover the busiest and quietest times to play, "
-        "explore trending games, and compare player activity throughout the day.",
+        # "Best Times to Play" left the title on 2 Dec 2026: it did not appear once in
+        # the top 100 searches reaching the site, while updates were three quarters
+        # of them. Player counts stay - "<game> player count" is the second thing
+        # people genuinely type.
+        f"Roblox Game Updates in Order & Player Counts | {SITE}", body,
+        clip(f"Update lists for {len(cards)} Roblox games in the order they came out, "
+             f"with what the creators wrote, plus player counts and when each game is "
+             f"busy or quiet."),
         wide=True, nav="home", back=None, canon="/",
         # Deliberately NOT the biggest game's icon, which is what this used to be:
         # the same reasoning that keeps a game's artwork off the homepage banner.
         # The default brand card applies.
         schema=[{"@type": "WebSite", "name": SITE, "url": abs_url("/"),
-                 "description": ("Player counts and best times to play for popular Roblox "
-                                 "games, updated four times a day."),
+                 "description": ("Update lists, player counts and the best times to play "
+                                 "for popular Roblox games, updated four times a day."),
                  "inLanguage": "en",
                  "publisher": {"@type": "Organization", "name": SITE, "url": abs_url("/")}}],
         modified=iso_day(now)))   # nowhere to go back to
