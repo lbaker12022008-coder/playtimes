@@ -6,7 +6,7 @@
 <meta property="og:title" content="Dragon Arena Game Passes: What Costs Money | PlayTime">
 <meta property="og:description" content="Every Dragon Arena game pass, what the creators say it contains, and the price in Robux and in dollars. Written for parents.">
 <meta property="og:url" content="https://playtimestats.com/passes/dragon-arena"><meta property="og:image" content="https://tr.rbxcdn.com/180DAY-7174723fae886e3fb41ffc7a762e899c/768/432/Image/Webp/noFilter"><meta name="twitter:card" content="summary_large_image">
-<meta property="article:modified_time" content="2026-12-02">
+<meta property="article:modified_time" content="2026-12-03">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -197,6 +197,12 @@ background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;
 font-size:.9rem;line-height:1.2}
 .homenav a:hover,.homenav a:focus-visible{border-color:var(--acc);box-shadow:var(--rim)}
 .homenav a.on{border-color:var(--acc);color:var(--acc)}
+/* The homepage's latest-updates row shows four on a phone, not six. Measured on
+   2 Dec 2026: six pushed "All games" from 499px down to 1319px on a 390px phone,
+   a whole screen further for somebody who came to browse. An id, so it outranks
+   the one-class grid rules whatever their order. The two hidden tiles stay in the
+   page, so their links still count for a search engine. */
+@media(max-width:620px){#latestupd li:nth-child(n+5){display:none}}
 
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;
 grid-template-columns:repeat(4,minmax(0,1fr));background:var(--glass);
