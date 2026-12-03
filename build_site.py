@@ -24,7 +24,8 @@ import roblox_api
 # anything defined anywhere. A new part goes into this list.
 PARTS = ["settings", "style", "head", "app_files", "layout", "helpers", "stats",
          "game_sections", "updates_events", "scripts", "page_bodies", "output",
-         "list_pages", "monthly", "versus"]
+         "list_pages", "monthly", "versus", "badges", "weekly",
+         "records"]
 _HERE = os.path.dirname(os.path.abspath(__file__))
 for _part in PARTS:
     _path = os.path.join(_HERE, "sitegen", _part + ".py")
@@ -97,6 +98,17 @@ def main():
         if len(cg) >= 5:
             for i, c in enumerate(cg):
                 c["cat_rank"] = (i + 1, len(cg))
+    # The latest month ranking worth indexing, for "#3 in November's most played"
+    # on a game's own page - the route from a game to /most-popular. Worked out
+    # here as well as in write_month_pages() because the game pages are written
+    # first; it is one indexed read of a month of samples, well under a second.
+    # Only the top MONTH_LINK_TOP are told: "#140 of 150" is not a lead onward.
+    MONTH_LINK_TOP = 25
+    shown_month = next((m for m in reversed(months_to_build(db, cards, now))
+                        if m["index"] and m["ranked"]), None)
+    if shown_month:
+        for i, g in enumerate(shown_month["ranked"][:MONTH_LINK_TOP]):
+            g["c"]["month_pos"] = (i + 1, shown_month)
 
     # Safety net: a site with no games is never what we want, and publishing one
     # would wipe every page. Usually it means MIN_SAMPLES was raised too early.
@@ -212,6 +224,10 @@ def main():
                 f'at a typical moment, and we have seen as many as <b>{a["peak"]:,}</b> at once. ')
         if c.get("rank"):
             lead += f'That makes it <b>{rank_text(c, cat=False)}</b>. '
+        if c.get("month_pos"):
+            mp, ms = c["month_pos"]
+            lead += (f'{"So far in " + ms["name"] + " it is" if ms["current"] else "In " + ms["name"] + " it was"} '
+                     f'<a href="{ms["url"]}">#{mp} of the month&rsquo;s most played</a>. ')
         if facts:
             bd, bh, _ = facts["busy"]
             qd, qh, _ = facts["quiet"]
@@ -361,6 +377,7 @@ def main():
                 f"Every game pass the creators sell for {html.escape(name)}, what they say "
                 f"each one contains, and the price in Robux and in dollars.",
                 par_b, play, trail,
+                extra_schema=[passes_schema(name, passes, s)],
                 noindex=thin or c["no_passes"], modified=c["mod"]["passes"], have=has))
 
         if has["questions"]:
@@ -430,10 +447,18 @@ def main():
         nxt = next_update(pattern, now)
         # Ordered by what somebody searching "when is the next X update" actually
         # wants, because the later ones are the ones that drop out on a long name.
+        # Opens with the next expected update and how many are listed (2 Dec 2026):
+        # those are the two things the searches arriving here ask - "when is the
+        # next X update", "X updates in order" - and the snippet is all they see.
+        # "Listed", never "all": Roblox's events endpoint only reaches back so far.
+        # Never "patch notes": what we list is what the creators announced as
+        # events, and we hold no patch notes to claim.
+        n_upd = len(past_ev)
         upd_desc = fit_desc(
-            f"Every {name} update in order.",
-            [f"Next update likely {when(nxt)}." if nxt else "",
-             f"{len(past_ev)} of them since {when(past_ev[-1]['start'])}." if past_ev else "",
+            (f"Next update expected {when(nxt)}. " if nxt else "")
+            + (f"{n_upd} {name} updates listed in order." if n_upd > 1
+               else f"Every {name} update in order."),
+            [f"The first is from {when(past_ev[-1]['start'])}." if n_upd > 1 else "",
              f"Latest: {past_ev[0]['title']} ({when(past_ev[0]['start'])})."
              if past_ev else ""],
             "Changelog, update log and player count jumps.")
@@ -488,9 +513,16 @@ def main():
                                  "title": past_ev[0]["title"], "n": len(past_ev)})
 
         write(f"game/{s}.html", page(
-            seo_title(*([f"{name} ({alias}) Player Count Today, Peak & Graph",
+            # The first choice is the ONE variable being tested for click-through
+            # (2 Dec 2026): the best time to play is what no other player-count
+            # site offers. Everything after it is the chain that was there before,
+            # so a name too long for it falls back exactly as it used to. Judge it
+            # on 28 days of Search Console CTR before changing anything else here.
+            seo_title(*([f"{name} ({alias}) Player Count, Peak & Best Time to Play",
+                         f"{name} ({alias}) Player Count Today, Peak & Graph",
                          f"{name} ({alias}) Player Count & Peak"] if alias else [])
-                      + [f"{name} Player Count Today, Peak & Graph",
+                      + [f"{name} Player Count, Peak & Best Time to Play",
+                         f"{name} Player Count Today, Peak & Graph",
                          f"{name} Player Count, Peak & Graph",
                          f"{name} Player Count & Peak",
                          f"{name} Player Count Today",
@@ -517,14 +549,6 @@ def main():
 
     print(f"Built {len(cards)} game pages.")
 
-    # ---- the short list of games the search button loads. Kept separate from
-    # data.json, which also carries a week of player counts per game and is far too
-    # big to fetch just to search by name.
-    write("games.json", json.dumps(
-        [{"s": c["slug"], "n": c["name"], "i": c["icon"] or "", "k": search_key(c)}
-         for c in sorted(cards, key=lambda c: c["name"].lower())],
-        separators=(",", ":")))
-
     # ---- the data file the Compare and Plan pages load
     write("data.json", json.dumps({
         "built": now,
@@ -535,6 +559,8 @@ def main():
 
     # ---- category pages
     cat_pages = []
+    cat_info = []          # (genre, address, games, thin) for the /genres hub
+    cat_index = []         # the category addresses worth a place in the sitemap
     # Worked out once: every category page compares its own rhythm against it.
     all_share = share_week(cards)
     for g in sorted(cats):
@@ -544,9 +570,7 @@ def main():
         cat_pages.append((g, f"/category/{slug(g)}"))
         count = f'{len(cg)} game{"s" if len(cg) != 1 else ""}'
         biggest = cg[0]
-        write(f"category/{slug(g)}.html", page(
-            seo_title(f"{g} Roblox Games: Player Counts & Best Times",
-                      f"{g} Roblox Games by Player Count"),
+        cat_body = (
             f'<div class="hero"><h1>{html.escape(g)} Roblox games: player counts and '
             f'best times to play</h1><p class="lede">Live-tracked player counts for '
             f'{count} popular {html.escape(g.lower())} games on Roblox. '
@@ -558,15 +582,34 @@ def main():
             + grid(cg, "all")
             + table_of(cg)
             + category_rhythm(g, cg, all_share)
-            + '<p><a href="/">&larr; All Roblox player counts</a></p>'
-            + ask_js(cg),
+            + f'<p><a href="/">&larr; All Roblox player counts</a> &middot; '
+              f'<a href="{GENRES_URL}">Every genre</a></p>')
+        # Thin: too few games to be a list, or too few words to be a page. It stays
+        # on the site and in /genres, but asks Google not to list it.
+        thin = len(cg) < CAT_MIN_GAMES or page_words(cat_body) < CAT_MIN_WORDS
+        cat_info.append((g, f"/category/{slug(g)}", cg, thin))
+        if not thin:
+            cat_index.append(f"/category/{slug(g)}")
+        write(f"category/{slug(g)}.html", page(
+            seo_title(f"{g} Roblox Games: Player Counts & Best Times",
+                      f"{g} Roblox Games by Player Count"),
+            cat_body + ask_js(cg),
             clip(f"Player counts for {len(cg)} {g.lower()} games on Roblox, and when each one "
                  f"is busiest and quietest. Updated four times a day."),
             wide=True, banner=biggest["banner"], canon=f"/category/{slug(g)}",
             image=biggest["banner"] or biggest["icon"] or "",
-            trail=[("All games", "/"), (f"{g} games", f"/category/{slug(g)}")],
-            schema=[item_list(cg, f"{g} Roblox games by player count")]))
+            trail=[("All games", "/"), ("Genres", GENRES_URL),
+                   (f"{g} games", f"/category/{slug(g)}")],
+            schema=[item_list(cg, f"{g} Roblox games by player count")],
+            noindex=thin))
+    if cat_info:
+        write("genres.html", genres_page(cat_info, cards, now))
+        print("Category pages kept out of the sitemap as thin: "
+              + (", ".join(g for g, _, _, t in cat_info if t) or "none"))
     pills = "".join(f'<a href="{u}">{html.escape(g)}</a>' for g, u in cat_pages)
+    # One more pill to the hub of all of them, which also says what each holds.
+    if cat_info:
+        pills += f'<a href="{GENRES_URL}">All genres</a>'
 
 
     # ---- homepage
@@ -668,7 +711,9 @@ def main():
               "Roblox game rankings by live player count: the most played games we track, "
               "with typical and peak players for each. Updated four times a day.",
               extra=f'<p class="mut small">Looking for a whole month? See the '
-                    f'<a href="{MONTH_URL}">most popular Roblox games by month</a>.</p>',
+                    f'<a href="{MONTH_URL}">most popular Roblox games by month</a>. '
+                    f'The highest counts we have ever seen are on '
+                    f'<a href="/records">player count records</a>.</p>',
               listname="Most played Roblox games by typical player count")
     list_page("growing", seo_title("Roblox Games Growing Fastest This Week"),
               "Roblox games that are growing",
@@ -801,6 +846,7 @@ def main():
         nav="events", canon="/events",
         tail=MYEVTS_JS + f'<script>{PUSH_JS}</script>',
         trail=[("All games", "/"), ("Events", "/events")],
+        schema=[events_hub_schema(soon, cards, now)],
         noindex=not (live or soon), modified=iso_day(now)))
 
     # ---- compare two games
@@ -834,6 +880,11 @@ def main():
         '<div><span class="mut small">Bar heights compare each game against its own normal week, '
         'so the taller bar means "busy for that game", not "more players".</span></div></div>'
         '<div class="stats" id="nums"></div></div>'
+        # Your recent comparisons, from this browser's own storage. The script is
+        # inline and right after its slot so the row exists before anything under
+        # it is drawn - see CMPREC_JS.
+        '<div class="card cmprec" id="cmprec" hidden></div>'
+        f"<script>{CMPREC_JS}</script>"
         + table_of(cards[:20])
         + vs_list_html(cards)
         + '<p><a href="/">&larr; All Roblox player counts</a></p>',
@@ -894,6 +945,11 @@ def main():
     # ---- when is Roblox busiest, across everything we watch
     write("busiest-hours.html", busy_page(cards, now))
 
+    # ---- RECORDS (sitegen/records.py): /records, the highest counts we have
+    # recorded. Self-contained: the sitemap below reads rec_sitemap and nothing else.
+    rec_sitemap = write_records_page(db, cards, now)
+    # ---- end of RECORDS
+
     # ---- the plain pages
     write("about.html", page(
         seo_title(f"About {SITE}: How We Measure Player Counts"), about_body(),
@@ -938,6 +994,19 @@ def main():
         "That page does not exist. Browse every Roblox game player count we track instead.",
         wide=True, back=None, canon="/404", noindex=True))
 
+    # ---- WEEKLY RECAP (sitegen/weekly.py): /this-week and one permanent page per
+    # ISO week at /roblox-week/<YYYY>-w<WW>. Self-contained: the sitemap below reads
+    # week_sitemap and nothing else. (Other blocks placed here go AFTER this one.)
+    week_sitemap = write_week_pages(db, cards, now)
+    print(f"Built the weekly recap: {len(week_sitemap)} indexable address(es).")
+    # ---- end of WEEKLY RECAP
+    # ---- embeddable player-count badges (sitegen/badges.py)
+    # A small picture per indexable game for other people's sites, linking back
+    # here, and the /embed page that hands out the code for it.
+    badged = write_badges(cards)
+    if badged:
+        write("embed.html", embed_page(badged))
+
     # ---- sitemap and robots
     #
     # The sitemap is the list of pages we are asking Google to look at, so it holds
@@ -954,9 +1023,16 @@ def main():
     pages.append((WEEK_URL, "0.8", today))
     if au_n:
         pages.append((ALL_UPDATES_URL, "0.8", today))
-    pages += [(u, "0.7", today) for _, u in cat_pages]
+    # Only the category pages that are not thin (see CAT_MIN_GAMES), plus their hub.
+    pages += [(u, "0.7", today) for u in cat_index]
+    if cat_info:
+        pages.append((GENRES_URL, "0.6", today))
+    pages += rec_sitemap                   # /records
     pages += month_sitemap
     pages += vs_sitemap                    # the "<A> vs <B>" pages, all indexable
+    pages += week_sitemap                  # /this-week and the finished weeks worth indexing
+    if badged:
+        pages.append(("/embed", "0.4", today))   # the badges themselves stay out
     for c in cards:
         if not index_ok(c):
             continue
@@ -1005,9 +1081,46 @@ def main():
 
     # Just enough for the search box. data.json carries every game's whole week
     # and is far too big to fetch just to answer "what is this game called".
+    #
+    # "p" is the site's own pages, so the box finds "updates" or "adopt me vs" as
+    # well as games. It rides in this file rather than a second one because the box
+    # needs both at once and a second request would be a second wait on a phone;
+    # it adds about 3KB. "k" is what is matched (lower case, no apostrophes, the
+    # same rule search_key() follows); "n" is what is shown. A hub is listed only
+    # if THIS build wrote it (WRITTEN), so a page that another part of the build
+    # skipped, or that does not exist yet on this branch, is never offered.
+    def pkey(*words):
+        return " ".join(words).lower().replace("'", "").replace("’", "")
+    hubs = [("/", "All games", "home every game list"),
+            ("/popular", "Most played right now", "most popular top played"),
+            ("/most-popular", "Most popular by month", "most popular ranking top monthly"),
+            ("/trending", "Trending games", "trending up down this week"),
+            ("/growing", "Growing games", "growing rising new"),
+            ("/shrinking", "Shrinking games", "shrinking falling dying dead"),
+            ("/roblox-updates", "Roblox updates this week", "new updates this week patch"),
+            ("/game-updates", "All game updates", "updates update log patch notes changelog"),
+            ("/this-week", "This week in numbers", "this week weekly recap numbers"),
+            ("/events", "Event calendar", "events calendar upcoming"),
+            ("/compare", "Compare games", "compare vs versus side by side"),
+            ("/plan", "Plan a session", "plan quiet busy when to play"),
+            ("/busiest-hours", "When is Roblox busiest?", "busiest hours quiet times best time"),
+            ("/records", "Player count records", "records highest peak most players ever"),
+            ("/genres", "Roblox games by genre", "genres categories genre category"),
+            ("/install", "Get the app", "install app home screen notifications"),
+            ("/embed", "Embed a player count", "embed badge widget player count"),
+            ("/about", "About PlayTime", "about contact how it works")]
+    plist = [{"u": u, "n": n, "k": pkey(n, k)} for u, n, k in hubs
+             if ("index.html" if u == "/" else u.lstrip("/") + ".html") in WRITTEN]
+    plist += [{"u": u, "n": f"Most popular Roblox games of {month_name(*map(int, u.rsplit('/', 1)[1].split('-')))}",
+               "k": pkey(month_name(*map(int, u.rsplit('/', 1)[1].split('-'))), "most popular played month ranking")}
+              for u, _, _ in month_sitemap if u.startswith(f"/{MONTH_DIR}/")]
+    plist += [{"u": vs_url(a, b), "n": vs_title_words(a, b),
+               "k": pkey(vs_title_words(a, b), search_key(a), search_key(b), "compare versus")}
+              for a, b in vs_built]
     write("games.json", json.dumps(
-        [{"s": c["slug"], "n": c["name"], "i": c["icon"] or "", "k": search_key(c)}
-         for c in sorted(cards, key=lambda c: c["name"].lower())],
+        {"g": [{"s": c["slug"], "n": c["name"], "i": c["icon"] or "", "k": search_key(c)}
+               for c in sorted(cards, key=lambda c: c["name"].lower())],
+         "p": plist},
         separators=(",", ":")))
     # The events the worker needs to send event notifications. It cannot call Roblox
     # itself - that is a build-time job - and data.json holds a whole week of player

@@ -112,7 +112,7 @@ KEEP = set()
 
 
 def prune(folders=("game", "category", "updates", "ics",
-                   "events", "passes", "questions", "vs")):
+                   "events", "passes", "questions", "vs", "badge", "badge/card")):
     """Deletes pages from an earlier build that this build did not write.
 
     Pages in these folders are named after the game or category, so without this a
@@ -133,7 +133,7 @@ def prune(folders=("game", "category", "updates", "ics",
             continue
         for name in sorted(os.listdir(d)):
             path = f"{folder}/{name}"
-            if name.endswith((".html", ".ics")) and path not in WRITTEN and path not in KEEP:
+            if name.endswith((".html", ".ics", ".svg")) and path not in WRITTEN and path not in KEEP:
                 os.remove(f"{d}/{name}")
                 gone.append(path)
     if KEEP:

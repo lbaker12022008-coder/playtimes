@@ -99,6 +99,54 @@ TABS = [("home", "All games", "/"),
 # becoming pages we ask Google to crawl and then link from nowhere.
 PANEL_HIDE = {"popular", "trending"}
 
+# The hub pages that are not in TABS, in the order the panel lists them after the
+# TABS sections: (address, label). Kept apart from TABS because TABS also feeds
+# the sitemap and the bar's own marking, and each of these adds its own sitemap
+# entry where it is built. /embed is left out of the panel on purpose: it is for
+# people who run their own site rather than for players, so the footer is enough.
+PANEL_MORE = [("/most-popular", "Most popular by month"),
+              ("/roblox-updates", "Roblox updates this week"),
+              ("/game-updates", "All game updates"),
+              ("/this-week", "This week in numbers"),
+              ("/busiest-hours", "When is Roblox busiest?"),
+              ("/about", "About")]
+# /records and /genres are NOT here, on a measurement (2 Dec 2026): on a 390x844
+# phone the panel already scrolls inside its card once sign-in is available
+# (822px of rows in a 763px card signed out, 798px signed in), and each extra row
+# adds 51px to that. The footer and the pages that link them are enough.
+
+# The footer, in four labelled columns rather than one wall of sixteen links. It is
+# the one place every section is linked from every page, which is what keeps a page
+# the panel leaves out (Most played, Trending) from becoming an orphan - so before
+# taking anything out of here, check something else links to it.
+FOOT_COLS = [
+    ("Games", [("/", "All games"), ("/popular", "Most played"),
+               ("/most-popular", "Most popular by month"), ("/trending", "Trending"),
+               ("/growing", "Growing"), ("/shrinking", "Shrinking"),
+               ("/records", "Player count records"), ("/genres", "Games by genre")]),
+    ("Updates and events", [("/roblox-updates", "Roblox updates this week"),
+                            ("/game-updates", "All game updates"),
+                            ("/this-week", "This week in numbers"),
+                            ("/events", "Event calendar")]),
+    ("Tools", [("/compare", "Compare games"), ("/plan", "Plan a session"),
+               ("/busiest-hours", "When is Roblox busiest?"), ("/install", "Get the app"),
+               ("/embed", "Embed a player count")]),
+    ("PlayTime", [("/about", "About"), ("/privacy", "Privacy Policy"),
+                  ("/terms", "Terms of Service")]),
+]
+# The column labels are deliberately not <h2>: a heading in the footer of every
+# page would join every page's outline and check_seo's heading-level check.
+# NAV_CSS is written as ".foot nav.fcols" so it beats ".foot nav" (flex, in style.py) and that
+# rule's phone copy whatever the order - the one-class trap these notes warn of.
+NAV_CSS = (".foot nav.fcols{display:grid;grid-template-columns:repeat(auto-fit,"
+            "minmax(min(130px,100%),1fr));gap:12px 18px;margin-bottom:12px}"
+            ".foot .fcol{display:flex;flex-direction:column;gap:5px;min-width:0}"
+            ".foot .fh{font-weight:700;color:var(--ink);margin:0 0 1px}"
+            # The search sheet's stand-in square (a game with no picture, or a page
+            # of the site, which gets an arrow) at a size that fits it: .ph alone is 2.6rem,
+            # for the big tiles, and spilled out of this 30px square.
+            ".qout .ph{display:grid;place-items:center;font-size:1rem;font-weight:700;color:var(--mut)}")
+
 # Words for the five busy-ness levels, used all over the site.
 WORDS = ["no data", "very quiet", "quiet", "average", "busy", "very busy"]
 
@@ -191,11 +239,21 @@ def ad_rail(where):
             f'</aside>')
 
 
+BANNER_SMALL = "/256/144/"
+
+
 def banner_html(url, name=""):
     """The game's wide artwork, faded out behind the top of the page. Decorative, so it
     is hidden from screen readers and left out entirely when Roblox has no picture."""
     if not url:
         return ""
+    # The page asks for a 256x144 copy, not the 768x432 one we hold (which stays the
+    # og:image a shared link shows). Blurred and faded it looks the same - compared by
+    # pixel diff at 390, 1920 and 2560px in both themes - at about a fifth of the bytes,
+    # and at full size it was the page's LCP element on a phone. Roblox serves every
+    # size from one address with only the size part changed (checked on all 316 games),
+    # so the small one is that address rewritten; anything else falls back unchanged.
+    url = url.replace("/768/432/", BANNER_SMALL, 1)
     return (f'<div class="banner" aria-hidden="true"><img src="{html.escape(url)}" alt="" '
             f'decoding="async" fetchpriority="low"></div>')
 
@@ -249,6 +307,11 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
     drawer = "".join(f'<a href="{u}" data-sec="{k}"'
                      f'{" aria-current=page" if k == nav else ""}>{html.escape(t)}</a>'
                      for k, t, u in TABS if k not in PANEL_HIDE)
+    more = "".join(f'<a href="{u}"{" aria-current=page" if u == canon else ""}>'
+                   f'{html.escape(t)}</a>' for u, t in PANEL_MORE)
+    foot = "".join(f'<div class="fcol"><p class="fh">{html.escape(h)}</p>'
+                   + "".join(f'<a href="{u}">{html.escape(t)}</a>' for u, t in links)
+                   + '</div>' for h, links in FOOT_COLS)
     # The same shape at every width: logo, name, game picker, then the buttons on
     # the right. The account is the first of those buttons, next to the search, at
     # every width - it is about the person rather than about the page, and while it
@@ -311,11 +374,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
               f'<a class="drow" href="/install">{ICON_INSTALL}'
               f'<span>Get the app</span></a>'
               f'</div>'
-              f'<nav aria-label="Sections">{drawer}'
-              f'<a href="/roblox-updates">Roblox updates this week</a>'
-              f'<a href="/most-popular">Most popular by month</a>'
-              f'<a href="/busiest-hours">When is Roblox busiest?</a>'
-              f'<a href="/about">About</a></nav>'
+              f'<nav aria-label="Sections">{drawer}{more}</nav>'
               # Last of all, under its own rule: it is the one row nobody comes to the
               # menu for, and it was sitting above every section.
               f'<div class="dbot">'
@@ -324,7 +383,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
               f'</div></div>'
               f'<div class="amenu" id="amenu" hidden></div>'
               f'<div class="sheet" id="sheet" hidden><div class="sheetbox">'
-              f'<input id="q" type="search" placeholder="Search for a game" aria-label="Search for a game">'
+              f'<input id="q" type="search" placeholder="Search games and pages" aria-label="Search games and pages">'
               f'<div id="qout" class="qout"></div></div></div>'
               # Outside <header>, like the drawer and the sheet: .hdr carries
               # backdrop-filter, which makes it the containing block for anything
@@ -376,8 +435,8 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="{html.escape(SITE)}">
-<link rel="preconnect" href="https://tr.rbxcdn.com" crossorigin>
-{BOOT}<style>{CSS}</style>{blocks}<script>{FAVJS}</script>{ADS}</head><body>
+<link rel="preconnect" href="https://tr.rbxcdn.com">
+{BOOT}<style>{CSS}{NAV_CSS}</style>{blocks}<script>{FAVJS}</script>{ADS}</head><body>
 <a class="skip" href="#content">Skip to the page</a>
 {banner_html(banner)}<header class="hdr"><div class="in"><div class="hrow">
 <a class="logo" href="/">{logo_svg()}<span class="wordmark">Play<b>Time</b></span></a>
@@ -393,17 +452,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
 {buttons}</div></div></header>{extras}
 <div class="shell{' ads' if SHOW_RAILS else ''}{' wideads' if SHOW_RAILS and wide else ''}">{ad_rail('left')}
 <div class="w{' wide' if wide else ''}">{topnav}<main id="content">{body}</main>
-<footer class="foot"><nav class="small"><a href="/">All games</a>
-<a href="/popular">Most played</a><a href="/trending">Trending</a>
-<a href="/growing">Growing</a><a href="/shrinking">Shrinking</a>
-<a href="/busiest-hours">When is Roblox busiest?</a>
-<a href="/roblox-updates">Roblox updates this week</a>
-<a href="/most-popular">Most popular by month</a>
-<a href="/game-updates">All game updates</a>
-<a href="/events">Event calendar</a><a href="/compare">Compare games</a>
-<a href="/plan">Plan a session</a>
-<a href="/about">About</a><a href="/install">Get the app</a><a href="/privacy">Privacy Policy</a>
-<a href="/terms">Terms of Service</a></nav>
+<footer class="foot"><nav class="small fcols" aria-label="Every section">{foot}</nav>
 <p class="mut small">Not affiliated with or endorsed by Roblox Corporation. Based on public player counts, so it
 shows when people play, not whether a game is good or safe.{foot_contact()}</p></footer>
 </div>{ad_rail('right')}</div>{ad_rail('bottom')}

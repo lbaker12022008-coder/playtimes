@@ -40,6 +40,50 @@ def updates_schema(name, past, slug):
                 for i, e in enumerate(past[:60])]}
 
 
+def passes_schema(name, passes, slug):
+    """A game's passes as a plain ItemList of names, cheapest first as on the page.
+
+    Deliberately NOT Product/Offer: the prices are in Robux, which is not a
+    currency Google accepts, and a Product invites a rating we do not have and
+    must never invent. A list of names is all that can be said accurately.
+    """
+    if not passes:
+        return None
+    ps = sorted(passes, key=lambda p: p["price"])
+    return {"@type": "ItemList",
+            "name": f"{name} game passes",
+            "url": abs_url(f"/passes/{slug}"),
+            "numberOfItems": len(ps),
+            "itemListOrder": "https://schema.org/ItemListOrderAscending",
+            "itemListElement": [{"@type": "ListItem", "position": i + 1,
+                                 "name": p["name"][:110]}
+                                for i, p in enumerate(ps[:60])]}
+
+
+def events_hub_schema(events, cards, now, limit=20):
+    """The site-wide calendar's upcoming events as an ItemList of Event.
+
+    Each Event is built by event_schema(), the same one a game's own events page
+    uses, so the two cannot describe one event two ways. Only events still to
+    start: event_schema() skips the rest, as it does on the game's page.
+    """
+    by_slug = {c["slug"]: c for c in cards}
+    items = []
+    for e in sorted(events, key=lambda e: e["start"]):
+        c = by_slug.get(e["slug"])
+        if not c or e["start"] <= now:
+            continue
+        items += event_schema(c, [e], now)
+        if len(items) >= limit:
+            break
+    if not items:
+        return None
+    return {"@type": "ItemList", "name": "Next Roblox events",
+            "url": abs_url("/events"), "numberOfItems": len(items),
+            "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": ev}
+                                for i, ev in enumerate(items)]}
+
+
 def item_list(cards, name):
     """The games on a list page, written out for search engines in the order shown.
 
@@ -324,6 +368,7 @@ def busy_page(cards, now):
                    f'<span class="mut small">{len(cards)} games</span>')
         + grid(cards[:12])
         + '<p><a href="/popular">Most played Roblox games</a> &middot; '
+          '<a href="/records">Player count records</a> &middot; '
           '<a href="/plan">Plan a session</a> &middot; '
           '<a href="/">All Roblox player counts</a></p>'
         # Puts the two headline hours on the reader's own clock. Everything above stays
@@ -457,3 +502,69 @@ def table_of(cards, limit=60, ask=False):
             + ('<th>Questions</th>' if ask else '')
             + f'</tr></thead><tbody>{rows}</tbody>'
             f'</table></div>{more}')
+
+
+GENRES_URL = "/genres"
+# A category page needs this many games, and this many words of its own, before
+# it asks Google to list it. Below either it is a page of two tiles and a sentence:
+# on 2 Dec 2026 /category/puzzle and /category/shopping were 2 games and about 70
+# words each. They stay on the site and in the hub, as the thin events and passes
+# pages do - "these are the only two" is still an answer - but leave the sitemap.
+CAT_MIN_GAMES = 3
+CAT_MIN_WORDS = 150
+
+
+def page_words(body):
+    """Roughly how many words a body of HTML shows, scripts and tags stripped."""
+    b = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", body, flags=re.S)
+    return len(html.unescape(re.sub(r"<[^>]+>", " ", b)).split())
+
+
+def genres_page(cats_info, cards, now):
+    """/genres: every category page, with how many games it holds and its biggest.
+
+    Not /category, because that would share an address with the category/ folder
+    (the same reason the updates hub is /game-updates). cats_info is
+    [(genre, address, games in it, thin)].
+    """
+    rows, schema_items = [], []
+    for g, u, cg, thin in sorted(cats_info, key=lambda r: (-len(r[2]), r[0].lower())):
+        big = cg[0]
+        tot = sum(c["avg"] for c in cg)
+        rows.append(f'<tr><td><a href="{u}">{html.escape(g)}</a></td><td>{len(cg)}</td>'
+                    f'<td><a href="/game/{big["slug"]}">{html.escape(big["name"])}</a> '
+                    f'<span class="mut small">about {big["avg"]:,}</span></td>'
+                    f'<td>{tot:,}</td></tr>')
+        schema_items.append((g, u))
+    n_games = sum(len(r[2]) for r in cats_info)
+    biggest = max(cats_info, key=lambda r: len(r[2]))
+    body = (
+        '<div class="hero"><h1>Roblox games by genre</h1>'
+        f'<p class="lede">Every genre we have a page for, with how many of the games we '
+        f'track are in it and which one is the busiest. {html.escape(biggest[0])} is the '
+        f'biggest, with {len(biggest[2])} games.</p></div>'
+        '<div class="wrap"><table class="tbl"><thead><tr><th>Genre</th><th>Games</th>'
+        '<th>Busiest game (typical players)</th><th>All its games added together</th>'
+        f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+        f'<p class="mut small">The genre is the one Roblox itself gives each game. '
+        f'&ldquo;Typical&rdquo; is our average over the last 7 days. These {len(cats_info)} '
+        f'genres hold {n_games} of the {len(cards)} games we track. A genre needs two or '
+        f'more games before it gets a page.</p>'
+        + '<p><a href="/">&larr; All Roblox player counts</a></p>')
+    return page(
+        seo_title("Roblox Games by Genre: Player Counts for Each Category",
+                  "Roblox Games by Genre", "Roblox Game Genres"),
+        body,
+        fit_desc(f"Roblox games by genre: {len(cats_info)} categories, how many games we "
+                 f"track in each and the busiest one.",
+                 ["Each links to that genre's player counts and best times."],
+                 "Updated four times a day."),
+        wide=True, canon=GENRES_URL,
+        trail=[("All games", "/"), ("Genres", GENRES_URL)],
+        schema=[{"@type": "ItemList", "name": "Roblox games by genre",
+                 "numberOfItems": len(schema_items),
+                 "itemListOrder": "https://schema.org/ItemListOrderDescending",
+                 "itemListElement": [{"@type": "ListItem", "position": i + 1,
+                                      "name": f"{g} Roblox games", "url": abs_url(u)}
+                                     for i, (g, u) in enumerate(schema_items)]}],
+        noindex=not cats_info, modified=iso_day(now))
