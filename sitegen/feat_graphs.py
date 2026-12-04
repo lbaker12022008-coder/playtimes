@@ -50,6 +50,8 @@ def nice_scale(vals):
         # Player counts are whole numbers, so a scale of 2.5, 5, 7.5 would be
         # labelled with numbers nobody can have.
         step = max(1, math.ceil(step))
+    if step == int(step):
+        step = int(step)
     lo = 0 if zero else math.floor(vmin / step) * step
     top = math.ceil(vmax / step) * step
     if top <= lo:
