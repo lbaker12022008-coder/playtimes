@@ -4,7 +4,7 @@
 Beginner with almost no coding knowledge. Explain every step in plain language, give exact click-by-click or copy-paste instructions, and say what they should see when it works. Never assume they know Git or terminal commands.
 
 ## What this is
-A website called **PlayTime** that shows when popular Roblox games are busiest and quietest (hourly heatmaps from public player counts). Goal: grow search traffic, then earn money from ads. Not affiliated with Roblox: keep the disclaimer in the footer and never use "Roblox" in the domain name. Many visitors may be kids, so the site must work fully without signing in, and must never collect personal data from anyone who has not signed in (COPPA). The one exception is the optional "Sign in with Roblox" described below; do not add any other account, sign-up or data collection.
+A website called **PlayTime** that shows when popular Roblox games are busiest and quietest (hourly heatmaps from public player counts). Goal: grow search traffic, then earn money from ads. Not affiliated with Roblox: keep the disclaimer in the footer and never use "Roblox" in the domain name. Many visitors may be kids, so the site must work fully without signing in, and must never collect personal data from anyone who has not signed in (COPPA). The one exception is the optional "Sign in with Roblox" described below; do not add any other account, sign-up or data collection. **One exception since 4 Dec 2026, the owner's call: Google Analytics, strictly opt-in** - see "Google Analytics (opt-in only)" below before touching any of it.
 
 ## How it works
 1. `cloud/collector_cloud.py` (uses `collector.py`) reads universe IDs from `games.txt`, calls Roblox public APIs, and appends rows to `games.csv` and `samples.csv` on the **`data` branch**. (Icons are not stored: `build_site.py` fetches them fresh from `thumbnails.roblox.com` at build time.)
@@ -1818,6 +1818,60 @@ All of this lives in `build_site.py`. Nothing here is a trick: every number a pa
 - **`sitemap.xml`** is the real sitemap, with `lastmod` per page. `sitemap.txt` is still written so an address already given to Google keeps working. **Sitemaps need full web addresses**, so they are useless until `DOMAIN` is set; the build prints a warning when it is empty.
 - **`docs/404.html`** is a real page, and `worker/index.js` hands it back with a 404 status through the `ASSETS` binding in `wrangler.jsonc`. Do **not** set `not_found_handling` in `wrangler.jsonc`: Cloudflare would then answer every unmatched address itself and the worker would never run, breaking `/admin`, `/api/*` and sign-in.
 - **`check_seo.py`** skips `/admin` and `/api/*`, because the worker answers those and there is no file to find. It reads a built folder and reports broken links, missing or duplicated titles and descriptions, a canonical that points at the wrong page, skipped heading levels, pictures with no alt text, structured data that is not valid JSON, and sitemap entries that do not exist. `python check_seo.py preview` after a preview build, `python check_seo.py docs` after a real one. The build workflow runs it and prints the report, but never fails the build on it.
+
+## The December 2026 redesign (live 4 Dec 2026)
+Built by a director session splitting the work across five agents, each in its own
+git worktree with its own `sitegen/feat_<name>.py` part, then merged. **New CSS and
+browser JS for these features lives in those files** (`GRAPH_CSS`, `COMPARE_CSS`,
+`BUSY_CSS`, `CAL_CSS`, `MENU_CSS`, `CONSENT_CSS`, all written into every page head by
+`page()`), so later work on one feature does not collide with another.
+
+- **Every graph has a left scale with round ticks and faint grid lines**
+  (`feat_graphs.py`). The labels are HTML laid over the SVG so they stay ~12px on a
+  phone. `dayGraph` draws its scale in a 72-unit left gutter, and **the x position of
+  point i lives in one place, `gX()` in `SHARED_JS`** - `graphCursor`, the
+  /busiest-hours day buttons and the week graph all read it, so change it there or
+  the crosshair floats off the dots. `dayGraph` takes any number of points (24 hours
+  or 7 days). The owner tried, then asked to remove, a dotted line to the latest
+  value: do not bring it back. The history and "Is X dead?" charts start at 0 unless
+  that would flatten them, and then say where they start.
+- **/compare is two lines, not bars** (`opt.more` on `dayGraph`/`graphCursor`), each
+  game as a share of its own busiest hour, which the page says in words.
+- **/busiest-hours is interactive**: heatmap squares answer and open their day, a
+  day graph with Mon-Sun buttons, and hour-of-day and day-of-week as dot graphs. The
+  old tables are folded under "See the numbers" for search engines.
+- **/events and /game-updates are month calendars with a game search**
+  (`feat_calendar.py`, one shared implementation). Days are the visitor's own
+  timezone. Events show on the day they START (about 100 run on any day); updates
+  come from `/update-days.json`, fetched only on /game-updates. `?game=<slug>` opens a
+  calendar filtered. The full lists stay in the HTML for Google and no-JS visitors.
+- **/roblox-updates is merged into /game-updates** ("This week" first). The worker
+  301s `/roblox-updates` to `/game-updates#this-week`, and the build deletes the old
+  file because a file in `docs/` is served before the worker runs.
+- **The panel menu is grouped with icons** (`MENU_GROUPS` in `feat_menu.py` replaced
+  `PANEL_MORE`; notes above that mention `PANEL_MORE` are history).
+- **/contact is the contact page**, linked in the footer next to About. The email
+  left the foot of every page and About (`foot_contact()` is now unused); the
+  Privacy Policy keeps its own Contact heading on purpose.
+- **/embed is on the test copy only** - see the badges notes under Files.
+
+### Google Analytics (opt-in only)
+The owner chose on 4 Dec 2026 to add Google Tag Manager container `GTM-542NHRGP`,
+after being shown that it breaks the old promise of no cookies for signed-out
+visitors. It was done so the promise is replaced by an honest one, not quietly broken:
+- **Nothing from Google Tag Manager loads until the visitor presses Allow** in the
+  cookie box (`feat_consent.py`). Ignoring it or pressing No thanks sends nothing.
+  Opt-in for everyone, not just the EEA/UK, because there is no way to tell a child
+  from an adult. The box asks under-13s to press No thanks.
+- The answer is `pt_consent` in localStorage and is never sent to us. **Cookie
+  settings** in the footer reopens the box; no after yes deletes `_ga` cookies.
+- Never loaded for `navigator.webdriver` or in a preview build
+  (`PT_CONSENT_TEST=1` turns it on in a preview for testing).
+- **The Privacy Policy section "Google Analytics (only if you say yes)" describes
+  this; `POLICY_DATE` moved to 4 Dec 2026.** Changing what loads means changing that
+  section and the date together. Do not make it load before consent.
+- The Analytics tag itself is configured inside Tag Manager by the owner, not here.
+- Our own `views`/`dwell` counting is unchanged and still cookie-free.
 
 ## The November 2026 core update
 **Google's November 2026 core update began on 10 Nov and Google confirmed it
