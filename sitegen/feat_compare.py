@@ -11,6 +11,10 @@ COMPARE_CSS = """
 /* The readout is the hour plus one line per game, so it keeps room for all three
    from the start and does not grow when the resting text is written. */
 #cmp #readout{min-height:4.9em;font-size:.98rem;line-height:1.6}
+/* Chrome draws its focus ring on a clicked SVG even though :focus-visible is false,
+   so a mouse drag left a box round the graph. Only the keyboard gets the ring. */
+#cmp .graph:focus{outline:none}
+#cmp .graph:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:6px}
 .cmpk{display:block}
 .cmpk i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:7px}
 .chtip .cmpk{display:block}
