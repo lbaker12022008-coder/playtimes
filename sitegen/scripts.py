@@ -514,74 +514,96 @@ function nowDay(){return (new Date().getDay()+6)%7}
    spread over 865, which reads as a gentle curve whatever the numbers do. Height is
    half of why a day now looks like a day; graphRange() is the other half. Keep the
    two in step with graphCursor, which repeats H and would float off the line. */
-function dayGraph(vals,R,label,hue){
+function dayGraph(vals,R,label,hue,opt){
+/* opt is optional and only /compare passes it. opt.more adds further lines on the
+   same scale, each [vals,hue]; opt.lab writes the two scale numbers. The first
+   series is drawn last so it sits on top. With no opt the drawing is the one the
+   game page has always had. */
+opt=opt||{};
 var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top;
 var rng=(R.c-R.f)||1;
 var x=function(i){return P+i*(W-P*2)/23},y=function(v){return bot-((v-R.f)/rng)*span};
+var S=[[vals,hue]].concat(opt.more||[]),multi=S.length>1;
+var lab=opt.lab||function(v){return Math.round(v).toLocaleString()};
+var line='',wash='',dots='',defs='',locks='';
+S.slice().reverse().forEach(function(s){var v=s[0],hu=s[1],gid=multi?'wash-'+hu:'wash';
 var runs=[],cur=[];
-for(var i=0;i<24;i++){if(vals[i]==null){if(cur.length)runs.push(cur);cur=[]}else cur.push(i)}
+for(var i=0;i<24;i++){if(v[i]==null){if(cur.length)runs.push(cur);cur=[]}else cur.push(i)}
 if(cur.length)runs.push(cur);
-var line='',wash='',dots='',hits='';
+var ln='',wsh='';
 runs.forEach(function(r){
-var d=r.map(function(i,n){return (n?'L':'M')+x(i).toFixed(1)+' '+y(vals[i]).toFixed(1)}).join(' ');
-line+=d+' ';
-if(r.length>1)wash+=d+' L'+x(r[r.length-1]).toFixed(1)+' '+bot+' L'+x(r[0]).toFixed(1)+' '+bot+' Z ';
-r.forEach(function(i){dots+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(vals[i]).toFixed(1)+
-'" r="4" fill="var(--'+hue+')" stroke="var(--ink)" stroke-width="1.5" '+
+var d=r.map(function(i,n){return (n?'L':'M')+x(i).toFixed(1)+' '+y(v[i]).toFixed(1)}).join(' ');
+ln+=d+' ';
+if(r.length>1)wsh+=d+' L'+x(r[r.length-1]).toFixed(1)+' '+bot+' L'+x(r[0]).toFixed(1)+' '+bot+' Z ';
+r.forEach(function(i){dots+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(v[i]).toFixed(1)+
+'" r="4" fill="var(--'+hu+')" stroke="var(--ink)" stroke-width="1.5" '+
 'vector-effect="non-scaling-stroke"/>'})});
+/* Two washes stacked at full strength turn into a muddy block, so each is lighter
+   when there is more than one. */
+defs+='<linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'+
+'<stop offset="0" stop-color="var(--'+hu+')" stop-opacity="'+(multi?'.24':'.42')+'"/>'+
+'<stop offset="1" stop-color="var(--'+hu+')" stop-opacity=".02"/></linearGradient>';
+wash+='<path d="'+wsh+'" fill="url(#'+gid+')"/>';
+line+='<path d="'+ln+'" fill="none" stroke="var(--'+hu+')" stroke-width="2.5" '+
+'vector-effect="non-scaling-stroke" '+
+'stroke-linejoin="round" stroke-linecap="round"/>';
+locks+='<circle r="6.5" fill="var(--ink)" stroke="var(--'+hu+')" stroke-width="2.5" class="lockdot"/>'});
 return '<svg class="graph" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+label+'" '+
 'tabindex="0">'+
-'<defs><linearGradient id="wash" x1="0" y1="0" x2="0" y2="1">'+
-'<stop offset="0" stop-color="var(--'+hue+')" stop-opacity=".42"/>'+
-'<stop offset="1" stop-color="var(--'+hue+')" stop-opacity=".02"/></linearGradient></defs>'+
+'<defs>'+defs+'</defs>'+
 '<line x1="'+P+'" y1="'+bot+'" x2="'+(W-P)+'" y2="'+bot+'" stroke="var(--line)" stroke-width="1.5"/>'+
 /* What the top and the bottom of this box stand for. The axis runs from the week's
    quietest hour to its busiest rather than from zero, so without these two numbers
    the shape of a day claims a bigger swing than it has. They are on the graph
    because a sentence under it was one more thing to read. */
 '<text class="gsc" x="'+(W-P)+'" y="'+(top+12)+'" text-anchor="end">'+
-Math.round(R.c).toLocaleString()+'</text>'+
+lab(R.c)+'</text>'+
 /* The floor goes UNDER the baseline, not above it: a quiet late evening drops the
    line into that corner and the two sat on top of each other. There is room,
    because the box is 26px taller than the axis it draws. */
 '<text class="gsc" x="'+(W-P)+'" y="'+(bot+17)+'" text-anchor="end">'+
-Math.round(R.f).toLocaleString()+'</text>'+
-'<path d="'+wash+'" fill="url(#wash)"/>'+
-'<path d="'+line+'" fill="none" stroke="var(--'+hue+')" stroke-width="2.5" '+
-'vector-effect="non-scaling-stroke" '+
-'stroke-linejoin="round" stroke-linecap="round"/>'+dots+
+lab(R.f)+'</text>'+
+wash+line+dots+
 '<g class="cursor" opacity="0"><line y1="'+top+'" y2="'+bot+'" stroke="var(--ink)" '+
-'stroke-width="1.5" stroke-dasharray="4 4"/><circle r="6.5" fill="var(--ink)" '+
-'stroke="var(--'+hue+')" stroke-width="2.5" class="lockdot"/></g></svg>'}
+'stroke-width="1.5" stroke-dasharray="4 4"/>'+locks+'</g></svg>'}
 
 /* Lets people drag or click along a graph to read off any hour. Works with a mouse,
    a finger, and the arrow keys, and falls back to doing nothing if the browser
    cannot measure the svg. The readout element is optional. */
-function graphCursor(svg,out,vals,R){
+function graphCursor(svg,out,vals,R,opt){
 if(!svg)return;
+/* opt, from /compare only: opt.more is the same list dayGraph was given, and
+   opt.say(i) writes the readout for hour i. */
+opt=opt||{};
+var S=[vals].concat((opt.more||[]).map(function(m){return m[0]}));
+function has(i){for(var k=0;k<S.length;k++)if(S[k][i]!=null)return true;return false}
+function say(i){return opt.say?opt.say(i):'<b>'+fmt(i)+'</b> &middot; about <b>'+
+vals[i].toLocaleString()+'</b> players'}
 /* H must match dayGraph's, or the crosshair floats off the line. */
 var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top,rng=(R.c-R.f)||1;
-var g=svg.querySelector('.cursor'),line=g.querySelector('line'),dot=g.querySelector('circle');
+var g=svg.querySelector('.cursor'),line=g.querySelector('line'),cds=g.querySelectorAll('circle');
 var at=-1;
 /* What the readout says when nobody is dragging. It used to say nothing, which
    left a hole under the graph that read as something failing to load rather than
    as a space waiting to be used. The latest hour we have a reading for is the one
    worth resting on. */
 var last=-1;
-for(var li=23;li>=0;li--){if(vals[li]!=null){last=li;break}}
+for(var li=23;li>=0;li--){if(has(li)){last=li;break}}
 function rest(){
 if(!out)return;
-out.innerHTML=last<0?'':'<b>'+fmt(last)+'</b> &middot; about <b>'+
-vals[last].toLocaleString()+'</b> players'}
+out.innerHTML=last<0?'':say(last)}
 var gLastMouse=null;
 function show(i){
-if(i<0||i>23||vals[i]==null){g.setAttribute('opacity','0');at=-1;rest();tipHide();return}
+if(i<0||i>23||!has(i)){g.setAttribute('opacity','0');at=-1;rest();tipHide();return}
 at=i;
-var x=P+i*(W-P*2)/23,y=bot-((vals[i]-R.f)/rng)*span;
+var x=P+i*(W-P*2)/23;
 line.setAttribute('x1',x);line.setAttribute('x2',x);
-dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+/* dayGraph writes the dots last series first, so series k is counted from the end. */
+S.forEach(function(v,k){var c=cds[cds.length-1-k];if(!c)return;
+if(v[i]==null){c.setAttribute('opacity','0');return}
+c.setAttribute('opacity','1');c.setAttribute('cx',x);c.setAttribute('cy',bot-((v[i]-R.f)/rng)*span)});
 g.setAttribute('opacity','1');
-var txt='<b>'+fmt(i)+'</b> &middot; about <b>'+vals[i].toLocaleString()+'</b> players';
+var txt=say(i);
 if(out)out.innerHTML=txt;
 if(gLastMouse)tipShow(txt,gLastMouse[0],gLastMouse[1],svg)}
 function fromX(clientX){
@@ -608,7 +630,7 @@ svg.addEventListener('touchmove',move,{passive:false});
 svg.addEventListener('keydown',function(e){
 if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();
 var i=at<0?0:at+(e.key==='ArrowRight'?1:-1);
-while(i>=0&&i<=23&&vals[i]==null)i+=(e.key==='ArrowRight'?1:-1);
+while(i>=0&&i<=23&&!has(i))i+=(e.key==='ArrowRight'?1:-1);
 if(i>=0&&i<=23)show(i)}
 else if(e.key==='Escape')show(-1)});
 /* The resting state has to be written once at the start too, not only when a
@@ -1059,15 +1081,25 @@ if(!a||!b)return;
 var La=toLocal(a.m),Lb=toLocal(b.m),Ba=bands(La),Bb=bands(Lb);
 Array.prototype.forEach.call($('days').querySelectorAll('button'),function(x,i){
 x.setAttribute('aria-pressed',i==day)});
-var out='';
-for(var h=0;h<24;h++){
-var va=La[day][h],vb=Lb[day][h];
-out+='<div style="display:flex;gap:1px;align-items:flex-end;align-self:stretch">'+
-'<div class="bar" style="--i:'+h+';flex:1;height:'+Math.max(3,(va||0)/Ba.max*100)+'%;background:var(--acc)" '+
-'title="'+esc(a.n)+' '+fmt(h)+': about '+(va||0).toLocaleString()+' players"></div>'+
-'<div class="bar b2" style="--i:'+h+';flex:1;height:'+Math.max(3,(vb||0)/Bb.max*100)+'%;background:var(--alt)" '+
-'title="'+esc(b.n)+' '+fmt(h)+': about '+(vb||0).toLocaleString()+' players"></div></div>'}
-$('bars').innerHTML=out;
+/* One graph, two lines, drawn the way the game page draws a day (dayGraph). Each
+   game is a share of its OWN busiest hour of the week, so 100% is that game at its
+   fullest. Two games can differ a hundredfold in size, and on one player scale the
+   smaller one would be a flat line along the bottom - this chart is about WHEN each
+   is busy, and the real player counts are in the readout under it. The floor is the
+   quieter of the two games' quietest hours, for the reason graphRange gives. */
+var pa=[],pb=[];
+for(var h=0;h<24;h++){var va=La[day][h],vb=Lb[day][h];
+pa.push(va==null?null:va/Ba.max*100);pb.push(vb==null?null:vb/Bb.max*100)}
+var R=graphRange({lo:Math.min(Ba.lo/Ba.max,Bb.lo/Bb.max)*100,max:100});R.c=100;
+var more=[[pb,'alt']],lab=function(v){return Math.round(v)+'%'};
+function line(g,v,p,hue){return '<span class="cmpk"><i style="background:var(--'+hue+')"></i>'+esc(g.n)+': '+
+(v==null?'<span class="mut">no readings at this hour</span>':'about <b>'+v.toLocaleString()+'</b> players '+
+'<span class="mut">('+Math.round(p)+'%<span class="cmpw"> of its busiest</span>)</span>')+'</span>'}
+$('bars').innerHTML=dayGraph(pa,R,DAY[day]+': '+esc(a.n)+' and '+esc(b.n)+
+' through the day, each as a share of its own busiest hour',
+'acc',{more:more,lab:lab});
+graphCursor($('bars').querySelector('.graph'),$('readout'),pa,R,{more:more,say:function(i){
+return '<b>'+fmt(i)+'</b>'+line(a,La[day][i],pa[i],'acc')+line(b,Lb[day][i],pb[i],'alt')}});
 /* Each game is measured against its own week, so a small game can still be "busy". */
 var qa=0,qb=0,best=null;
 for(var h=0;h<24;h++){var la=Ba.level(La[day][h]),lb=Bb.level(Lb[day][h]);

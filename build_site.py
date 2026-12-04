@@ -880,17 +880,19 @@ def main():
         '<label>Second game<br><select class="sel" id="gb"></select></label></div>'
         '<div class="days" id="days">'
         + "".join(f'<button aria-label="{d}" aria-pressed="false">{d[:3]}</button>' for d in DAYS)
-        + '</div><div class="bars cols" id="bars"></div>'
-        '<div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span></div>'
-        '<div class="legend"><i style="background:var(--acc)"></i><span id="alab"></span>'
+        + '</div><div class="legend"><i style="background:var(--acc)"></i><span id="alab"></span>'
         '<i style="background:var(--alt);margin-left:10px"></i><span id="blab"></span></div>'
+        '<div class="bars" id="bars"></div>'
+        '<div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span></div>'
+        '<p class="readout" id="readout" aria-live="polite"></p>'
         # The note under the answer never changes, so it is written here rather than by
         # the script. That keeps the one big block of text that IS written by the
         # script small: the whole answer arriving at once at about 2.6s made it the
         # largest thing on the page, and Google's paint timing (LCP) waited for it.
         '<div id="verdict"><div id="vsay"><span class="mut small" id="load">Loading the games&hellip;</span></div>'
-        '<div><span class="mut small">Bar heights compare each game against its own normal week, '
-        'so the taller bar means "busy for that game", not "more players".</span></div></div>'
+        '<div><span class="mut small">Each line is a game against its own busiest hour of the week, '
+        'which is 100%, so a higher line means "busy for that game", not "more players". '
+        'Drag along the graph to see the real player counts.</span></div></div>'
         '<div class="stats" id="nums"></div></div>'
         # Your recent comparisons, from this browser's own storage. The script is
         # inline and right after its slot so the row exists before anything under
