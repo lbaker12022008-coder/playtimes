@@ -130,7 +130,7 @@ FOOT_COLS = [
                             ("/events", "Event calendar")]),
     ("Tools", [("/compare", "Compare games"), ("/plan", "Plan a session"),
                ("/busiest-hours", "When is Roblox busiest?"), ("/install", "Get the app"),
-               ("/embed", "Embed a player count")]),
+               ] + ([("/embed", "Embed a player count")] if DEV else [])),
     ("PlayTime", [("/about", "About"), ("/privacy", "Privacy Policy"),
                   ("/terms", "Terms of Service")]),
 ]

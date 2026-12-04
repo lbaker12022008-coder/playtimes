@@ -32,6 +32,12 @@ AD_SLOTS = {
 }
 NOINDEX = False            # True = ask Google NOT to list the site (set False when you launch)
 OUT = os.environ.get("SITE_OUT") or "docs"   # which folder to write the site into
+# True only on the test copy: .github/workflows/staging.yml sets PT_DEV=1 for its build.
+# What it unlocks: the /embed page (owner's call, 3 Dec 2026 - the badge code is
+# something to hand to partner sites, not a page for every visitor). The badge
+# PICTURES are still built on the live site, because the code handed out points at
+# playtimestats.com/badge/... and a partner's badge must keep loading.
+DEV = os.environ.get("PT_DEV") == "1"
 DOMAIN = "https://playtimestats.com"   # no slash on the end; this is what makes the sitemap real
 ROBUX_USD = 0.0125         # rough dollars per Robux (800 Robux costs $9.99)
 CONTACT = "contact@playtimestats.com"  # forwarded to the owner by Cloudflare Email Routing
