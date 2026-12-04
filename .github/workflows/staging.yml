@@ -35,6 +35,7 @@ jobs:
       - name: Build site from collected data
         env:
           REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+          PT_DEV: "1"   # test-copy-only pages, e.g. /embed (see DEV in sitegen/settings.py)
         run: |
           git clone --branch data --single-branch "$REPO_URL" datarepo
           python3 cloud/build_cloud.py datarepo

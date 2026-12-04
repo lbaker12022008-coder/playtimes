@@ -2163,6 +2163,14 @@ pass and no page comes near Google's limits.
     7-day TYPICAL figure and must never say live or right now - a count pasted on
     someone else's site reads as live, and a typical figure stays true for hours. No
     tracking. SVGs stay out of the sitemap; `prune()` covers both folders and `.svg`.
+    - **`/embed` is on the TEST COPY only** (3 Dec 2026, owner's call: it is
+      something to hand to partner sites, not a page for every visitor). `DEV` in
+      `settings.py` is true only when `staging.yml` sets `PT_DEV=1`; without it the
+      build writes no `/embed`, no footer or game-page link, no sitemap entry, and
+      deletes a leftover `embed.html`. **The badge SVGs are still built on the live
+      site on purpose** - the code handed out points at
+      `playtimestats.com/badge/...`, so stopping them would break every partner's
+      badge. Hand partners the code from the test copy's `/embed`.
     - **Where a badge picture cannot go** (3 Dec 2026): Fandom wikis refuse pictures
       from other sites, Discord does not draw SVG, and YouTube, X and Roblox game
       descriptions take text only. `/embed` used to label its boxes "fan wikis" and

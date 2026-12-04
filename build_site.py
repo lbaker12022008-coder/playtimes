@@ -1015,8 +1015,10 @@ def main():
     # A small picture per indexable game for other people's sites, linking back
     # here, and the /embed page that hands out the code for it.
     badged = write_badges(cards)
-    if badged:
+    if badged and DEV:
         write("embed.html", embed_page(badged))
+    elif os.path.exists(os.path.join(OUT, "embed.html")):
+        os.remove(os.path.join(OUT, "embed.html"))   # test copy only - see DEV
 
     # ---- sitemap and robots
     #
@@ -1042,7 +1044,7 @@ def main():
     pages += month_sitemap
     pages += vs_sitemap                    # the "<A> vs <B>" pages, all indexable
     pages += week_sitemap                  # /this-week and the finished weeks worth indexing
-    if badged:
+    if badged and DEV:
         pages.append(("/embed", "0.4", today))   # the badges themselves stay out
     for c in cards:
         if not index_ok(c):
