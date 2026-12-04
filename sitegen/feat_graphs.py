@@ -29,7 +29,7 @@ def compact_num(v, places=2):
     return f"{v:.0f}"
 
 
-def nice_scale(vals):
+def nice_scale(vals, zero=False):
     """(lo, top, ticks) for a left-hand scale.
 
     It starts at zero, like most charts of a count, so the height of the line means
@@ -41,7 +41,7 @@ def nice_scale(vals):
     vmin, vmax = min(vals), max(vals)
     if vmax <= 0:
         return 0, 1, [0, 1]
-    zero = vmin <= vmax * 0.5
+    zero = zero or vmin <= vmax * 0.5
     base = 0 if zero else vmin
     raw = (vmax - base) / 4 or vmax / 4
     mag = 10 ** math.floor(math.log10(raw))
@@ -66,43 +66,27 @@ def axis_day(ts):
     return f"{d:%b} {d.day}, {d.year}"
 
 
-def graph_frame(h, days, ticks, y, latest):
+def graph_frame(h, days, ticks, y, latest, lab=None):
     """The HTML laid over a chart: (behind, in_front).
 
     h: the chart's height in px (the viewBox height, kept level with the CSS).
-    days: the timestamps along the bottom. ticks: values for the scale.
-    y: value -> viewBox y. latest: [(value, hue)] for the newest point of each line.
+    days: the timestamps along the bottom, or None when the chart writes its own
+    (the hour-of-day chart on /vs/ pages). ticks: values for the scale, and lab how
+    to write one (compact player counts unless told otherwise). y: value -> viewBox
+    y. latest: [(value, hue)] for the newest point of each line, drawn as a ring.
     """
+    lab = lab or compact_num
     pc = lambda v: round(y(v) / h * 100, 2)
-    # Where each newest-value label sits, in px, pushed apart if two would overlap.
-    want = sorted(((y(v), v, c) for v, c in latest), key=lambda t: (t[0], -t[1]))
-    placed = []
-    for py, v, c in want:
-        if placed and py - placed[-1][0] < 15:
-            py = placed[-1][0] + 15
-        placed.append((py, v, c))
-    # Pushed down past the bottom of the chart they would run into the dates, so
-    # the lowest stays on the axis and the others make room above it instead.
-    if placed and placed[-1][0] > h - GRAPH_PAD_BOT:
-        floor = h - GRAPH_PAD_BOT
-        for k in range(len(placed) - 1, -1, -1):
-            py, v, c = placed[k]
-            placed[k] = (min(py, floor), v, c)
-            floor = placed[k][0] - 15
     behind = "".join(f'<i class="gg" style="top:{pc(t)}%"></i>' for t in ticks)
-    behind += "".join(
-        f'<span class="gyl" style="top:{pc(t)}%">{compact_num(t)}</span>'
-        for t in ticks if all(abs(y(t) - py) >= 14 for py, _, _ in placed))
-    front = ""
-    for py, v, c in placed:
-        front += (f'<i class="glast" style="top:{pc(v)}%;border-color:var(--{c})"></i>'
-                  f'<span class="gyl gnow" style="top:{round(py / h * 100, 2)}%;'
-                  f'color:var(--{c})">{compact_num(v, 1)}</span>'
-                  f'<b class="gend" style="top:{pc(v)}%;border-color:var(--{c})"></b>')
-    mid = days[len(days) // 2]
-    front += (f'<span class="gxl" style="left:0">{axis_day(days[0])}</span>'
-              f'<span class="gxl gmid" style="left:50%">{axis_day(mid)}</span>'
-              f'<span class="gxl gright" style="right:0">{axis_day(days[-1])}</span>')
+    behind += "".join(f'<span class="gyl" style="top:{pc(t)}%">{lab(t)}</span>'
+                      for t in ticks)
+    front = "".join(f'<b class="gend" style="top:{pc(v)}%;border-color:var(--{c})"></b>'
+                    for v, c in latest)
+    if days:
+        mid = days[len(days) // 2]
+        front += (f'<span class="gxl" style="left:0">{axis_day(days[0])}</span>'
+                  f'<span class="gxl gmid" style="left:50%">{axis_day(mid)}</span>'
+                  f'<span class="gxl gright" style="right:0">{axis_day(days[-1])}</span>')
     return behind, front
 
 
@@ -124,14 +108,22 @@ GRAPH_CSS = """
 .scrub.gax{margin:14px 0 30px 48px}
 #dead .scrub.gax{margin:16px 0 30px 48px}
 .scrub.gax>svg{position:relative}
+.scrub.gax>svg.hist{height:180px}
+.scrub.gax.gnod{margin-bottom:4px}
 .scrub.gax .gg{position:absolute;left:0;right:0;height:0;
 border-top:1px solid var(--line);pointer-events:none}
-.scrub.gax .gyl{position:absolute;right:calc(100% + 8px);transform:translateY(-50%);
+.scrub.gax .gyl,.gaxd .gyl{position:absolute;transform:translateY(-50%);
 font-size:.74rem;line-height:1;color:var(--mut);white-space:nowrap;pointer-events:none;
 font-variant-numeric:tabular-nums}
-.scrub.gax .gyl.gnow{font-weight:800;font-size:.78rem}
-.scrub.gax .glast{position:absolute;left:0;right:0;height:0;border-top:2px dotted;
-opacity:.8;pointer-events:none;transform:translateY(-1px)}
+.scrub.gax .gyl{right:calc(100% + 8px)}
+/* dayGraph (game page hours, /compare, /busiest-hours): the scale sits in a gutter
+   inside the drawing's own box (gX() in SHARED_JS), so the hour labels under the
+   graph are moved in by the same share of the width to stay under their hours. */
+.gaxd{position:relative}
+.gaxd>.graph{position:relative}
+.bars+.axis,.bzg+.axis{padding-left:10%;padding-right:1.94%}
+/* The hour labels under a /vs/ hour chart, which has the left scale too. */
+.scrub.gax+.readout+.axis{margin-left:48px}
 .scrub.gax .gend{position:absolute;left:100%;width:14px;height:14px;border-radius:50%;
 background:var(--solid);border:3px solid;transform:translate(-50%,-50%);
 pointer-events:none;box-shadow:0 0 8px hsl(var(--glowh) 92% 66%/.55)}

@@ -172,9 +172,9 @@ def vs_rhythm_chart(ca, cb):
     hrs = [h for h in range(24) if sa[h] is not None and sb[h] is not None]
     if len(hrs) < 12:
         return ""
-    w, h = 600, 170
+    w, h = 600, 180
     x = lambda i: round(i / (len(hrs) - 1) * w, 1)
-    y = lambda v: round(h - 8 - v / 100 * (h - 20), 1)
+    y = lambda v: round(GRAPH_PAD_TOP + (100 - v) / 100 * (h - GRAPH_PAD_TOP - GRAPH_PAD_BOT), 1)
     la = " ".join(f"{x(i)},{y(sa[hr])}" for i, hr in enumerate(hrs))
     lb = " ".join(f"{x(i)},{y(sb[hr])}" for i, hr in enumerate(hrs))
     na, nb = html.escape(ca["name"]), html.escape(cb["name"])
@@ -187,7 +187,9 @@ def vs_rhythm_chart(ca, cb):
            f'</svg>')
     texts = [f'<b>{hour12(hr)} UTC</b> &middot; {na} about <b>{round(pa[hr]):,}</b> '
              f'&middot; {nb} about <b>{round(pb[hr]):,}</b>' for hr in hrs]
-    return (scrub(svg, h, hrs, [[y(sa[hr]), y(sb[hr])] for hr in hrs], texts, ["acc", "alt"])
+    behind, front = graph_frame(h, None, [0, 25, 50, 75, 100], y, [], lab=lambda t: f"{t}%")
+    return (scrub(svg, h, hrs, [[y(sa[hr]), y(sb[hr])] for hr in hrs], texts, ["acc", "alt"],
+                  pre=behind, post=front, cls="gax gnod")
             + '<div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span>'
               '<span>6 PM</span></div>')
 
@@ -204,16 +206,18 @@ def vs_history(ca, cb):
     days = sorted(set(da) & set(db_))[-VS_CHART_DAYS:]
     if len(days) < 7:
         return "", ""
-    top = max(max(da[d] for d in days), max(db_[d] for d in days)) or 1
-    w, h = 600, 170
+    lo, top, ticks = nice_scale([da[d] for d in days] + [db_[d] for d in days], zero=True)
+    w, h = 600, 180
     x = lambda i: round(i / (len(days) - 1) * w, 1)
-    y = lambda v: round(h - 8 - v / top * (h - 20), 1)
+    y = lambda v: round(GRAPH_PAD_TOP + (top - v) / (top - lo)
+                        * (h - GRAPH_PAD_TOP - GRAPH_PAD_BOT), 1)
     la = " ".join(f"{x(i)},{y(da[d])}" for i, d in enumerate(days))
     lb = " ".join(f"{x(i)},{y(db_[d])}" for i, d in enumerate(days))
     na, nb = html.escape(ca["name"]), html.escape(cb["name"])
     svg = (f'<svg class="hist" viewBox="0 0 {w} {h}" preserveAspectRatio="none" role="img" '
            f'aria-label="Typical players in {na} and {nb} for each of the last {len(days)} days">'
-           f'<polygon points="0,{h} {la} {w},{h}" fill="var(--acc)" opacity=".10"/>'
+           f'<defs>{wash("gwvs", "acc", .26)}</defs>'
+           f'<polygon points="0,{y(0)} {la} {w},{y(0)}" fill="url(#gwvs)"/>'
            f'<polyline points="{la}" fill="none" stroke="var(--acc)" stroke-width="2.5" '
            f'vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>'
            f'<polyline points="{lb}" fill="none" stroke="var(--alt)" stroke-width="2.5" '
@@ -221,7 +225,10 @@ def vs_history(ca, cb):
            f'</svg>')
     texts = [f'<b>{when(d)}</b> &middot; {na} <b>{da[d]:,}</b> &middot; {nb} <b>{db_[d]:,}</b>'
              for d in days]
-    chart = scrub(svg, h, days, [[y(da[d]), y(db_[d])] for d in days], texts, ["acc", "alt"])
+    behind, front = graph_frame(h, days, ticks, y,
+                                [(da[days[-1]], "acc"), (db_[days[-1]], "alt")])
+    chart = scrub(svg, h, days, [[y(da[d]), y(db_[d])] for d in days], texts, ["acc", "alt"],
+                  pre=behind, post=front, cls="gax")
     rows = "".join(f'<tr><td>{when(d)}</td><td>{da[d]:,}</td><td>{db_[d]:,}</td></tr>'
                    for d in reversed(days))
     table = (f'<details><summary>Every day as a table</summary><div class="wrap">'

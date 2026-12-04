@@ -404,7 +404,7 @@ def history_html(name, a, days=21):
             # point of drawing two lines at all.
             f'<p class="hleg"><span class="k acc"></span>Typical &mdash; the day&rsquo;s '
             f'average. <span class="k alt"></span>Highest &mdash; the biggest count we '
-            f'actually saw. The dotted lines mark the latest day.{scale_note(lo)}</p>'
+            f'actually saw.{scale_note(lo)}</p>'
             f'<details><summary>Every day as a table</summary>'
             f'<div class="wrap"><table class="tbl"><thead><tr><th>Day</th>'
             f'<th>Typical players</th><th>Highest seen</th></tr></thead>'
