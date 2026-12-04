@@ -759,8 +759,30 @@ Roblox's parental controls.</p>
 <p>{html.escape(SITE)} is an independent fan project. It is not affiliated with, endorsed by, or sponsored by Roblox Corporation.
 Game names belong to their creators. Numbers are averages and can be off, especially for games we started tracking recently.</p>
 <p>We never ask for your Roblox password. You can sign in with Roblox if you want your saved games on more than
-one device, but everything works without it. See our <a href="/privacy">Privacy Policy</a>.</p>
-{contact_html()}</div>"""
+one device, but everything works without it. See our <a href="/privacy">Privacy Policy</a>.</p></div>"""
+
+
+def contact_body():
+    """/contact (4 Dec 2026, owner's call): the address used to sit at the foot of
+    every page and under a Contact heading on About. Both went, and this page is
+    linked from the footer instead. The Privacy Policy keeps its own Contact
+    heading, because a privacy policy that cannot be replied to is not much of one."""
+    e = html.escape(CONTACT)
+    mail = f'<a href="mailto:{e}">{e}</a>'
+    return f"""<div class="doc"><h1>Contact us</h1>
+<p>Questions, problems or ideas? Email us at <b>{mail}</b>. A real person reads every message.</p>
+<h2>Good things to write to us about</h2>
+<ul><li><b>A number looks wrong.</b> Tell us which game and what you saw.</li>
+<li><b>A game is missing.</b> Send us its name or its Roblox link.</li>
+<li><b>Something on the site is broken.</b> Say which page, and what phone or computer you were using.</li>
+<li><b>Working together.</b> If you run a site, a Discord server or a YouTube channel about Roblox games, we are happy to talk.</li>
+<li><b>Your data.</b> Questions about privacy, or about deleting your saved games. Our <a href="/privacy">Privacy Policy</a> explains what we keep.</li></ul>
+<h2>What we cannot help with</h2>
+<p>We are not Roblox. We cannot help with Roblox accounts, Robux, bans or lost items.
+For those, go to <a href="https://www.roblox.com/support" rel="noopener">Roblox Support</a>.</p>
+<p><b>Never send us your password.</b> We will never ask for it.
+Please do not put private details like your home address or phone number in an email.
+If you are under 13, ask a parent or guardian to email us for you.</p></div>"""
 
 
 def privacy_body():

@@ -123,7 +123,7 @@ FOOT_COLS = [
     ("Tools", [("/compare", "Compare games"), ("/plan", "Plan a session"),
                ("/busiest-hours", "When is Roblox busiest?"), ("/install", "Get the app"),
                ] + ([("/embed", "Embed a player count")] if DEV else [])),
-    ("PlayTime", [("/about", "About"), ("/privacy", "Privacy Policy"),
+    ("PlayTime", [("/about", "About"), ("/contact", "Contact us"), ("/privacy", "Privacy Policy"),
                   ("/terms", "Terms of Service")]),
 ]
 # The column labels are deliberately not <h2>: a heading in the footer of every
@@ -442,6 +442,6 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
 <div class="w{' wide' if wide else ''}">{topnav}<main id="content">{body}</main>
 <footer class="foot"><nav class="small fcols" aria-label="Every section">{foot}</nav>
 <p class="mut small">Not affiliated with or endorsed by Roblox Corporation. Based on public player counts, so it
-shows when people play, not whether a game is good or safe.{foot_contact()}</p></footer>
+shows when people play, not whether a game is good or safe.</p></footer>
 </div>{ad_rail('right')}</div>{ad_rail('bottom')}
 {tail}<script>{CHROME_JS}</script>{HIT}</body></html>"""

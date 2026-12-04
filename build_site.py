@@ -994,6 +994,12 @@ def main():
         f"What {SITE} is, how it measures when Roblox games are busy, and what it does not "
         f"tell you.", canon="/about",
         trail=[("All games", "/"), ("About", "/about")]))
+    if CONTACT:
+        write("contact.html", page(
+            seo_title(f"Contact {SITE}"), contact_body(),
+            f"How to reach {SITE}: report a wrong number, ask for a game to be added, "
+            f"or talk about working together.", canon="/contact",
+            trail=[("All games", "/"), ("Contact us", "/contact")]))
     # noindex: it is a page about one person's own settings and is empty until the
     # browser fills it in, so there is nothing here for Google to list.
     write("notifications.html", page(
@@ -1092,7 +1098,7 @@ def main():
     # About states counts that are computed from the data and so does move daily,
     # and Install is a single page not worth a mechanism of its own.
     policy_iso = policy_day() or today
-    pages += [("/about", "0.3", today), ("/install", "0.3", today),
+    pages += [("/about", "0.3", today), ("/contact", "0.3", today), ("/install", "0.3", today),
               ("/privacy", "0.2", policy_iso), ("/terms", "0.2", policy_iso)]
 
     def entry(u, pri, mod):
@@ -1147,7 +1153,8 @@ def main():
             ("/genres", "Roblox games by genre", "genres categories genre category"),
             ("/install", "Get the app", "install app home screen notifications"),
             ("/embed", "Embed a player count", "embed badge widget player count"),
-            ("/about", "About PlayTime", "about contact how it works")]
+            ("/about", "About PlayTime", "about how it works"),
+            ("/contact", "Contact us", "contact email help report problem")]
     plist = [{"u": u, "n": n, "k": pkey(n, k)} for u, n, k in hubs
              if ("index.html" if u == "/" else u.lstrip("/") + ".html") in WRITTEN]
     plist += [{"u": u, "n": f"Most popular Roblox games of {month_name(*map(int, u.rsplit('/', 1)[1].split('-')))}",
