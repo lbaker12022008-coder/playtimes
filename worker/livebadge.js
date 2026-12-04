@@ -160,14 +160,18 @@ export async function handleLiveBadge(request, url) {
      Cached for a few seconds only, so it recovers as soon as Roblox does. */
   if (n === null) {
     return picture(
-      svg("Roblox players", "unavailable",
+      svg("Current players", "unavailable",
         game.name + ": we could not reach Roblox just now, so there is no count " +
         "to show. From PlayTime (playtimestats.com)."),
       15);
   }
 
+  /* "Current players", not "Roblox players ... now". The left half names what the
+     number IS, which leaves the right half to be only the number - and the word
+     "now" then stops being needed twice. It is also the one wording a partner can
+     drop beside their own figures without explaining it. */
   return picture(
-    svg("Roblox players", short(n) + " now",
+    svg("Current players", short(n),
       game.name + ": " + n.toLocaleString("en-GB") + " people playing right now, " +
       "read from Roblox when this picture loaded. A live count from PlayTime " +
       "(playtimestats.com), never more than a minute old."),
