@@ -522,13 +522,15 @@ function dayGraph(vals,R,label,hue,opt){
 opt=opt||{};
 var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top;
 var rng=(R.c-R.f)||1;
-var x=function(i){return P+i*(W-P*2)/23},y=function(v){return bot-((v-R.f)/rng)*span};
+/* N is the last index: 23 for a day's hours, 6 for the days of a week. */
+var N=vals.length-1;
+var x=function(i){return P+i*(W-P*2)/N},y=function(v){return bot-((v-R.f)/rng)*span};
 var S=[[vals,hue]].concat(opt.more||[]),multi=S.length>1;
 var lab=opt.lab||function(v){return Math.round(v).toLocaleString()};
 var line='',wash='',dots='',defs='',locks='';
 S.slice().reverse().forEach(function(s){var v=s[0],hu=s[1],gid=multi?'wash-'+hu:'wash';
 var runs=[],cur=[];
-for(var i=0;i<24;i++){if(v[i]==null){if(cur.length)runs.push(cur);cur=[]}else cur.push(i)}
+for(var i=0;i<=N;i++){if(v[i]==null){if(cur.length)runs.push(cur);cur=[]}else cur.push(i)}
 if(cur.length)runs.push(cur);
 var ln='',wsh='';
 runs.forEach(function(r){
@@ -574,7 +576,11 @@ function graphCursor(svg,out,vals,R,opt){
 if(!svg)return;
 /* opt, from /compare only: opt.more is the same list dayGraph was given, and
    opt.say(i) writes the readout for hour i. */
+/* /busiest-hours passes a plain function say(i,v) instead, and gets show(i) back
+   so a heatmap square pressed elsewhere can put the cross on an hour. */
+if(typeof opt==='function'){var sayf=opt;opt={say:function(i){return sayf(i,vals[i])}}}
 opt=opt||{};
+var N=vals.length-1;
 var S=[vals].concat((opt.more||[]).map(function(m){return m[0]}));
 function has(i){for(var k=0;k<S.length;k++)if(S[k][i]!=null)return true;return false}
 function say(i){return opt.say?opt.say(i):'<b>'+fmt(i)+'</b> &middot; about <b>'+
@@ -588,15 +594,15 @@ var at=-1;
    as a space waiting to be used. The latest hour we have a reading for is the one
    worth resting on. */
 var last=-1;
-for(var li=23;li>=0;li--){if(has(li)){last=li;break}}
+for(var li=N;li>=0;li--){if(has(li)){last=li;break}}
 function rest(){
 if(!out)return;
 out.innerHTML=last<0?'':say(last)}
 var gLastMouse=null;
 function show(i){
-if(i<0||i>23||!has(i)){g.setAttribute('opacity','0');at=-1;rest();tipHide();return}
+if(i<0||i>N||!has(i)){g.setAttribute('opacity','0');at=-1;rest();tipHide();return}
 at=i;
-var x=P+i*(W-P*2)/23;
+var x=P+i*(W-P*2)/N;
 line.setAttribute('x1',x);line.setAttribute('x2',x);
 /* dayGraph writes the dots last series first, so series k is counted from the end. */
 S.forEach(function(v,k){var c=cds[cds.length-1-k];if(!c)return;
@@ -610,7 +616,7 @@ function fromX(clientX){
 var r=svg.getBoundingClientRect();
 if(!r.width)return -1;
 var vx=(clientX-r.left)/r.width*W;
-return Math.max(0,Math.min(23,Math.round((vx-P)/((W-P*2)/23))))}
+return Math.max(0,Math.min(N,Math.round((vx-P)/((W-P*2)/N))))}
 function move(e){
 var t=e.touches&&e.touches[0];
 var cx=t?t.clientX:e.clientX;
@@ -630,13 +636,14 @@ svg.addEventListener('touchmove',move,{passive:false});
 svg.addEventListener('keydown',function(e){
 if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();
 var i=at<0?0:at+(e.key==='ArrowRight'?1:-1);
-while(i>=0&&i<=23&&!has(i))i+=(e.key==='ArrowRight'?1:-1);
-if(i>=0&&i<=23)show(i)}
+while(i>=0&&i<=N&&!has(i))i+=(e.key==='ArrowRight'?1:-1);
+if(i>=0&&i<=N)show(i)}
 else if(e.key==='Escape')show(-1)});
 /* The resting state has to be written once at the start too, not only when a
    drag ends: show() is never called on load, so without this the line under the
    graph sat empty until somebody had hovered over it and come away again. */
 rest();
+return show;
 }
 /* The next good time to play: looks at the next 48 hours in the visitor's own timezone. */
 function nextBlock(L,mode){var now=new Date(),list=[];
