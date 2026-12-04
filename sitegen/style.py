@@ -930,6 +930,16 @@ background:radial-gradient(44% 150% at 38px 50%,hsl(var(--glow,var(--glowh)) 92%
 .graph{touch-action:pan-y;cursor:crosshair}
 .graph .cursor{transition:opacity .12s}
 .readout{min-height:1.6em;margin:.2em 0 0;font-size:1.05rem}
+/* The key under the hourly graph: a short line for the typical day, a dot for the
+   real readings. Written into the page, so nothing appears late and moves the card;
+   only the date inside it is filled in by script. Two classes on each part, because
+   a later one-class rule in this stylesheet would otherwise beat it. */
+.gkey{margin:.5em 0 0;line-height:1.7}
+.gkey .kline{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--acc);
+vertical-align:3px;margin-right:6px}
+.gkey .kdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--alt);
+vertical-align:0;margin:0 6px 0 12px}
+.readout .rtxt b{color:var(--alt)}
 /* Roblox text: names, descriptions, event blurbs, game-pass names. Any of it can
    be a pasted link or an unbroken run of characters, so it may break anywhere. */
 .desc,.gdesc-in,.evt b,.evt p,.pass b,.pass p,.tname,.qout a,.gmenu a{overflow-wrap:anywhere}

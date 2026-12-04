@@ -76,13 +76,21 @@ def main():
             continue
         a = analyze(rows)
         nice, key = naming[uid]
+        # The last 8 days of real readings, for the dots on the hourly graph. Eight
+        # rather than seven because a visitor's "last Friday" is cut by their own
+        # midnight, which can sit up to 14 hours either side of UTC's. Stored as
+        # minutes after the first one, flat [m, v, m, v...], which keeps a page's
+        # share to a few kilobytes. Observations only - nothing here is averaged.
+        rec = [(t, v) for t, v in rows if t >= rows[-1][0] - 8 * 86400]
+        recent = {"t": rec[0][0], "r": [x for t, v in rec
+                                         for x in (round((t - rec[0][0]) / 60), v)]}
         cards.append({"name": nice, "full": name, "slug": key,
                       "icon": icons.get(uid), "genre": genre,
                       "avg": a["avg7"], "trend": a["trend"], "month": a["month"],
                       "samples": len(rows), "days": a["days"], "week": a["week"],
                       "levels": levels_string(a["week"]), "verdict": verdict(a)[0],
                       "uid": uid, "place": place, "a": a, "banner": banners.get(uid),
-                      "hue": hues.get(uid)})
+                      "hue": hues.get(uid), "recent": recent})
 
     cards.sort(key=lambda c: c["avg"], reverse=True)
     # Each game's place among the games WE TRACK, by typical players - never a
@@ -447,7 +455,9 @@ def main():
                 # ticker, because that one also re-decides which hour it is
                 # aiming at every five minutes.
                 .replace("__JS__",
-                         GAME_JS.replace("__DATA__", jsdata(a["week"])) + "ptCountdowns();")
+                         GAME_JS.replace("__DATA__", jsdata(a["week"]))
+                                .replace("__REAL__", jsdata(c["recent"]))
+                         + "ptCountdowns();")
                 # __NAME__ last: it appears inside several of the blocks above.
                 .replace("__NAME__", html.escape(name)))
 
