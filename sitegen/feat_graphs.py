@@ -143,3 +143,9 @@ color:var(--mut);white-space:nowrap;pointer-events:none}
 border:1.5px solid var(--ink);margin-bottom:1px}
 @media(max-width:420px){.scrub.gax .gxl.gmid{display:none}}
 """
+
+# Every draggable graph (game pages, /compare, /busiest-hours) takes keyboard focus
+# so the arrow keys work. Chrome then draws the focus ring after a plain mouse
+# click too, which reads as a box stuck around the chart; keep it for the keyboard.
+GRAPH_CSS += (".graph:focus:not(:focus-visible){outline:none}"
+              ".graph:focus-visible{outline:2px solid var(--acc);outline-offset:3px}")
