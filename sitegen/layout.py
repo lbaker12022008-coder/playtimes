@@ -436,7 +436,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="{html.escape(SITE)}">
 <link rel="preconnect" href="https://tr.rbxcdn.com">
-{BOOT}<style>{CSS}{NAV_CSS}</style>{blocks}<script>{FAVJS}</script>{ADS}</head><body>
+{BOOT}<style>{CSS}{NAV_CSS}{GRAPH_CSS}{COMPARE_CSS}{BUSY_CSS}{CAL_CSS}{MENU_CSS}</style>{blocks}<script>{FAVJS}</script>{ADS}</head><body>
 <a class="skip" href="#content">Skip to the page</a>
 {banner_html(banner)}<header class="hdr"><div class="in"><div class="hrow">
 <a class="logo" href="/">{logo_svg()}<span class="wordmark">Play<b>Time</b></span></a>
