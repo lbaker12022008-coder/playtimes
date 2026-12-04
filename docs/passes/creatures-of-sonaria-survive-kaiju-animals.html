@@ -6,7 +6,7 @@
 <meta property="og:title" content="Creatures of Sonaria Survive Kaiju Animals Game Passes">
 <meta property="og:description" content="Every Creatures of Sonaria Survive Kaiju Animals game pass, what the creators say it contains, and the price in Robux and in dollars. Written for parents.">
 <meta property="og:url" content="https://playtimestats.com/passes/creatures-of-sonaria-survive-kaiju-animals"><meta property="og:image" content="https://tr.rbxcdn.com/180DAY-368183c4e24d327fb324ea8c5eb74f25/768/432/Image/Webp/noFilter"><meta name="twitter:card" content="summary_large_image">
-<meta property="article:modified_time" content="2026-12-03">
+<meta property="article:modified_time" content="2026-12-04">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1524,7 +1524,387 @@ e.preventDefault();history.back()}});</script><script async src="https://pagead2
 <p class="mut small">Not affiliated with or endorsed by Roblox Corporation. Based on public player counts, so it
 shows when people play, not whether a game is good or safe. Questions or problems? Email <a href="mailto:contact@playtimestats.com">contact@playtimestats.com</a>.</p></footer>
 </div><aside class="rail" id="ad-right"><ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-5612498722015958" data-ad-slot="2225874822" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside></div><aside class="railb" id="ad-bottom"><ins class="adsbygoogle" style="display:block" data-ad-format="horizontal" data-full-width-responsive="true" data-ad-client="ca-pub-5612498722015958" data-ad-slot="8599711482" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>
-<script>(function(){
+<script>window.PT_GAME={"s":"creatures-of-sonaria-survive-kaiju-animals","n":"Creatures of Sonaria Survive Kaiju Animals","i":"https://tr.rbxcdn.com/180DAY-1735b262f6138263a6bb0fc43a75a56f/256/256/Image/Webp/noFilter"};</script><script>(function(){
+var gameBox=document.getElementById('notif');
+var pageBox=document.getElementById('notifpage');
+/* Three kinds of page use this: a game page (#notif), the notifications page
+   (#notifpage) and the updates page, which has neither and only a bell. Leaving the
+   bells out of this test is what made the updates page draw an empty slot. */
+if(!gameBox&&!pageBox&&!document.querySelector('[data-bell]'))return;
+var slug=window.PT_GAME?PT_GAME.s:null;
+var S=null,names=null,busy=false,note='',deviceReady=false,told=false;
+
+function urlKey(text){
+var pad=text.replace(/-/g,'+').replace(/_/g,'/');
+pad=pad+'='.repeat((4-pad.length%4)%4);
+var raw=atob(pad),out=new Uint8Array(raw.length);
+for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
+
+function post(where,data){return fetch('/api/push/'+where,{method:'POST',
+headers:{'content-type':'application/json'},body:JSON.stringify(data||{})})
+.then(function(r){return r.json().then(function(j){
+if(!r.ok)throw new Error(j&&j.error||'that did not work');return j})})}
+
+var ios=ptIOS();
+function usable(){return 'serviceWorker' in navigator&&'PushManager' in window
+&&'Notification' in window&&!(ios&&!ptInstalled())}
+
+function watchFor(s){for(var i=0;i<((S&&S.watching)||[]).length;i++)
+if(S.watching[i].slug===s)return S.watching[i];return null}
+
+/* Turning this device on. Safe to call again: an existing subscription is reused and
+   the server upserts, so every switch does not have to know whether it is the first.
+   Asked for only when a switch is actually pressed - a browser only grants permission
+   in response to a real gesture, and a site that asks the moment you arrive is the
+   reason browsers now bury the prompt. */
+/* Said once, the first time somebody switches something on without having installed
+   the site. On an iPhone it is not advice but the whole story - Apple allows no
+   notifications at all to a site in a tab - and drawGame() stops before the switches
+   there for that reason. Everywhere else it is a real improvement rather than a
+   requirement, so it is a note beside the switch and not a wall in front of it. */
+function installNote(){
+if(ptInstalled())return '';
+return 'Notifications work best with ' + PTSITE + ' installed on your device. ';
+}
+
+/* Apple is the one platform where a browser tab cannot do this at all, so it is the
+   one platform that gets a wall. Everywhere else web push works in a tab and the
+   note above is advice rather than a requirement. */
+function needInstall(){return ios&&!ptInstalled()}
+
+/* Built once and kept, because draw() replaces the bells on every change and a popup
+   living inside that markup would be torn down while it was open. Appended to the
+   body so it is not inside anything with backdrop-filter. */
+var pop=null,popFrom=null;
+function buildPop(){
+if(pop)return pop;
+pop=document.createElement('div');
+pop.className='ipop';pop.hidden=true;
+pop.setAttribute('role','dialog');pop.setAttribute('aria-modal','true');
+pop.setAttribute('aria-labelledby','ipoph');
+pop.innerHTML='<div class="ibox"><button class="ix" type="button" data-ipx '
++'aria-label="Close">&times;</button>'
++'<h2 id="ipoph">Add '+ptEsc(PTSITE)+' to your home screen</h2>'
++'<p class="mut small">On an iPhone or iPad, Apple only allows notifications once a '
++'site has been added to the home screen. It takes about ten seconds, and it is '
++'free.</p>'
++'<ol><li>Press the Share button in Safari.</li>'
++'<li>Choose <b>Add to Home Screen</b>.</li>'
++'<li>Press <b>Add</b>.</li>'
++'<li>Open '+ptEsc(PTSITE)+' from your home screen, then turn the bell on there.</li></ol>'
++'<a class="fav" href="/install">See it with pictures</a>'
++'<details class="already"><summary>I have already added it</summary>'
++'<p>Then open '+ptEsc(PTSITE)+' from your home screen rather than in this browser '
++'tab, and turn the bell on there. Apple does not allow a browser tab to send '
++'notifications even once the site has been added.</p></details></div>';
+document.body.appendChild(pop);
+/* Tapping the dark area outside the box closes it, the same as the X. */
+pop.addEventListener('click',function(e){
+if(e.target===pop||(e.target.closest&&e.target.closest('[data-ipx]')))closePop()});
+return pop}
+
+function openPop(from){
+var el=buildPop();popFrom=from||null;
+el.hidden=false;document.documentElement.style.overflow='hidden';
+var x=el.querySelector('[data-ipx]');if(x)x.focus()}
+
+function closePop(){
+if(!pop||pop.hidden)return;
+pop.hidden=true;document.documentElement.style.overflow='';
+/* Back to the bell they pressed, so a keyboard or a screen reader is not dropped at
+   the top of the page. */
+if(popFrom&&popFrom.focus)try{popFrom.focus()}catch(e){}
+popFrom=null}
+
+document.addEventListener('keydown',function(e){
+if(e.key==='Escape'&&pop&&!pop.hidden)closePop()});
+
+function ensureDevice(){
+if(deviceReady)return Promise.resolve();
+return Promise.resolve().then(function(){
+if(Notification.permission==='granted')return 'granted';
+return Notification.requestPermission()})
+.then(function(answer){
+if(answer!=='granted')throw new Error('Your browser did not allow notifications.');
+return navigator.serviceWorker.register('/sw.js')})
+.then(function(){return navigator.serviceWorker.ready})
+.then(function(reg){return reg.pushManager.getSubscription().then(function(have){
+return have||reg.pushManager.subscribe({userVisibleOnly:true,
+applicationServerKey:urlKey(S.key)})})})
+.then(function(sub){var j=sub.toJSON();
+return post('subscribe',{endpoint:j.endpoint,keys:j.keys,
+tz:-new Date().getTimezoneOffset()/60})})
+.then(function(){deviceReady=true})}
+
+/* One switch, for one game. The other two are sent back as they are, because
+   /api/push/watch replaces the whole row. All three off deletes it. */
+function flip(forSlug,key,on){
+var w=watchFor(forSlug)||{};
+var next={quiet:!!w.quiet,busy:!!w.busy,events:!!w.events,updates:!!w.updates};
+next[key]=on;
+busy=true;note='';draw();
+ensureDevice()
+.then(function(){return post('watch',{slug:forSlug,quiet:next.quiet,
+busy:next.busy,events:next.events,updates:next.updates,lead:15})})
+.then(function(){busy=false;
+/* Said once per page, on the first switch anybody turns on, and only when the site
+   is not installed. It is a note, not a notification: nothing is sent. */
+if(on&&!told&&!ptInstalled()){told=true;
+note=installNote()+'Open the install page for the steps.'}
+return refresh()})
+/* Pressing a switch sends NOTHING. It used to fire a sample notification off the
+   first switch anybody turned on, so they could see what one looked like; the guard
+   for "first" was a flag on S, and refresh() on the line above replaces S with a
+   fresh answer from the server that has no such flag, so it was never true and every
+   single switch sent one. The owner wanted none of them anyway: a notification should
+   arrive at the hour or the event it is about, and nothing else should ever push one.
+   Seeing what one looks like is what the "Send me a test" button on /notifications
+   is for, pressed on purpose. */
+.catch(function(err){busy=false;
+note=(err&&err.message)||'That did not work.';refresh()})}
+
+function refresh(){return fetch('/api/push/state').then(function(r){return r.json()})
+.then(function(d){S=d;draw()}).catch(function(){if(gameBox)gameBox.hidden=true})}
+
+/* A bell for one section. The same object everywhere: the glyph, a short label and
+   aria-pressed carrying the state, so the styling and a screen reader cannot
+   disagree about whether it is on. */
+/* Every bell label, in one place. It was written out in three (the signed-out
+   bell, the real one and the one on an uninstalled Apple device) and they had
+   already started to drift. "before" for the three that aim at a moment still to
+   come; "about" for updates, which is the odd one - Roblox only tells us a game
+   changed after it has changed, so a notification about an update can never arrive
+   before it, and saying otherwise would be a promise broken every single time. */
+function bellLabel(kind,on){
+if(kind==='all')return on?'Notifications on':'Notify me';
+if(kind==='events')return 'Remind me before events';
+if(kind==='updates')return 'Remind me about updates';
+return kind==='busy'?'Remind me before busy':'Remind me before quiet';
+}
+
+function signBell(el,kind){
+return '<a class="bellb" href="'+ptLogin()+'" title="Sign in with Roblox to get '
++'notifications (13+)">'+PTBELL+'<span>'+bellWords(el,kind,false)+'</span></a>'}
+/* The bell at the top of a game page goes to the settings rather than toggling
+   everything at once. It used to be a master switch - on turned the quiet one on,
+   off turned all four off - which is a blunt thing to put at the top of a page when
+   the four switches it stands for are one tap away. It carries the game it came
+   from, because /notifications otherwise lists only games already followed or saved
+   and arriving at a page that does not mention the game you just left reads as a
+   broken link. */
+function masterLink(on,forSlug){
+return '<a class="bellb" href="/notifications?game='+encodeURIComponent(forSlug||'')+'">'
++PTBELL+'<span>'+bellLabel('all',on)+'</span></a>'}
+
+function bellBtn(kind,label,on,forSlug){
+return '<button class="bellb" type="button" data-bk="'+kind+'" '
++'data-s="'+ptEsc(forSlug||'')+'" '
++'aria-pressed="'+(on?'true':'false')+'"'+(busy?' disabled':'')+'>'
++PTBELL+'<span>'+label+'</span></button>'}
+
+/* Which game a bell belongs to. Nearly always the page's own - but the event
+   calendar lists every game and Plan my session lets somebody pick one, so a bell
+   may carry its own, and those two pages have no game of their own at all. */
+function bellSlug(el){return el.getAttribute('data-s')||slug}
+/* A bell inside a list has no room for "Remind me before events", and the row it
+   sits in has already said which game and which event it is about. */
+function bellWords(el,kind,on){
+if(el.hasAttribute('data-short'))return on?'Reminder on':'Remind me';
+return bellLabel(kind,on)}
+
+/* Which quiet-or-busy window the countdown in this card is showing. The bell beside
+   it means "tell me before THIS window", so it follows that choice rather than
+   keeping a third one of its own. */
+function planKind(){
+var b=document.querySelector('#planbtns button[aria-pressed=true]');
+return (b&&b.dataset.m==='busy')?'busy':'quiet'}
+
+function tog(forSlug,key,label,on){
+return '<button class="tog" type="button" data-s="'+ptEsc(forSlug)+'" data-k="'+key+'" '
++'aria-pressed="'+(on?'true':'false')+'"'+(busy?' disabled':'')+'>'+label+'</button>'}
+
+/* The four kinds, in the order they are worth having: the two about the crowd,
+   then the two about the creators. KINDS is the only list of them - the game page,
+   the notifications page and the per-section bells all read it, so a fifth would be
+   added here once. */
+var KINDS=[['quiet','Quiet'],['busy','Busy'],['events','Events'],['updates','Updates']];
+function switches(forSlug,only){
+var w=watchFor(forSlug)||{};
+var want=only||KINDS.map(function(k){return k[0]});
+if(!w.slug)w={};
+return '<div class="togs">'+KINDS.filter(function(k){return want.indexOf(k[0])>-1})
+.map(function(k){return tog(forSlug,k[0],k[1],w[k[0]])}).join('')+'</div>'}
+
+/* Said once, in one place, so the three buttons cannot drift apart. */
+var PHONETIP='<p class="phonetip">If the Roblox app opens instead of the sign-in '
++'page, open roblox.com in your browser and sign in there first, then come back '
++'and tap this again.</p>';
+var SIGNIN='<a class="fav" href="'+ptLogin()+'">Sign in with Roblox</a>'+PHONETIP;
+var INSTALL='<a class="fav" href="/install">How to add it</a>';
+/* We cannot tell whether somebody has added the site: ptInstalled() reads
+   display-mode standalone, which is only true INSIDE the added app, so in a tab it
+   says no either way. So this does not unlock anything - Apple still will not allow
+   push from a tab - it says where the switch they want actually is. */
+var ALREADY='<details class="already"><summary>I have already added it</summary>'
++'<p>Then open '+ptEsc(PTSITE)+' from your home screen rather than in this browser '
++'tab, and turn the bell on there. Apple does not allow a browser tab to send '
++'notifications even once the site has been added.</p></details>';
+
+/* ----------------------------------------------------------- the game page */
+/* The bells, one per section, each filled only when it can do something. A section
+   whose bell cannot work shows nothing at all rather than a button that does not:
+   the one explanation lives in the Plan my session card, which every game page has. */
+function drawBells(){
+var ok=S&&S.available&&S.signedIn&&usable();
+/* Signed out, the bells are still drawn, as links to sign in: a feature nobody can
+   see is a feature nobody asks for. Nothing is stored and nothing is asked of the
+   browser until they have signed in - the bell is only an address. */
+var out=S&&S.available&&!S.signedIn;
+Array.prototype.forEach.call(document.querySelectorAll('[data-bell]'),function(el){
+var s2=bellSlug(el);
+/* Plan my session before a game has been picked, and nothing else. */
+if(!s2){el.innerHTML='';return}
+/* "plan" means the bell beside a countdown: it follows that card's own Quiet or
+   Busy chooser rather than keeping a third opinion of its own. */
+var kind=el.dataset.bell;
+if(kind==='plan')kind=planKind();
+if(out){el.innerHTML=signBell(el,kind);return}
+/* On an iPhone or iPad in a tab the bells used to be left EMPTY, which reads as the
+   site being broken rather than as one step away from working. They are drawn as
+   normal now and the click handler opens the install popup instead of switching
+   anything on, because on Apple nothing can be switched on until the site is on the
+   home screen. */
+if(!ok&&needInstall()&&S&&S.signedIn){
+if(kind==='all')el.innerHTML=masterLink(false,s2);
+else el.innerHTML=bellBtn(kind,bellWords(el,kind,false),false,s2);
+return}
+if(!ok){el.innerHTML='';return}
+var w=watchFor(s2)||{};
+if(kind==='all'){
+var any=!!(w.quiet||w.busy||w.events||w.updates);
+el.innerHTML=masterLink(any,s2)}
+else el.innerHTML=bellBtn(kind,bellWords(el,kind,w[kind]),w[kind],s2)})}
+
+function drawGame(){
+drawBells();
+if(!gameBox)return;
+if(!S||!S.available||!slug){gameBox.hidden=true;return}
+var html;
+if(!S.signedIn){
+html='<p class="mut small">The bell above needs a Roblox sign-in. 13+.</p>'}
+else if(!usable()){
+html='<p class="mut small">'+(ios
+?'Add '+ptEsc(PTSITE)+' to your home screen first.'
+:'This browser cannot do notifications.')+'</p>'+(ios?INSTALL+ALREADY:'')}
+else{
+html=(note?'<p class="mut small">'+ptEsc(note)
++' <a href="/install">How to add it</a></p>':'')
++'<p class="mut small"><a href="/notifications">All four kinds</a></p>'}
+gameBox.innerHTML=html;gameBox.hidden=false}
+
+/* ------------------------------------------------- the notifications page */
+function row(w){
+var g=(names&&names[w.slug])||{n:w.slug,i:''};
+return '<li class="nrow"><a href="/game/'+ptEsc(w.slug)+'">'
++(g.i?'<img src="'+ptEsc(g.i)+'" alt="" width="34" height="34">':'')
++'<span>'+ptEsc(g.n)+(w.saved?'<i class="svd">saved</i>':'')+'</span></a>'
++switches(w.slug)+'</li>'}
+
+/* Every game worth a row: the ones being notified about, then any saved game that
+   is not already there, with all four switches off. Saved games earn their place
+   because saving one is already somebody saying they care about it - having to go
+   and find it again to turn a notification on was a step with no purpose. */
+/* Which game the bell that sent us here belonged to. */
+function cameFor(){
+try{var m=/[?&]game=([^&]+)/.exec(location.search);
+return m?decodeURIComponent(m[1]):null}catch(e){return null}}
+
+function listed(){
+var out=(S.watching||[]).slice();
+var have={};out.forEach(function(w){have[w.slug]=true});
+(PT.favs||[]).forEach(function(f){
+if(!have[f]){have[f]=true;
+out.push({slug:f,quiet:0,busy:0,events:0,updates:0,saved:true})}});
+/* The game whose bell was pressed goes to the top, and gets a row even if nothing
+   is on for it and it has never been saved. */
+var want=cameFor();
+if(want){
+var at=-1;
+for(var i=0;i<out.length;i++)if(out[i].slug===want){at=i;break}
+if(at>-1)out.unshift(out.splice(at,1)[0]);
+else out.unshift({slug:want,quiet:0,busy:0,events:0,updates:0})}
+return out}
+
+function drawPage(){
+if(!pageBox)return;
+if(!S){pageBox.innerHTML='<p class="mut">Loading&hellip;</p>';return}
+if(!S.available){
+pageBox.innerHTML='<p class="mut">Notifications are not switched on for this site yet.</p>';return}
+if(!S.signedIn){
+pageBox.innerHTML='<p>Notifications need you to be signed in with Roblox, because we '
++'have to remember your device to send one. Roblox does not let under-13s sign in to '
++'other sites, so this part of '+ptEsc(PTSITE)+' is 13 and over.</p>'+SIGNIN;return}
+var head='';
+if(!usable()){
+head='<div class="card"><h2>This device cannot receive them</h2><p class="mut small">'
++(ios?'On an iPhone or iPad, notifications only work once '+ptEsc(PTSITE)
++' has been added to your home screen.':'This browser does not support notifications.')
++'</p>'+(ios?INSTALL+ALREADY:'')+'</div>'}
+else if(Notification.permission==='denied'){
+head='<div class="card"><h2>Your browser is blocking them</h2><p class="mut small">'
++'Allow notifications for this site in your browser settings, next to the address '
++'bar, then come back.</p></div>'}
+var list=listed();
+pageBox.innerHTML=head
++(note?'<p class="saidit">'+ptEsc(note)+'</p>':'')
++(list.length
+?'<ul class="nlist">'+list.map(row).join('')+'</ul>'
+:'<p class="mut">Nothing here yet. Save a game, or turn a notification on from a '
++'game page, and it will appear here.</p>')
++(list.length?'<p class="mut small">Up to '+(S.maxGames||20)+' games can be switched '
++'on. <button class="fav" id="notiftest" type="button">Send me a test</button></p>':'')}
+
+function draw(){drawGame();drawPage()}
+
+/* Delegated from the document: draw() replaces this markup on every change, so a
+   handler put on a switch itself would be thrown away with it. e.target.closest is
+   guarded because on iOS a tap that has bubbled this far can arrive at a text node. */
+document.addEventListener('click',function(e){
+if(!e.target.closest||busy)return;
+/* Before anything else: on an uninstalled Apple device a bell, a switch or the test
+   button cannot do what it says, so pressing one explains how to make it work rather
+   than failing. This covers the notifications page too, where the switches were drawn
+   and clickable and simply threw an error. */
+if(needInstall()){
+var nd=e.target.closest('.tog')||e.target.closest('button.bellb')
+||e.target.closest('#notiftest');
+if(nd){e.preventDefault();openPop(nd);return}}
+var t=e.target.closest('.tog');
+if(t){flip(t.dataset.s,t.dataset.k,t.getAttribute('aria-pressed')!=='true');return}
+var bb=e.target.closest('button.bellb');
+/* The bell says which game it is for: on the calendar and on the planner that is
+   not the page's own game, because those pages have none. */
+if(bb){flip(bb.dataset.s||slug,bb.dataset.bk,
+bb.getAttribute('aria-pressed')!=='true');return}
+/* Changing the countdown between quiet and busy changes what the bell beside it is
+   offering, so it has to be redrawn. */
+if(e.target.closest('#planbtns')){setTimeout(drawBells,0);return}
+if(e.target.closest('#notiftest')){
+busy=true;note='Sending&hellip;';draw();
+post('test',{}).then(function(){busy=false;
+note='Sent. If nothing appears, your computer is hiding it rather than this site '
++'failing: check your notification centre and your system settings.';draw()})
+.catch(function(err){busy=false;note=(err&&err.message)||'That did not work.';draw()})}});
+
+/* The names and pictures for the list, from the file search already uses. */
+if(pageBox){fetch('/games.json').then(function(r){return r.json()}).then(function(all){
+names={};(all.g||all).forEach(function(g){names[g.s]=g});draw()}).catch(function(){})}
+
+/* The planner changes which game its bell is for every time the dropdown moves, so
+   it needs a way to ask for a redraw. Nothing else uses it. */
+PT.bells=drawBells;
+PT.ready(function(){refresh()});
+})();</script><script>(function(){
 var d=document.documentElement;
 
 /* Which of the three ways in the bar offers is the page being looked at, so that
