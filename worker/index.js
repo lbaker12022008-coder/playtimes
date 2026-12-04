@@ -28,6 +28,7 @@ import { buildExport, csvResponse } from "./export.js";
 import { maybeSyncGsc, readGsc, refreshGsc } from "./gsc.js";
 import { dashboardBody } from "./admin_ui.js";
 import { readFeed } from "./feed.js";
+import { handleLiveBadge } from "./livebadge.js";
 import { isRobot, countRobot } from "./notpeople.js";
 
 const COOKIE = "pt_admin";
@@ -94,6 +95,15 @@ export default {
     }
 
     try {
+      // A live player-count badge for partners to embed. Checked before the rest
+      // because it answers a picture and must never fall through to the HTML 404.
+      // It cannot shadow the BUILT /badge/<slug>.svg: Cloudflare's asset layer
+      // serves anything matching a file in docs/ before this worker runs at all,
+      // so only /badge/live/... ever reaches here. See worker/livebadge.js.
+      {
+        const badge = await handleLiveBadge(request, url);
+        if (badge) return badge;
+      }
       if (path === "/api/hit" && request.method === "POST") return await recordHit(request, env);
       if (path === "/api/time" && request.method === "POST") return await recordTime(request, env);
       if (path === "/admin/todo" && request.method === "POST") return await setTodo(request, env);
