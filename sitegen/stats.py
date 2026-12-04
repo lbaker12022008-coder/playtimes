@@ -423,7 +423,7 @@ def verdict(a):
     return ("Losing players fast", "var(--l5)", rest, rest)
 
 
-def scrub(svg, h, labels, ys, texts, hues):
+def scrub(svg, h, labels, ys, texts, hues, pre="", post="", cls=""):
     """Wraps a chart drawn here at build time so it can be dragged like the hourly graph.
 
     The chart itself stays a plain SVG, so a search engine and anybody with
@@ -440,6 +440,8 @@ def scrub(svg, h, labels, ys, texts, hues):
 
     labels: one per point. ys: per point, one viewBox y per series. texts: per
     point, the readout's HTML. hues: one CSS colour name per series ("acc", "alt").
+    pre/post: extra HTML drawn behind / in front of the line (graph_frame()), and
+    cls an extra class for the box.
     """
     n = len(labels)
     pts = [[round(i / (n - 1) * 100, 2), [round(y / h * 100, 2) for y in ys[i]], texts[i]]
@@ -449,42 +451,53 @@ def scrub(svg, h, labels, ys, texts, hues):
         f'<b class="pdot" style="left:{pt[0]}%;top:{pt[1][k]}%;'
         f'background:var(--{c})"></b>'
         for pt in pts for k, c in enumerate(hues))
-    return (f'<div class="scrub" tabindex="0" role="group" aria-label="Drag across the '
+    return (f'<div class="scrub{" " + cls if cls else ""}" tabindex="0" role="group" aria-label="Drag across the '
             f'graph, or use the arrow keys, to read any day" '
-            f'data-scrub="{html.escape(json.dumps(pts, separators=(",", ":")))}">{svg}'
-            f'<i class="sline" hidden></i>{pdots}{dots}</div>'
+            f'data-scrub="{html.escape(json.dumps(pts, separators=(",", ":")))}">{pre}{svg}'
+            f'<i class="sline" hidden></i>{pdots}{post}{dots}</div>'
             f'<p class="readout chartout" aria-live="polite"></p>')
 
 
 def sparkline(daily, spikes):
-    """A small line chart of the last 45 days, with a dot on each spike day."""
+    """A line chart of the last 45 days, with the spike days picked out.
+
+    Framed by graph_frame(): a scale on the left, the newest day's value marked with a
+    dotted line, and the first and last dates underneath."""
     pts = daily[-45:]
     if len(pts) < 3:
         return ""
     vals = [v for _, v in pts]
-    lo, hi = min(vals), max(vals)
-    span = (hi - lo) or 1
+    lo, top, ticks = nice_scale(vals)
     # Kept level with .spark's CSS height: preserveAspectRatio is none, so a
     # coordinate space taller than the box drawn on screen only thins the line.
     w, h = 600, 190
     x = lambda i: round(i / (len(pts) - 1) * w, 1)
-    y = lambda v: round(h - 6 - (v - lo) / span * (h - 14), 1)
+    y = lambda v: round(GRAPH_PAD_TOP + (top - v) / (top - lo)
+                        * (h - GRAPH_PAD_TOP - GRAPH_PAD_BOT), 1)
     line = " ".join(f"{x(i)},{y(v)}" for i, (_, v) in enumerate(pts))
     spike_days = {d for d, _ in spikes}
-    dots = "".join(f'<circle cx="{x(i)}" cy="{y(v)}" r="4" fill="var(--alt)"><title>'
-                   f'{when(d)}: about {v:,} players, much busier than usual</title></circle>'
-                   for i, (d, v) in enumerate(pts) if d in spike_days)
     svg = (f'<svg class="spark" viewBox="0 0 {w} {h}" preserveAspectRatio="none" role="img" '
            f'aria-label="Typical players each day over the last {len(pts)} days">'
-           f'<polygon points="0,{h} {line} {w},{h}" fill="var(--acc)" opacity=".13"/>'
+           f'<defs>{wash("gwspark", "acc", .34)}</defs>'
+           f'<polygon points="0,{y(lo)} {line} {w},{y(lo)}" fill="url(#gwspark)"/>'
            f'<polyline points="{line}" fill="none" stroke="var(--acc)" stroke-width="2.5" '
            f'vector-effect="non-scaling-stroke" '
-           f'stroke-linejoin="round" stroke-linecap="round"/>{dots}</svg>')
+           f'stroke-linejoin="round" stroke-linecap="round"/></svg>')
+    # Spike days are HTML dots like every other reading, only bigger and in the
+    # second colour: a circle inside this stretched SVG would be drawn as an oval.
+    spk = "".join(f'<b class="pdot gspk" style="left:{round(i / (len(pts) - 1) * 100, 2)}%;'
+                  f'top:{round(y(v) / h * 100, 2)}%;background:var(--alt)"></b>'
+                  for i, (d, v) in enumerate(pts) if d in spike_days)
+    behind, front = graph_frame(h, [d for d, _ in pts], ticks, y, [(vals[-1], "acc")])
     texts = [f'<b>{when(d)}</b> &middot; about <b>{v:,}</b> players'
              + (' &middot; much busier than usual' if d in spike_days else '')
              for d, v in pts]
-    return (scrub(svg, h, [d for d, _ in pts], [[y(v)] for _, v in pts], texts, ["acc"])
-            + '<p class="mut small">The dots are days that were much busier than usual.</p>')
+    note = ('<span class="k spk"></span>A day that was much busier than usual. '
+            if spk else "")
+    note += ('The dotted line marks the latest day.' + scale_note(lo))
+    return (scrub(svg, h, [d for d, _ in pts], [[y(v)] for _, v in pts], texts, ["acc"],
+                  pre=behind, post=spk + front, cls="gax")
+            + f'<p class="hleg">{note}</p>')
 
 
 def levels_string(week):
