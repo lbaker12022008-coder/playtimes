@@ -538,14 +538,18 @@ def week_updates_page(items, expected, cards, now):
         lede = 'None of the games we track has announced an update in the last 7 days.'
     body = ('<section id="this-week"><h2>This week</h2>'
             f'<p class="mut small">{lede}</p>'
-            + "".join(rows) + soon + '</section>')
+            # Folded: the updates calendar above it is how people read the week now
+            # (feat_calendar.py), and the list is still in the HTML for Google.
+            + (f'<details class="wkfold"><summary>This week as a list ({len(items)})'
+               f'</summary>{"".join(rows)}</details>' if rows else "")
+            + soon + '</section>')
     return body, len(items)
 
 
 ALL_UPDATES_URL = "/game-updates"
 
 
-def all_updates_page(rows, now, week_html="", week_n=0):
+def all_updates_page(rows, now, week_html="", week_n=0, cal=""):
     """/game-updates: this week's updates first (week_html, from week_updates_page),
     then every game we have an update log for, most recently updated first.
 
@@ -593,6 +597,8 @@ def all_updates_page(rows, now, week_html="", week_n=0):
             f'<p class="lede">{lede}</p>'
             f'<p class="mut small">Refreshed four times a day from the updates the game '
             f'creators post on Roblox. Dates are in UTC.</p></div>'
+            # The month calendar of updates (sitegen/feat_calendar.py), when built.
+            + cal
             + week_html
             + ('<section id="every-game"><h2 style="margin-top:30px">Every game&rsquo;s '
                'update log</h2>'

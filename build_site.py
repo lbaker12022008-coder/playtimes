@@ -142,6 +142,7 @@ def main():
     all_events = []
     week_items, week_expected = [], []
     all_upd_rows = []
+    upd_cal = []
     last_update = {}
     for c in cards:
         uid, name, s, a = c["uid"], c["name"], c["slug"], c["a"]
@@ -199,6 +200,9 @@ def main():
         # whether its usual rhythm puts the next one inside the next three days.
         week_items += [dict(e, game=name, slug=s) for e in (events or [])
                        if now - 7 * 86400 <= e["start"] <= now]
+        # For the updates calendar on /game-updates (sitegen/feat_calendar.py):
+        # every update that has started; update_days_json() keeps the last year.
+        upd_cal += [(s, name, c["icon"], e) for e in (events or []) if e["start"] <= now]
         nxt_week = next_update(pattern, now)
         if nxt_week and nxt_week - now <= 3 * 86400:
             week_expected.append((nxt_week, name, s, pattern.get("hour") is not None))
@@ -350,7 +354,12 @@ def main():
                  "Events"),
                 f"Every event the creators have put on Roblox&rsquo;s calendar for "
                 f"{html.escape(name)}, with a live countdown to the next one.",
-                checked_line(now, "events") + cal_b + event_habits(name, events, now),
+                checked_line(now, "events")
+                # The site-wide calendar opened on just this game (feat_calendar.py).
+                + (f'<p class="small calink"><a href="/events?game={s}">See '
+                   f'{html.escape(name)}&rsquo;s events on the calendar</a></p>'
+                   if upcoming else "")
+                + cal_b + event_habits(name, events, now),
                 play, trail,
                 extra_schema=event_schema(c, upcoming, now),
                 # This page has the events bell on it and the countdown to the next
@@ -494,6 +503,12 @@ def main():
             f'&#9734; Save</button></div>'
             f'{game_tabs(s, has, "updates")}</div></div>'
             + checked_line(now)
+            # The updates calendar on /game-updates, opened on just this game. Only
+            # when it has an update inside the calendar's year (feat_calendar.py).
+            + (f'<p class="small calink"><a href="{ALL_UPDATES_URL}?game={s}">See '
+               f'{html.escape(name)}&rsquo;s updates on the calendar</a></p>'
+               if any(now - UPD_MONTHS * 30 * 86400 <= e["start"] <= now for e in (events or []))
+               else "")
             + (upd or '<div class="card"><p class="none">The creators have not announced any '
                       'updates on Roblox for this game yet, and we have not been watching long '
                       'enough to spot a jump in players. Check back soon.</p></div>')
@@ -818,7 +833,10 @@ def main():
     # /roblox-updates was a page of its own until 3 Dec 2026 and is now the first
     # section here; worker/index.js 301s the old address to this one.
     wk_body, wk_n = week_updates_page(week_items, week_expected, cards, now)
-    au_body, au_n, au_schema = all_updates_page(all_upd_rows, now, wk_body, wk_n)
+    upd_json, upd_games = update_days_json(upd_cal, now)
+    write(UPD_FILE, upd_json)
+    au_body, au_n, au_schema = all_updates_page(all_upd_rows, now, wk_body, wk_n,
+                                                cal_shell("updates") if upd_games else "")
     write("game-updates.html", page(
         seo_title("Roblox Game Updates This Week & Every Update Log",
                   "Roblox Game Updates This Week & Update Logs",
@@ -830,6 +848,7 @@ def main():
                   "Refreshed four times a day."], ""),
         canon=ALL_UPDATES_URL, noindex=not (au_n or wk_n), modified=iso_day(now),
         schema=[au_schema] if au_n else None,
+        tail=(CAL_CORE + CAL_UPDATES_JS) if upd_games else "",
         trail=[("All games", "/"), ("Game updates", ALL_UPDATES_URL)]))
     # The old file is at the top level, which prune() never touches, and Cloudflare
     # serves a file before the worker runs - so while it existed the 301 could not.
@@ -843,7 +862,7 @@ def main():
         'themselves have put on the Roblox calendar, for every game we track. Expect these hours to be busy.</p></div>'
         # The month calendar, then the day it has selected, then the full list it
         # is built from, folded (sitegen/feat_calendar.py says why each is so).
-        + (cal_shell() if live or soon else "")
+        + (cal_shell("events") if live or soon else "")
         + '<section id="myevts" class="myev" hidden><h2 style="margin-top:22px">Your saved games</h2>'
         '<ul class="evt"></ul>'
         '<p class="mut small">The bell on a row tells your browser about that '
@@ -853,7 +872,7 @@ def main():
             f'({len(live) + len(soon)})</summary>'
             + (f'<h2 style="margin-top:22px">Roblox events happening now</h2>{ev_list(live)}' if live else "")
             + (f'<h2 style="margin-top:26px">Next Roblox events</h2>{ev_list(soon)}' if soon else "")
-            + '</details>' + CAL_JS) if live or soon else "")
+            + '</details>' + CAL_CORE + CAL_EVENTS_JS) if live or soon else "")
         + ("" if live or soon else '<p class="none">No events are listed right now. Creators usually '
                                    'announce them a few days ahead, so check back soon.</p>')
         + '<p><a href="/">&larr; All Roblox player counts</a></p>',
