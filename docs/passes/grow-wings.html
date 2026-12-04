@@ -1342,7 +1342,159 @@ background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12p
 div.vtog button{width:40px;height:40px}
 details:not([class])>summary,details.wkmore>summary{padding-top:9px;padding-bottom:9px;margin:0}
 .emb .emstyle label{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 16px 0 0}
-}.foot nav.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:12px 18px;margin-bottom:12px}.foot .fcol{display:flex;flex-direction:column;gap:5px;min-width:0}.foot .fh{font-weight:700;color:var(--ink);margin:0 0 1px}.qout .ph{display:grid;place-items:center;font-size:1rem;font-weight:700;color:var(--mut)}</style><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"All games","item":"https://playtimestats.com/"},{"@type":"ListItem","position":2,"name":"Simulation games","item":"https://playtimestats.com/category/simulation"},{"@type":"ListItem","position":3,"name":"Grow Wings player count","item":"https://playtimestats.com/game/grow-wings"},{"@type":"ListItem","position":4,"name":"What costs money","item":"https://playtimestats.com/passes/grow-wings"}]},{"@type":"ItemList","name":"Grow Wings game passes","url":"https://playtimestats.com/passes/grow-wings","numberOfItems":4,"itemListOrder":"https://schema.org/ItemListOrderAscending","itemListElement":[{"@type":"ListItem","position":1,"name":"+2 Pen Slots"},{"@type":"ListItem","position":2,"name":"Lucky Wings"},{"@type":"ListItem","position":3,"name":"2x Growth"},{"@type":"ListItem","position":4,"name":"2x Cash"}]}]}</script><script>var PT={name:null,available:false,favs:null,cbs:[]};
+}.foot nav.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:12px 18px;margin-bottom:12px}.foot .fcol{display:flex;flex-direction:column;gap:5px;min-width:0}.foot .fh{font-weight:700;color:var(--ink);margin:0 0 1px}.qout .ph{display:grid;place-items:center;font-size:1rem;font-weight:700;color:var(--mut)}
+.scrub.gax{margin:14px 0 30px 48px}
+#dead .scrub.gax{margin:16px 0 30px 48px}
+.scrub.gax>svg{position:relative}
+.scrub.gax>svg.hist{height:180px}
+.scrub.gax.gnod{margin-bottom:4px}
+.scrub.gax .gg{position:absolute;left:0;right:0;height:0;
+border-top:1px solid var(--line);pointer-events:none}
+.scrub.gax .gyl,.gaxd .gyl{position:absolute;transform:translateY(-50%);
+font-size:.74rem;line-height:1;color:var(--mut);white-space:nowrap;pointer-events:none;
+font-variant-numeric:tabular-nums}
+.scrub.gax .gyl{right:calc(100% + 8px)}
+/* dayGraph (game page hours, /compare, /busiest-hours): the scale sits in a gutter
+   inside the drawing's own box (gX() in SHARED_JS), so the hour labels under the
+   graph are moved in by the same share of the width to stay under their hours. */
+.gaxd{position:relative}
+.gaxd>.graph{position:relative}
+.bars+.axis,.bzg+.axis{padding-left:10%;padding-right:1.94%}
+/* The hour labels under a /vs/ hour chart, which has the left scale too. */
+.scrub.gax+.readout+.axis{margin-left:48px}
+.scrub.gax .gend{position:absolute;left:100%;width:14px;height:14px;border-radius:50%;
+background:var(--solid);border:3px solid;transform:translate(-50%,-50%);
+pointer-events:none;box-shadow:0 0 8px hsl(var(--glowh) 92% 66%/.55)}
+.scrub.gax .gxl{position:absolute;top:calc(100% + 9px);font-size:.74rem;line-height:1;
+color:var(--mut);white-space:nowrap;pointer-events:none}
+.scrub.gax .gxl.gmid{transform:translateX(-50%)}
+.scrub.gax .pdot.gspk{width:11px;height:11px;z-index:1}
+.hleg .k.spk{width:9px;height:9px;border-radius:50%;background:var(--alt);
+border:1.5px solid var(--ink);margin-bottom:1px}
+@media(max-width:420px){.scrub.gax .gxl.gmid{display:none}}
+.graph:focus:not(:focus-visible){outline:none}.graph:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+/* /compare draws its two games as one line graph (dayGraph with a second series).
+   The box holds the graph's own shape before data.json lands, so nothing under it
+   jumps when the lines arrive; dayGraph's viewBox is 720x320. */
+#cmp #bars{aspect-ratio:720/320;margin-top:10px}
+#cmp .legend{margin-top:12px}
+/* The readout is the hour plus one line per game, so it keeps room for all three
+   from the start and does not grow when the resting text is written. */
+#cmp #readout{min-height:4.9em;font-size:.98rem;line-height:1.6}
+/* Chrome draws its focus ring on a clicked SVG even though :focus-visible is false,
+   so a mouse drag left a box round the graph. Only the keyboard gets the ring. */
+#cmp .graph:focus{outline:none}
+#cmp .graph:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:6px}
+.cmpk{display:block}
+.cmpk i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:7px}
+.chtip .cmpk{display:block}
+/* A phone has room for the share but not the words around it; the note under the
+   answer already says what 100% means. */
+@media(max-width:620px){#cmp #readout{min-height:4.9em;font-size:.92rem}.cmpk .cmpw{display:none}}
+.bzcard .bzg{aspect-ratio:720/320;margin-top:12px}.bzcard .readout{min-height:1.6em}.bzcard .bztxt{min-height:1.5em;margin:4px 0 0}.bzcard .bzclk{margin:8px 0 0}.bzcard .bzsum{margin:6px 0 0}.bzcard .graph:focus:not(:focus-visible){outline:none}.bzwd.bzwd{position:relative;height:2.2em;margin:2px 0 0}.bzwd .bzwb{position:absolute;top:0;transform:translateX(-50%);padding:4px 6px;margin:0;background:none;border:0;border-radius:999px;color:var(--mut);font:inherit;font-size:.85rem;cursor:pointer}.bzwd .bzwb:hover,.bzwd .bzwb:focus-visible{color:var(--ink)}.bzwd .bzwb.on{color:var(--ink);font-weight:700}@media(max-width:620px){.bzcard .readout{min-height:3.2em}.bzcard .bztxt{min-height:3em}.bzwd .bzwb{font-size:.75rem;padding:4px 2px}}
+.calw,.calday{display:none}
+.calj .calw{display:block;background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+border:1px solid var(--line);border-radius:20px;padding:16px 18px 14px;margin:18px 0 8px;box-shadow:var(--sh)}
+.calj .calday{display:block;margin:22px 0 10px}
+.calw .calhd{display:flex;align-items:center;gap:8px;margin:0 0 14px}
+.calw .calhd h2{margin:0 auto 0 4px;font-size:1.3rem;letter-spacing:-.01em}
+.calw .calb{width:40px;height:40px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--shade);
+color:var(--ink);display:grid;place-items:center;cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
+.calw .calb:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.calw .calb:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.calw .calb:disabled{opacity:.3;cursor:default}
+.calw .calb.caltd{width:auto;padding:0 14px;font-size:.88rem;font-weight:600}
+.calw .calwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 6px}
+.calw .calwk span{text-align:center;font-size:.72rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.calw .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,86px);gap:6px}
+.calw .calc{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;
+min-width:0;margin:0;padding:6px 7px;border:1px solid var(--line);border-radius:12px;background:var(--solid);
+color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden;transition:border-color .15s,background .15s}
+.calw .calc:hover{border-color:var(--acc)}
+.calw .calc:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.calw .calc.out{background:transparent;border-color:transparent}
+.calw .calc.out .caln,.calw .calc.past .caln{color:var(--mut);font-weight:500}
+.calw .calc.out .calics{opacity:.55}
+.calw .calc.has:not(.out){background:var(--soft)}
+.calw .calc[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc),0 0 14px hsl(var(--glowh) 92% 62%/var(--glowa))}
+.calw .caln{display:grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:999px;font-size:.86rem;font-weight:700;line-height:1}
+.calw .calc.today .caln{background:var(--acc);color:var(--btnink)}
+.calw .calics{display:flex;align-items:center}
+.calw .calics img{width:28px;height:28px;flex:0 0 auto;border-radius:8px;margin-left:-8px;border:2px solid var(--solid);
+background:var(--line);object-fit:cover}
+.calw .calc.has:not(.out) .calics img{border-color:var(--soft)}
+.calw .calics img:first-child{margin-left:0}
+.calw .calics img.fav{border-color:var(--acc)}
+.calw .calm{font-size:.72rem;font-weight:700;color:var(--mut);line-height:1}
+.calw .calm.cp{display:none}
+.calw .calkey{margin:12px 2px 0;font-size:.82rem}
+.calday h2{margin:0;font-size:1.2rem}
+.calday .calsum{margin:3px 0 4px;color:var(--mut);font-size:.9rem}
+.calday .evt li.calr{position:relative;padding-left:62px;min-height:40px}
+.calday .evt li.calr.live{padding-top:8px;padding-bottom:8px}
+.calday .evt .calic{position:absolute;left:14px;top:10px;width:36px;height:36px;border-radius:10px;background:var(--line);object-fit:cover}
+.calday .calrun{margin:14px 0 0}
+.calday .calrun>summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line);
+border-radius:12px;background:var(--shade);font-weight:600;font-size:.92rem;list-style:none}
+.calday .calrun>summary::-webkit-details-marker{display:none}
+.calday .calrun>summary::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+.calday .calrun[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.evall{margin:26px 0 12px}
+.evall>summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--acc)}
+.calj .myev{margin-top:26px}
+.calw .calsrch{position:relative;display:flex;align-items:center;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;
+background:var(--solid);color:var(--mut);padding:0 6px 0 12px;transition:border-color .15s}
+.calw .calsrch:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px hsl(var(--glowh) 92% 62%/.18)}
+.calw .calsrch>svg{flex:0 0 auto}
+.calw .calsrch input{flex:1;min-width:0;height:42px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:1rem;
+padding:0 8px;outline:none;box-shadow:none;border-radius:0;width:auto}
+.calw .calsrch input::-webkit-search-cancel-button{display:none}
+.calw.calf .calsrch{border-color:var(--acc)}
+.calw.calf .calsrch input{font-weight:600}
+.calw .calx{width:32px;height:32px;padding:0;border:0;border-radius:9px;background:var(--shade);color:var(--ink);display:grid;
+place-items:center;cursor:pointer}
+.calw .calx[hidden]{display:none}
+.calw .calx:hover{color:var(--acc)}
+.calw .calsug{position:absolute;left:-1px;right:-1px;top:calc(100% + 6px);z-index:6;list-style:none;margin:0;padding:6px;
+max-height:320px;overflow-y:auto;background:var(--solid);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh)}
+.calw .calsug[hidden]{display:none}
+.calw .calsug li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:9px;cursor:pointer;color:var(--ink)}
+.calw .calsug li img{width:26px;height:26px;border-radius:7px;background:var(--line);flex:0 0 auto}
+.calw .calsug li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calw .calsug li em{font-style:normal;font-size:.78rem;color:var(--mut);font-weight:600}
+.calw .calsug li:hover,.calw .calsug li[aria-selected=true]{background:var(--soft)}
+.calw .calsug li.calnone{cursor:default;color:var(--mut)}
+.calw .calsug li.calnone:hover{background:none}
+.calw .calkey .calnone{color:var(--ink)}
+.calw .calgo{margin:4px 0 0;padding:5px 12px;border:1px solid var(--acc);border-radius:10px;background:transparent;color:var(--acc);
+font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.calw .calgo:hover{background:var(--acc);color:var(--btnink)}
+.calday .evt li.calr.upd{border-left-color:var(--acc2);background:var(--soft);border-radius:0 10px 10px 0;padding-top:8px;padding-bottom:8px}
+.calday .evt li.calr.upd .ptag{margin:4px 0 2px}
+.wkfold{margin:12px 0}
+.wkfold>summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--acc)}
+@media(max-width:620px){
+.calj .calw{padding:12px 10px 10px;border-radius:16px;margin-top:12px}
+.calw .calhd{gap:6px;margin-bottom:10px}
+.calw .calhd h2{font-size:1.1rem}
+.calw .calb{width:36px;height:36px;border-radius:10px}
+.calw .calb.caltd{padding:0 10px;font-size:.82rem}
+.calw .calwk,.calw .calg{gap:3px}
+.calw .calwk span{font-size:.62rem;letter-spacing:0}
+.calw .calg{grid-template-rows:repeat(6,62px)}
+.calw .calc{padding:4px 3px;gap:3px;border-radius:9px;align-items:center}
+.calw .caln{min-width:22px;height:22px;font-size:.76rem;padding:0 3px}
+.calw .calics img{width:17px;height:17px;border-radius:5px;margin-left:-6px;border-width:1.5px}
+.calw .calics img:nth-child(3){display:none}
+.calw .calm.cd{display:none}
+.calw .calm.cp{display:block;font-size:.62rem}
+.calday .evt li.calr{padding-left:54px}
+.calday .evt .calic{left:12px;width:32px;height:32px}
+.calw .calsrch{margin-bottom:10px}
+.calw .calsrch input{height:40px}
+}
+.drawer{width:286px}.drawer .mnav{display:flex;flex-direction:column;gap:6px}.drawer .mg{display:flex;flex-direction:column;gap:1px}.drawer .mgh{margin:2px 0 1px;padding:0 12px;font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}.drawer .mrow,.drawer .drow{display:flex;align-items:center;gap:11px;padding:6px 10px;border-radius:11px;font-size:.93rem;line-height:1.25;transition:background .12s}.drawer .mrow>svg,.drawer .drow>svg,.drawer .drow>.pfp{width:30px;height:30px;flex:none;padding:7px;border-radius:9px;background:var(--shade);color:var(--acc);transition:background .12s,color .12s}.drawer .drow>.pfp{padding:0;object-fit:cover}.drawer .mt{display:flex;flex-direction:column;min-width:0}.drawer .mt small{display:none;font-size:.74rem;font-weight:500;color:var(--mut);line-height:1.3}@media(min-width:1200px){.drawer .mrow .mt small{display:block}}.drawer .mrow:hover,.drawer .mrow:focus-visible,.drawer .drow:hover,.drawer .drow:focus-visible{background:var(--shade)}.drawer .mrow:hover>svg,.drawer .mrow:focus-visible>svg,.drawer .drow:hover>svg,.drawer .drow:focus-visible>svg{background:var(--soft)}.drawer .mrow[aria-current=page],.drawer .drow[aria-current=page]{background:var(--soft);color:var(--acc)}.drawer .mrow[aria-current=page]>svg,.drawer .drow[aria-current=page]>svg{background:var(--acc);color:var(--btnink)}.drawer .mrow[aria-current=page] small{color:var(--acc)}.drawer .dtop{margin-bottom:6px;padding-bottom:6px}.drawer .dbot{margin-top:6px;padding-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:2px}.drawer .dbot .drow{padding:6px 8px;gap:9px;font-size:.88rem}.drawer .dbot .drow>svg{width:28px;height:28px;padding:6px}.drawer .acct{margin-bottom:4px;padding-bottom:4px}#this-week,#every-game{scroll-margin-top:78px}.ckbox{position:fixed;left:12px;right:12px;bottom:84px;z-index:26;max-width:520px;margin:0 auto;background:var(--solid);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:14px 16px;font-size:.93rem;line-height:1.45}.ckbox p{margin:0 0 10px}.ckbox .ckrow{display:flex;gap:8px;flex-wrap:wrap}.ckbox .ckrow button{font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}.ckbox .ckrow button.ckyes{background:var(--acc);border-color:var(--acc);color:var(--btnink)}.foot .cookieset{font:inherit;background:none;border:0;padding:0;color:var(--acc);text-decoration:underline;cursor:pointer}@media(min-width:900px){.ckbox{left:auto;right:20px;bottom:112px;margin:0}}</style><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"All games","item":"https://playtimestats.com/"},{"@type":"ListItem","position":2,"name":"Simulation games","item":"https://playtimestats.com/category/simulation"},{"@type":"ListItem","position":3,"name":"Grow Wings player count","item":"https://playtimestats.com/game/grow-wings"},{"@type":"ListItem","position":4,"name":"What costs money","item":"https://playtimestats.com/passes/grow-wings"}]},{"@type":"ItemList","name":"Grow Wings game passes","url":"https://playtimestats.com/passes/grow-wings","numberOfItems":4,"itemListOrder":"https://schema.org/ItemListOrderAscending","itemListElement":[{"@type":"ListItem","position":1,"name":"+2 Pen Slots"},{"@type":"ListItem","position":2,"name":"Lucky Wings"},{"@type":"ListItem","position":3,"name":"2x Growth"},{"@type":"ListItem","position":4,"name":"2x Cash"}]}]}</script><script>var PT={name:null,available:false,favs:null,cbs:[]};
 /* The sign-in address, carrying the page somebody is on, so Roblox sends them back
    here rather than to the homepage. worker/auth.js checks it is one of our own
    paths before it will redirect there. */
@@ -1504,7 +1656,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 document.addEventListener('click',function(e){
 var a=e.target.closest&&e.target.closest('[data-back]');if(!a)return;
 if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){
-e.preventDefault();history.back()}});</script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5612498722015958" crossorigin="anonymous"></script></head><body>
+e.preventDefault();history.back()}});</script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5612498722015958" crossorigin="anonymous"></script><script>(function(){
+var ID='GTM-542NHRGP',K='pt_consent';
+function get(){try{return localStorage.getItem(K)}catch(e){return null}}
+function put(v){try{localStorage.setItem(K,v)}catch(e){}}
+function load(){
+if(navigator.webdriver||window.ptGtm)return;window.ptGtm=1;
+window.dataLayer=window.dataLayer||[];
+window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+var s=document.createElement('script');s.async=true;
+s.src='https://www.googletagmanager.com/gtm.js?id='+ID;
+document.head.appendChild(s)}
+function wipe(){
+var host=location.hostname.split('.'),doms=['',location.hostname];
+for(var i=1;i<host.length;i++)doms.push('.'+host.slice(i).join('.'));
+document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
+if(n.indexOf('_ga')!==0&&n.indexOf('_gid')!==0)return;
+doms.forEach(function(d){document.cookie=n+'=; Max-Age=0; path=/'+(d?'; domain='+d:'')})})}
+if(get()==='yes')load();
+function box(){
+var old=document.getElementById('ckbox');if(old)old.remove();
+var d=document.createElement('div');d.className='ckbox';d.id='ckbox';
+d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');
+d.innerHTML='<p>Can we use Google Analytics cookies to see how people use this site? '+
+'You can say no and everything still works. If you are under 13, please press No thanks. '+
+'<a href="/privacy#analytics">What this means</a></p>'+
+'<div class="ckrow"><button type="button" class="ckyes">Allow</button>'+
+'<button type="button" class="ckno">No thanks</button></div>';
+document.body.appendChild(d);
+d.querySelector('.ckyes').onclick=function(){put('yes');d.remove();load()};
+d.querySelector('.ckno').onclick=function(){var was=get()==='yes';put('no');d.remove();
+if(was){wipe();location.reload()}}}
+document.addEventListener('DOMContentLoaded',function(){
+if(get()===null&&!navigator.webdriver)box();
+document.addEventListener('click',function(e){
+var t=e.target&&e.target.closest&&e.target.closest('[data-cookieset]');
+if(t){e.preventDefault();box()}})})
+})();</script></head><body>
 <a class="skip" href="#content">Skip to the page</a>
 <div class="banner" aria-hidden="true"><img src="https://tr.rbxcdn.com/180DAY-b2547a1e26e68fa89d131ac3106b9066/256/144/Image/Webp/noFilter" alt="" decoding="async" fetchpriority="low"></div><header class="hdr"><div class="in"><div class="hrow">
 <a class="logo" href="/"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D8B4FE"/><stop offset="1" stop-color="#A855F7"/></linearGradient></defs><circle cx="16" cy="16" r="15" fill="url(#lg)"/><circle cx="16" cy="16" r="11" fill="none" stroke="#0A0A0F" stroke-opacity=".45" stroke-width="2" stroke-linecap="round" stroke-dasharray="52 69" transform="rotate(-90 16 16)"/><path d="M13.4 11.2 21.6 16l-8.2 4.8z" fill="#0A0A0F"/></svg><span class="wordmark">Play<b>Time</b></span></a>
@@ -1517,12 +1705,12 @@ e.preventDefault();history.back()}});</script><script async src="https://pagead2
 <a class="more" href="/events" data-hn="events">Events</a>
 <a class="more" href="/compare" data-hn="compare">Compare</a>
 <a class="more" href="/plan" data-hn="plan">Plan</a></nav><div class="gap"></div>
-<div class="acctbar"></div><div class="nots"></div><button class="iconb deskonly" data-search type="button" aria-label="Search for a game"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 1 0 3.37 9.85l3.14 3.14a1 1 0 0 0 1.42-1.42l-3.14-3.14A5.5 5.5 0 0 0 7 1.5zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg></button><button class="iconb" id="menubtn" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Menu"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2.5" width="14" height="2" rx="1"/><rect x="1" y="7" width="14" height="2" rx="1"/><rect x="1" y="11.5" width="14" height="2" rx="1"/></svg></button></div></div></header><div class="drawer" id="drawer" hidden><div class="dtop"><div class="acct"></div><div class="notsrow"></div><button class="drow" data-search type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 1 0 3.37 9.85l3.14 3.14a1 1 0 0 0 1.42-1.42l-3.14-3.14A5.5 5.5 0 0 0 7 1.5zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg><span>Search for a game</span></button><a class="drow" href="/install"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.4h2v5.2l1.9-1.9 1.4 1.4L8 10.4 3.7 6.1l1.4-1.4L7 6.6z"/><path d="M2.6 12h10.8a1 1 0 0 1 0 2H2.6a1 1 0 0 1 0-2z"/></svg><span>Get the app</span></a></div><nav aria-label="Sections"><a href="/" data-sec="home">All games</a><a href="/growing" data-sec="growing">Growing</a><a href="/shrinking" data-sec="shrinking">Shrinking</a><a href="/events" data-sec="events">Event calendar</a><a href="/compare" data-sec="compare">Compare games</a><a href="/plan" data-sec="plan">Plan a session</a><a href="/most-popular">Most popular by month</a><a href="/roblox-updates">Roblox updates this week</a><a href="/game-updates">All game updates</a><a href="/this-week">This week in numbers</a><a href="/busiest-hours">When is Roblox busiest?</a><a href="/about">About</a></nav><div class="dbot"><button class="drow themeic" data-themebtn type="button"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><path d="M12 1.6v3.1m0 14.6v3.1M4.6 4.6l2.2 2.2m10.4 10.4 2.2 2.2M1.6 12h3.1m14.6 0h3.1M4.6 19.4l2.2-2.2M17.2 6.8l2.2-2.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14.2A9.2 9.2 0 1 1 9.8 3 7.4 7.4 0 0 0 21 14.2z"/></svg><span class="tlab">Dark mode</span></button></div></div><div class="amenu" id="amenu" hidden></div><div class="sheet" id="sheet" hidden><div class="sheetbox"><input id="q" type="search" placeholder="Search games and pages" aria-label="Search games and pages"><div id="qout" class="qout"></div></div></div><nav class="tabbar" aria-label="Quick links"><button class="tbb" data-search type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 1 0 3.37 9.85l3.14 3.14a1 1 0 0 0 1.42-1.42l-3.14-3.14A5.5 5.5 0 0 0 7 1.5zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg><span>Search</span></button><a class="tbb" href="/#favs" data-tb="favs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.4l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Saved</span></a><a class="tbb" href="/events" data-tb="events"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.3" y="2.8" width="13.4" height="11.9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.3 6.4h13.4M5 1.3v2.8M11 1.3v2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Events</span></a><a class="tbb" href="/plan" data-tb="plan"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.3v4l2.6 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Plan</span></a></nav>
+<div class="acctbar"></div><div class="nots"></div><button class="iconb deskonly" data-search type="button" aria-label="Search for a game"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 1 0 3.37 9.85l3.14 3.14a1 1 0 0 0 1.42-1.42l-3.14-3.14A5.5 5.5 0 0 0 7 1.5zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg></button><button class="iconb" id="menubtn" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Menu"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2.5" width="14" height="2" rx="1"/><rect x="1" y="7" width="14" height="2" rx="1"/><rect x="1" y="11.5" width="14" height="2" rx="1"/></svg></button></div></div></header><div class="drawer" id="drawer" hidden><div class="dtop"><div class="acct"></div><div class="notsrow"></div><button class="drow" data-search type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 1 0 3.37 9.85l3.14 3.14a1 1 0 0 0 1.42-1.42l-3.14-3.14A5.5 5.5 0 0 0 7 1.5zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg><span>Search for a game</span></button><a class="drow" href="/install"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.4h2v5.2l1.9-1.9 1.4 1.4L8 10.4 3.7 6.1l1.4-1.4L7 6.6z"/><path d="M2.6 12h10.8a1 1 0 0 1 0 2H2.6a1 1 0 0 1 0-2z"/></svg><span>Get the app</span></a></div><nav class="mnav" aria-label="Sections"><div class="mg"><p class="mgh">Games</p><a class="mrow" href="/" data-sec="home"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M2 2h4.6v4.6H2zM9.4 2H14v4.6H9.4zM2 9.4h4.6V14H2zM9.4 9.4H14V14H9.4z"/></svg><span class="mt">All games</span></a><a class="mrow" href="/growing" data-sec="growing"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M1.8 11.8l4.2-4.2 3 3 5.2-5.2"/><path fill="none" d="M10.2 5.4h4v4"/></svg><span class="mt">Growing</span></a><a class="mrow" href="/shrinking" data-sec="shrinking"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M1.8 4.2l4.2 4.2 3-3 5.2 5.2"/><path fill="none" d="M10.2 10.6h4v-4"/></svg><span class="mt">Shrinking</span></a><a class="mrow" href="/most-popular"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M4.6 2h6.8v3.6a3.4 3.4 0 0 1-6.8 0z"/><path fill="none" d="M4.6 3.4H2.4v.6a2.6 2.6 0 0 0 2.4 2.6"/><path fill="none" d="M11.4 3.4h2.2v.6a2.6 2.6 0 0 1-2.4 2.6"/><path fill="none" d="M8 9v3.2M5.4 14h5.2"/></svg><span class="mt">Most popular by month<small>The top games each month</small></span></a></div><div class="mg"><p class="mgh">Updates</p><a class="mrow" href="/game-updates"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M7 1.8l1.4 3.8 3.8 1.4-3.8 1.4L7 12.2 5.6 8.4 1.8 7l3.8-1.4z"/><path fill="none" d="M12.6 10.6v3.6M10.8 12.4h3.6"/></svg><span class="mt">Game updates<small>This week, then every game</small></span></a><a class="mrow" href="/this-week"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M2.6 14V9.4M6.2 14V5.6M9.8 14V7.8M13.4 14V2.6"/></svg><span class="mt">This week in numbers<small>Climbers, fallers and records</small></span></a><a class="mrow" href="/events" data-sec="events"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M1.8 3.2h12.4v11H1.8z"/><path fill="none" d="M1.8 6.6h12.4M5 1.6v3M11 1.6v3"/></svg><span class="mt">Event calendar</span></a></div><div class="mg"><p class="mgh">Tools</p><a class="mrow" href="/compare" data-sec="compare"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M1.8 12.6l3.8-4.4 2.8 2 5.8-7.4"/><path fill="none" d="M1.8 14.2h12.4"/></svg><span class="mt">Compare games</span></a><a class="mrow" href="/plan" data-sec="plan"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M8 1.6a6.4 6.4 0 1 0 0 12.8A6.4 6.4 0 1 0 8 1.6z"/><path fill="none" d="M8 4.4V8l2.6 1.6"/></svg><span class="mt">Plan a session</span></a><a class="mrow" href="/busiest-hours"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M1.4 8.6h3l2-5.2 3 9.4 2-4.2h3.2"/></svg><span class="mt">When is Roblox busiest?<small>Busy hours across Roblox</small></span></a></div></nav><div class="dbot"><a class="drow mabout" href="/about"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M8 1.6a6.4 6.4 0 1 0 0 12.8A6.4 6.4 0 1 0 8 1.6z"/><path fill="none" d="M8 7.4v3.8"/><path fill="none" d="M8 4.8v.1"/></svg><span>About</span></a><button class="drow themeic" data-themebtn type="button"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><path d="M12 1.6v3.1m0 14.6v3.1M4.6 4.6l2.2 2.2m10.4 10.4 2.2 2.2M1.6 12h3.1m14.6 0h3.1M4.6 19.4l2.2-2.2M17.2 6.8l2.2-2.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14.2A9.2 9.2 0 1 1 9.8 3 7.4 7.4 0 0 0 21 14.2z"/></svg><span class="tlab">Dark mode</span></button></div></div><div class="amenu" id="amenu" hidden></div><div class="sheet" id="sheet" hidden><div class="sheetbox"><input id="q" type="search" placeholder="Search games and pages" aria-label="Search games and pages"><div id="qout" class="qout"></div></div></div><nav class="tabbar" aria-label="Quick links"><button class="tbb" data-search type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 1 0 3.37 9.85l3.14 3.14a1 1 0 0 0 1.42-1.42l-3.14-3.14A5.5 5.5 0 0 0 7 1.5zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg><span>Search</span></button><a class="tbb" href="/#favs" data-tb="favs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.4l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Saved</span></a><a class="tbb" href="/events" data-tb="events"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.3" y="2.8" width="13.4" height="11.9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.3 6.4h13.4M5 1.3v2.8M11 1.3v2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Events</span></a><a class="tbb" href="/plan" data-tb="plan"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.3v4l2.6 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Plan</span></a></nav>
 <div class="shell ads wideads"><aside class="rail" id="ad-left"><ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-5612498722015958" data-ad-slot="7173455884" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>
 <div class="w wide"><div class="topnav"><a class="back" href="/" data-back aria-label="Back to all games" title="Back to all games">&larr; Back</a><nav class="crumbs" aria-label="Breadcrumb"><a href="/">All games</a><span aria-hidden="true">&rsaquo;</span><a href="/category/simulation">Simulation games</a><span aria-hidden="true">&rsaquo;</span><a href="/game/grow-wings">Grow Wings player count</a><span aria-hidden="true">&rsaquo;</span><span aria-current="page">What costs money</span></nav></div><main id="content"><div class="ghead rise"><img class="thumb" src="https://tr.rbxcdn.com/180DAY-cdd0c4005dca6e2e064f547f1594f9d1/256/256/Image/Webp/noFilter" alt="Grow Wings Roblox game icon" width="256" height="256" loading="eager" fetchpriority="high" decoding="async"><div><h1>What costs money in Grow Wings</h1><p class="mut">Every game pass the creators sell for Grow Wings, what they say each one contains, and the price in Robux and in dollars.</p><div class="actions"><a class="btn" href="https://www.roblox.com/games/135213262003668">Play Grow Wings</a><span data-bell="all"></span><button class="fav" id="fav" data-s="grow-wings" aria-pressed="false">&#9734; Save</button></div><nav class="gtabs" aria-label="This game"><a class="gtab" href="/game/grow-wings">Overview</a><a class="gtab" href="/updates/grow-wings">Updates</a><a class="gtab" href="/events/grow-wings">Events</a><a class="gtab" href="/questions/grow-wings">Questions</a><a class="gtab on" href="/passes/grow-wings" aria-current="page">Costs</a></nav></div></div><div class="card"><h2>What costs money</h2><p>This game sells <b>4 game passes</b>, from <b>79 to 149 Robux</b>. Buying every one would cost <b>476 Robux</b> (roughly $6 USD).</p><ul class="passes"><li class="pass"><img src="https://tr.rbxcdn.com/180DAY-860f5b0e407ec6aa213e93a4960888c3/150/150/Image/Png/noFilter" alt="" width="64" height="64" loading="lazy"><div><b>+2 Pen Slots</b><span class="ptag cheap">Cheapest</span><p>Two extra earning slots in your pen.</p><span class="price">79 Robux <span class="mut">&middot; about $0.99</span></span></div></li><li class="pass"><img src="https://tr.rbxcdn.com/180DAY-fcdd582719c110cfb0005e96e45ab17a/150/150/Image/Png/noFilter" alt="" width="64" height="64" loading="lazy"><div><b>Lucky Wings</b><span class="ptag new">Newest</span><p>+50% mutation chance on your catches.</p><span class="price">99 Robux <span class="mut">&middot; about $1.24</span></span></div></li><li class="pass"><img src="https://tr.rbxcdn.com/180DAY-1ac224ccbd6066487cd1b95f8da7e9e8/150/150/Image/Png/noFilter" alt="" width="64" height="64" loading="lazy"><div><b>2x Growth</b><p>Permanently double stamina gain.</p><span class="price">149 Robux <span class="mut">&middot; about $1.86</span></span></div></li><li class="pass"><img src="https://tr.rbxcdn.com/180DAY-c5d8e1d73713a37dbc0fbec616bd256c/150/150/Image/Png/noFilter" alt="" width="64" height="64" loading="lazy"><div><b>2x Cash</b><p>Permanently double pen income.</p><span class="price">149 Robux <span class="mut">&middot; about $1.86</span></span></div></li></ul><p class="mut small">Cheapest and newest come from Roblox's own numbers. We do not say which pass is best: Roblox does not publish how many people buy each one, so anyone ranking them is guessing.</p><p class="mut small">Games can also sell one-time items inside the game, which are not listed here. Roblox Parental Controls let you set a monthly spending limit and get alerts about purchases.</p></div><p><a href="/game/grow-wings">&larr; Back to Grow Wings</a></p></main>
-<footer class="foot"><nav class="small fcols" aria-label="Every section"><div class="fcol"><p class="fh">Games</p><a href="/">All games</a><a href="/popular">Most played</a><a href="/most-popular">Most popular by month</a><a href="/trending">Trending</a><a href="/growing">Growing</a><a href="/shrinking">Shrinking</a><a href="/records">Player count records</a><a href="/genres">Games by genre</a></div><div class="fcol"><p class="fh">Updates and events</p><a href="/roblox-updates">Roblox updates this week</a><a href="/game-updates">All game updates</a><a href="/this-week">This week in numbers</a><a href="/events">Event calendar</a></div><div class="fcol"><p class="fh">Tools</p><a href="/compare">Compare games</a><a href="/plan">Plan a session</a><a href="/busiest-hours">When is Roblox busiest?</a><a href="/install">Get the app</a></div><div class="fcol"><p class="fh">PlayTime</p><a href="/about">About</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></div></nav>
+<footer class="foot"><nav class="small fcols" aria-label="Every section"><div class="fcol"><p class="fh">Games</p><a href="/">All games</a><a href="/popular">Most played</a><a href="/most-popular">Most popular by month</a><a href="/trending">Trending</a><a href="/growing">Growing</a><a href="/shrinking">Shrinking</a><a href="/records">Player count records</a><a href="/genres">Games by genre</a></div><div class="fcol"><p class="fh">Updates and events</p><a href="/game-updates">Game updates</a><a href="/this-week">This week in numbers</a><a href="/events">Event calendar</a></div><div class="fcol"><p class="fh">Tools</p><a href="/compare">Compare games</a><a href="/plan">Plan a session</a><a href="/busiest-hours">When is Roblox busiest?</a><a href="/install">Get the app</a></div><div class="fcol"><p class="fh">PlayTime</p><a href="/about">About</a><a href="/contact">Contact us</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></div></nav>
 <p class="mut small">Not affiliated with or endorsed by Roblox Corporation. Based on public player counts, so it
-shows when people play, not whether a game is good or safe. Questions or problems? Email <a href="mailto:contact@playtimestats.com">contact@playtimestats.com</a>.</p></footer>
+shows when people play, not whether a game is good or safe. <button type="button" class="cookieset" data-cookieset>Cookie settings</button></p></footer>
 </div><aside class="rail" id="ad-right"><ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-5612498722015958" data-ad-slot="2225874822" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside></div><aside class="railb" id="ad-bottom"><ins class="adsbygoogle" style="display:block" data-ad-format="horizontal" data-full-width-responsive="true" data-ad-client="ca-pub-5612498722015958" data-ad-slot="8599711482" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>
 <script>window.PT_GAME={"s":"grow-wings","n":"Grow Wings","i":"https://tr.rbxcdn.com/180DAY-cdd0c4005dca6e2e064f547f1594f9d1/256/256/Image/Webp/noFilter"};</script><script>(function(){
 var gameBox=document.getElementById('notif');
