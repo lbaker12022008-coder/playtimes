@@ -76,13 +76,21 @@ def main():
             continue
         a = analyze(rows)
         nice, key = naming[uid]
+        # The last 8 days of real readings, for the dots on the hourly graph. Eight
+        # rather than seven because a visitor's "last Friday" is cut by their own
+        # midnight, which can sit up to 14 hours either side of UTC's. Stored as
+        # minutes after the first one, flat [m, v, m, v...], which keeps a page's
+        # share to a few kilobytes. Observations only - nothing here is averaged.
+        rec = [(t, v) for t, v in rows if t >= rows[-1][0] - 8 * 86400]
+        recent = {"t": rec[0][0], "r": [x for t, v in rec
+                                         for x in (round((t - rec[0][0]) / 60), v)]}
         cards.append({"name": nice, "full": name, "slug": key,
                       "icon": icons.get(uid), "genre": genre,
                       "avg": a["avg7"], "trend": a["trend"], "month": a["month"],
                       "samples": len(rows), "days": a["days"], "week": a["week"],
                       "levels": levels_string(a["week"]), "verdict": verdict(a)[0],
                       "uid": uid, "place": place, "a": a, "banner": banners.get(uid),
-                      "hue": hues.get(uid)})
+                      "hue": hues.get(uid), "recent": recent})
 
     cards.sort(key=lambda c: c["avg"], reverse=True)
     # Each game's place among the games WE TRACK, by typical players - never a
@@ -361,6 +369,15 @@ def main():
                       f'<script>{PUSH_JS}</script>'),
                 noindex=thin or c["no_events"], modified=c["mod"]["events"], have=has))
 
+        # Every side page's button row holds a "Notify me" slot (data-bell="all"),
+        # and only PUSH_JS fills it. Costs and Questions used to load no script, so
+        # the slot sat empty - holding its reserved width open - and Save floated on
+        # its own a button's width from Play. Loading it here makes the row the same
+        # on all five tabs. PT_GAME tells it which game the page is about.
+        bell_tail = (f'<script>window.PT_GAME='
+                     f'{jsdata({"s": s, "n": name, "i": c["icon"] or ""})};</script>'
+                     f'<script>{PUSH_JS}</script>')
+
         if has["passes"]:
             write(f"passes/{s}.html", side_page(
                 c, "passes",
@@ -378,7 +395,8 @@ def main():
                 f"each one contains, and the price in Robux and in dollars.",
                 par_b, play, trail,
                 extra_schema=[passes_schema(name, passes, s)],
-                noindex=thin or c["no_passes"], modified=c["mod"]["passes"], have=has))
+                noindex=thin or c["no_passes"], modified=c["mod"]["passes"], have=has,
+                tail=bell_tail))
 
         if has["questions"]:
             write(f"questions/{s}.html", side_page(
@@ -396,7 +414,8 @@ def main():
                 f"player counts we take ourselves.",
                 faq, play, trail,
                 extra_schema=faq_schema(qa),
-                noindex=thin, modified=iso_day(a["last"]), have=has))
+                noindex=thin, modified=iso_day(a["last"]), have=has,
+                tail=bell_tail))
         body = (GAME.replace("__ICON__", thumb(name, c["icon"], icon_alt(name), eager=True))
                 .replace("__LEAD__", lead)
                 .replace("__BEST__", best_txt)
@@ -436,7 +455,9 @@ def main():
                 # ticker, because that one also re-decides which hour it is
                 # aiming at every five minutes.
                 .replace("__JS__",
-                         GAME_JS.replace("__DATA__", jsdata(a["week"])) + "ptCountdowns();")
+                         GAME_JS.replace("__DATA__", jsdata(a["week"]))
+                                .replace("__REAL__", jsdata(c["recent"]))
+                         + "ptCountdowns();")
                 # __NAME__ last: it appears inside several of the blocks above.
                 .replace("__NAME__", html.escape(name)))
 
