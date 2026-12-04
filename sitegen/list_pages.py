@@ -366,9 +366,10 @@ def busy_page(cards, now):
         f'<table class="tbl"><thead><tr><th>Hour (UTC)</th><th>Share of peak</th>'
         f'<th>How busy</th></tr></thead><tbody>{hours_rows}</tbody></table></div></details></div>'
         f'<div class="sp5 card bzcard"><h2>Busiest days of the week on Roblox</h2>'
-        f'<p class="mut small">Each bar is a whole day averaged, as a share of each '
-        f'game&rsquo;s own busiest hour. The bars start at zero. Press one to see that day.</p>'
-        + busy_cols_html(day_mean)
+        f'<p class="mut small">Each dot is a whole day averaged, as a share of each '
+        f'game&rsquo;s own busiest hour. The axis runs from the quietest day to the '
+        f'busiest rather than from zero. Press a day to open it above.</p>'
+        + busy_week_html()
         + f'<p class="bzsum" id="bzdays2">'
         + (f'Busiest day: <b>{DAYS[busy_day]}</b>. Quietest: <b>{DAYS[quiet_day]}</b>.'
            if busy_day is not None else "")

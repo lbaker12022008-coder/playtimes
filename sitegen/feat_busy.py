@@ -27,46 +27,32 @@ BUSY_CSS = (
     # A mouse press focuses the graph (it is tabindex 0 for the arrow keys); only a
     # keyboard should draw the ring round it.
     ".bzcard .graph:focus:not(:focus-visible){outline:none}"
-    # Days of the week: seven tidy columns, starting at zero because they are bars.
-    ".bzcols.bzcols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;"
-    "height:230px;margin:16px 0 4px;border-bottom:1.5px solid var(--line)}"
-    ".bzcols .bzcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;"
-    "height:100%;min-width:0;gap:6px;padding:0;margin:0;background:none;border:0;"
-    "color:var(--ink);font:inherit;cursor:pointer;border-radius:8px}"
-    ".bzcols .bzbar{display:block;width:100%;max-width:60px;border-radius:8px 8px 0 0;"
-    "background:var(--acc);opacity:.45;transition:opacity .12s,box-shadow .12s}"
-    ".bzcols .bzcol:hover .bzbar,.bzcols .bzcol:focus-visible .bzbar{opacity:.75}"
-    ".bzcols .bzcol.on .bzbar{opacity:1;box-shadow:0 0 16px hsl(var(--glowh) 92% 66%/var(--glowa))}"
-    ".bzcols .bzcol:focus-visible{outline:2px solid var(--acc);outline-offset:3px}"
-    ".bzcols .bzv{font-weight:700;font-size:.9rem}"
-    ".bzdn.bzdn{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;"
-    "text-align:center;font-size:.85rem;color:var(--mut);margin-bottom:10px}"
-    ".bzdn .on{color:var(--ink);font-weight:700}"
+    # Days of the week: a dot graph of seven points. The day names sit under their
+    # dots (dayGraph puts point i at 14 + i*692/6 of 720) and are buttons, so a
+    # day can be opened by name as well as by pressing the line.
+    ".bzwd.bzwd{position:relative;height:2.2em;margin:2px 0 0}"
+    ".bzwd .bzwb{position:absolute;top:0;transform:translateX(-50%);padding:4px 6px;margin:0;"
+    "background:none;border:0;border-radius:999px;color:var(--mut);font:inherit;"
+    "font-size:.85rem;cursor:pointer}"
+    ".bzwd .bzwb:hover,.bzwd .bzwb:focus-visible{color:var(--ink)}"
+    ".bzwd .bzwb.on{color:var(--ink);font-weight:700}"
     "@media(max-width:620px){"
     ".bzcard .readout{min-height:3.2em}"
     ".bzcard .bztxt{min-height:3em}"
-    ".bzcols.bzcols{gap:5px;height:190px}"
-    ".bzdn.bzdn{gap:5px;font-size:.75rem}"
-    ".bzcols .bzv{font-size:.72rem}}"
+    ".bzwd .bzwb{font-size:.75rem;padding:4px 2px}}"
 )
 
 
-def busy_cols_html(day_mean):
-    """The days-of-the-week columns, in UTC. BUSY_JS refills the same seven buttons
-    on the reader's clock, so the box never changes size and nothing jumps."""
-    top = max(day_mean.values(), default=1) or 1
-    cols, names = "", ""
-    for d in range(7):
-        v = day_mean.get(d)
-        h = 0 if v is None else round(v / top * 88, 1)
-        say = "no data" if v is None else f"{round(v)}%"
-        cols += (f'<button class="bzcol" data-d="{d}" aria-label="{DAYS[d]}: {say} of a '
-                 f'typical game&rsquo;s busiest hour"><span class="bzv">'
-                 f'{"" if v is None else say}</span>'
-                 f'<span class="bzbar" style="height:{h}%"></span></button>')
-        names += f'<span>{DAYS[d][:3]}</span>'
-    return (f'<div class="bzcols" id="bzcols">{cols}</div>'
-            f'<div class="bzdn" id="bzdn" aria-hidden="true">{names}</div>')
+def busy_week_html():
+    """Room for the days-of-the-week dot graph, drawn by BUSY_JS on the reader's
+    clock. The box holds the graph's shape and the day names are written now, so
+    nothing moves when the line arrives; the numbers are in the table below it."""
+    names = "".join(
+        f'<button class="bzwb" data-d="{d}" style="left:{(14 + d * 692 / 6) / 720 * 100:.2f}%"'
+        f' aria-label="Open {DAYS[d]} in the day graph">{DAYS[d][:3]}</button>'
+        for d in range(7))
+    return (f'<div class="bzg" id="bzwk"></div><div class="bzwd" id="bzdn">{names}</div>'
+            f'<p class="readout" id="bzwread"></p>')
 
 
 # Expects BZM, the 7x24 share grid in UTC, defined just before it. Uses only the
@@ -88,15 +74,13 @@ function(t){t.textContent+='%'})}
 
 /* Days of the week, on this clock. A day is all 24 of its hours, so moving the
    clock moves hours between days - which is why this is worked out again here. */
-var DM=[],top=0;
+var DM=[];
 for(var d=0;d<7;d++){var s=0,n=0;for(var h=0;h<24;h++)if(L[d][h]!=null){s+=L[d][h];n++}
-DM[d]=n>=12?s/n:null;if(DM[d]!=null&&DM[d]>top)top=DM[d]}
-var cols=document.querySelectorAll('#bzcols .bzcol'),dn=document.querySelectorAll('#bzdn span');
-Array.prototype.forEach.call(cols,function(c,i){var v=DM[i];
-c.querySelector('.bzv').textContent=v==null?'':pc(v);
-c.querySelector('.bzbar').style.height=(v==null||!top?0:v/top*88)+'%';
-c.setAttribute('aria-label',DAY[i]+': '+(v==null?'no data':pc(v)+' of a typical game’s busiest hour'));
-c.onclick=function(){day(i);var g=$('bzdaycard');if(g&&g.scrollIntoView&&innerWidth<900)g.scrollIntoView({behavior:'smooth',block:'start'})}});
+DM[d]=n>=12?s/n:null}
+var dn=document.querySelectorAll('#bzdn .bzwb');
+function openDay(i){day(i);var g=$('bzdaycard');
+if(g&&g.scrollIntoView&&innerWidth<900)g.scrollIntoView({behavior:'smooth',block:'start'})}
+Array.prototype.forEach.call(dn,function(c,i){c.onclick=function(){openDay(i)}});
 var bi=null,qi=null;for(var i=0;i<7;i++){if(DM[i]==null)continue;
 if(bi==null||DM[i]>DM[bi])bi=i;if(qi==null||DM[i]<DM[qi])qi=i}
 if(bi!=null&&$('bzdays2'))$('bzdays2').innerHTML='Busiest day: <b>'+DAY[bi]+'</b>. Quietest: <b>'+DAY[qi]+'</b>.';
@@ -106,7 +90,6 @@ var R=graphRange(B),put=null;
 function day(d,h){
 Array.prototype.forEach.call(document.querySelectorAll('#bzdays button'),function(b){
 b.setAttribute('aria-pressed',+b.dataset.d===d)});
-Array.prototype.forEach.call(cols,function(c,i){c.classList.toggle('on',i===d)});
 Array.prototype.forEach.call(dn,function(c,i){c.classList.toggle('on',i===d)});
 var lo=null,hi=null;
 for(var k=0;k<24;k++){var v=L[d][k];if(v==null)continue;
@@ -132,6 +115,22 @@ graphCursor(hs,$('bzhread'),HM,RH,function(i,v){return '<b>'+fmt(i)+'</b> &middo
 var bh=0,qh=0;for(var h=0;h<24;h++){if(HM[h]==null)continue;
 if(HM[bh]==null||HM[h]>HM[bh])bh=h;if(HM[qh]==null||HM[h]<HM[qh])qh=h}
 $('bzhtxt').textContent='Busiest around '+fmt(bh)+', quietest around '+fmt(qh)+'.'}
+
+/* The days of the week as seven dots, dragged like the others. The axis runs from
+   the quietest day to the busiest, which the card says in words. Pressing the line
+   opens the day under the cross in the day graph. */
+var wlo=null,whi=null;DM.forEach(function(v){if(v==null)return;
+if(wlo==null||v<wlo)wlo=v;if(whi==null||v>whi)whi=v});
+if(wlo!=null){var wp=(whi-wlo)*.08||1,RW={f:Math.max(0,wlo-wp),c:whi+wp};
+$('bzwk').innerHTML=dayGraph(DM,RW,'How busy Roblox games are on each day of the week','acc');
+var ws=$('bzwk').querySelector('.graph');pcAxis(ws);
+graphCursor(ws,$('bzwread'),DM,RW,function(i,v){return '<b>'+DAY[i]+'</b> &middot; <b>'+pc(v)+
+'</b>'+PEAK+', across the whole day'});
+ws.addEventListener('click',function(e){var r=ws.getBoundingClientRect();if(!r.width)return;
+openDay(Math.max(0,Math.min(6,Math.round(((e.clientX-r.left)/r.width*720-14)/(692/6)))))});
+ws.addEventListener('keydown',function(e){if(e.key!=='Enter')return;
+var m=/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/.exec($('bzwread').textContent);
+if(m)openDay(DAY.indexOf(m[1]))})}
 
 /* The whole week, redrawn on this clock, with right now outlined. */
 var g='<div></div>';['12 AM','6 AM','12 PM','6 PM'].forEach(function(t){

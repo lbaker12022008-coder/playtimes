@@ -517,9 +517,11 @@ function nowDay(){return (new Date().getDay()+6)%7}
 function dayGraph(vals,R,label,hue){
 var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top;
 var rng=(R.c-R.f)||1;
-var x=function(i){return P+i*(W-P*2)/23},y=function(v){return bot-((v-R.f)/rng)*span};
+/* N is the last index: 23 for a day's hours, 6 for the days of a week. */
+var N=vals.length-1;
+var x=function(i){return P+i*(W-P*2)/N},y=function(v){return bot-((v-R.f)/rng)*span};
 var runs=[],cur=[];
-for(var i=0;i<24;i++){if(vals[i]==null){if(cur.length)runs.push(cur);cur=[]}else cur.push(i)}
+for(var i=0;i<=N;i++){if(vals[i]==null){if(cur.length)runs.push(cur);cur=[]}else cur.push(i)}
 if(cur.length)runs.push(cur);
 var line='',wash='',dots='',hits='';
 runs.forEach(function(r){
@@ -563,7 +565,7 @@ Math.round(R.f).toLocaleString()+'</text>'+
 function graphCursor(svg,out,vals,R,say){
 if(!svg)return;
 /* H must match dayGraph's, or the crosshair floats off the line. */
-var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top,rng=(R.c-R.f)||1;
+var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top,rng=(R.c-R.f)||1,N=vals.length-1;
 var g=svg.querySelector('.cursor'),line=g.querySelector('line'),dot=g.querySelector('circle');
 var at=-1;
 /* What the readout says when nobody is dragging. It used to say nothing, which
@@ -571,16 +573,16 @@ var at=-1;
    as a space waiting to be used. The latest hour we have a reading for is the one
    worth resting on. */
 var last=-1;
-for(var li=23;li>=0;li--){if(vals[li]!=null){last=li;break}}
+for(var li=N;li>=0;li--){if(vals[li]!=null){last=li;break}}
 function rest(){
 if(!out)return;
 out.innerHTML=last<0?'':say?say(last,vals[last]):'<b>'+fmt(last)+'</b> &middot; about <b>'+
 vals[last].toLocaleString()+'</b> players'}
 var gLastMouse=null;
 function show(i){
-if(i<0||i>23||vals[i]==null){g.setAttribute('opacity','0');at=-1;rest();tipHide();return}
+if(i<0||i>N||vals[i]==null){g.setAttribute('opacity','0');at=-1;rest();tipHide();return}
 at=i;
-var x=P+i*(W-P*2)/23,y=bot-((vals[i]-R.f)/rng)*span;
+var x=P+i*(W-P*2)/N,y=bot-((vals[i]-R.f)/rng)*span;
 line.setAttribute('x1',x);line.setAttribute('x2',x);
 dot.setAttribute('cx',x);dot.setAttribute('cy',y);
 g.setAttribute('opacity','1');
@@ -591,7 +593,7 @@ function fromX(clientX){
 var r=svg.getBoundingClientRect();
 if(!r.width)return -1;
 var vx=(clientX-r.left)/r.width*W;
-return Math.max(0,Math.min(23,Math.round((vx-P)/((W-P*2)/23))))}
+return Math.max(0,Math.min(N,Math.round((vx-P)/((W-P*2)/N))))}
 function move(e){
 var t=e.touches&&e.touches[0];
 var cx=t?t.clientX:e.clientX;
@@ -611,8 +613,8 @@ svg.addEventListener('touchmove',move,{passive:false});
 svg.addEventListener('keydown',function(e){
 if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();
 var i=at<0?0:at+(e.key==='ArrowRight'?1:-1);
-while(i>=0&&i<=23&&vals[i]==null)i+=(e.key==='ArrowRight'?1:-1);
-if(i>=0&&i<=23)show(i)}
+while(i>=0&&i<=N&&vals[i]==null)i+=(e.key==='ArrowRight'?1:-1);
+if(i>=0&&i<=N)show(i)}
 else if(e.key==='Escape')show(-1)});
 /* The resting state has to be written once at the start too, not only when a
    drag ends: show() is never called on load, so without this the line under the
