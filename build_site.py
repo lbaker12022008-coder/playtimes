@@ -784,12 +784,17 @@ def main():
 
     def ev_list(items):
         out = []
-        for e in items[:40]:
+        # Every event, not the first 40: the calendar above the list is built
+        # from these rows (sitegen/feat_calendar.py), and 40 upcoming ones only
+        # reached a day and a half ahead. data-a/data-z/data-i are its inputs.
+        for e in items:
             out.append(f'<li class="{"live" if e["start"] <= now else "soon"}" '
-                       f'data-s="{e["slug"]}">'
+                       f'data-s="{e["slug"]}" data-a="{int(e["start"])}" '
+                       f'data-z="{int(e["end"] or e["start"])}" '
+                       f'data-i="{html.escape(e.get("icon") or "")}">'
                        f'<b><a href="/game/{e["slug"]}">{html.escape(e["game"])}</a>: ' 
                        f'{html.escape(e["title"])}</b>'
-                       + (f'<span class="d">{html.escape(e["subtitle"])}</span>'
+                       + (f'<span class="d esub">{html.escape(e["subtitle"])}</span>'
                           if says_something(e["subtitle"]) else "")
                        + f'<span class="d">'
                        + (f'Happening now, ends {when(e["end"] or e["start"])}' if e["start"] <= now
@@ -842,13 +847,19 @@ def main():
                   "Roblox Events Today & Next"),
         '<div class="hero"><h1>Roblox events today and coming up</h1><p class="lede">Events and updates the game creators '
         'themselves have put on the Roblox calendar, for every game we track. Expect these hours to be busy.</p></div>'
-        '<section id="myevts" hidden><h2 style="margin-top:22px">Your saved games</h2>'
+        # The month calendar, then the day it has selected, then the full list it
+        # is built from, folded (sitegen/feat_calendar.py says why each is so).
+        + (cal_shell() if live or soon else "")
+        + '<section id="myevts" class="myev" hidden><h2 style="margin-top:22px">Your saved games</h2>'
         '<ul class="evt"></ul>'
         '<p class="mut small">The bell on a row tells your browser about that '
         'game&rsquo;s events, about fifteen minutes before one starts. '
         '<a href="/notifications">All of yours are here</a>.</p></section>' 
-        + (f'<h2 style="margin-top:22px">Roblox events happening now</h2>{ev_list(live)}' if live else "")
-        + (f'<h2 style="margin-top:26px">Next Roblox events</h2>{ev_list(soon)}' if soon else "")
+        + ((f'<details class="evall" id="evall"><summary>Every event as a list '
+            f'({len(live) + len(soon)})</summary>'
+            + (f'<h2 style="margin-top:22px">Roblox events happening now</h2>{ev_list(live)}' if live else "")
+            + (f'<h2 style="margin-top:26px">Next Roblox events</h2>{ev_list(soon)}' if soon else "")
+            + '</details>' + CAL_JS) if live or soon else "")
         + ("" if live or soon else '<p class="none">No events are listed right now. Creators usually '
                                    'announce them a few days ahead, so check back soon.</p>')
         + '<p><a href="/">&larr; All Roblox player counts</a></p>',
