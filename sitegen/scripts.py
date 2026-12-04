@@ -557,7 +557,10 @@ Math.round(R.f).toLocaleString()+'</text>'+
 /* Lets people drag or click along a graph to read off any hour. Works with a mouse,
    a finger, and the arrow keys, and falls back to doing nothing if the browser
    cannot measure the svg. The readout element is optional. */
-function graphCursor(svg,out,vals,R){
+/* say(i,v), if given, writes the readout - the busiest-hours page reads in shares
+   of a peak rather than players. It returns show(i), so a page can put the cross
+   on an hour itself (a heatmap square pressed elsewhere). */
+function graphCursor(svg,out,vals,R,say){
 if(!svg)return;
 /* H must match dayGraph's, or the crosshair floats off the line. */
 var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top,rng=(R.c-R.f)||1;
@@ -571,7 +574,7 @@ var last=-1;
 for(var li=23;li>=0;li--){if(vals[li]!=null){last=li;break}}
 function rest(){
 if(!out)return;
-out.innerHTML=last<0?'':'<b>'+fmt(last)+'</b> &middot; about <b>'+
+out.innerHTML=last<0?'':say?say(last,vals[last]):'<b>'+fmt(last)+'</b> &middot; about <b>'+
 vals[last].toLocaleString()+'</b> players'}
 var gLastMouse=null;
 function show(i){
@@ -581,7 +584,7 @@ var x=P+i*(W-P*2)/23,y=bot-((vals[i]-R.f)/rng)*span;
 line.setAttribute('x1',x);line.setAttribute('x2',x);
 dot.setAttribute('cx',x);dot.setAttribute('cy',y);
 g.setAttribute('opacity','1');
-var txt='<b>'+fmt(i)+'</b> &middot; about <b>'+vals[i].toLocaleString()+'</b> players';
+var txt=say?say(i,vals[i]):'<b>'+fmt(i)+'</b> &middot; about <b>'+vals[i].toLocaleString()+'</b> players';
 if(out)out.innerHTML=txt;
 if(gLastMouse)tipShow(txt,gLastMouse[0],gLastMouse[1],svg)}
 function fromX(clientX){
@@ -615,6 +618,7 @@ else if(e.key==='Escape')show(-1)});
    drag ends: show() is never called on load, so without this the line under the
    graph sat empty until somebody had hovered over it and come away again. */
 rest();
+return show;
 }
 /* The next good time to play: looks at the next 48 hours in the visitor's own timezone. */
 function nextBlock(L,mode){var now=new Date(),list=[];

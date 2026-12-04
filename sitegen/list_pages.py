@@ -299,7 +299,7 @@ def busy_page(cards, now):
     q = [vals[int(p * (len(vals) - 1))] for p in (.2, .4, .6, .8)]
     level = lambda v: 0 if v is None else 1 + sum(1 for t in q if v > t)
 
-    grid_html = '<div class="hm" id="hm"><div></div>'
+    grid_html = '<div class="hm" id="bzhm"><div></div>'
     for t in ("12 AM", "6 AM", "12 PM", "6 PM"):
         grid_html += f'<span style="grid-column:span 6">{t}</span>'
     for d in range(7):
@@ -330,22 +330,53 @@ def busy_page(cards, now):
            f'quietest. ' if busy_day is not None else "")
         + 'Each game is counted as a share of its own busiest hour, so the big games '
           'do not drown out the small ones.</p></div><div class="bento">'
-        f'<div class="card"><h2>The whole week, every game at once</h2>'
-        f'<p class="mut small">Darker means busier. Each square is the average player '
-        f'count that hour as a percentage of each game\'s own peak hour.</p>'
+        # The week, a day, an average day and the days of the week: each one drawn
+        # and draggable the way a game page's are (BUSY_JS in feat_busy.py), on the
+        # reader's clock. What is written here is UTC and stays if no script runs.
+        f'<div class="card bzcard"><h2>The whole week, every game at once</h2>'
+        f'<p class="mut small">Each square is how busy games are that hour, as a share '
+        f'of each game&rsquo;s own busiest hour. Darker means busier. Point at a square, '
+        f'or press it to see that day below.</p>'
         f'<div class="wrap">{grid_html}</div>'
+        f'<p class="readout chartout" id="bzhmout">Pick a box to see how busy that hour is.</p>'
         f'<div class="legend">Quiet <i style="background:var(--l1)"></i>'
         f'<i style="background:var(--l2)"></i><i style="background:var(--l3)"></i>'
         f'<i style="background:var(--l4)"></i><i style="background:var(--l5)"></i> Busy</div>'
+        f'<p class="mut small bzclk" data-clk>Times are in UTC.</p>'
         f'<p class="mut small" id="tzn"></p></div>'
-        f'<div class="sp6 card"><h2>Roblox busiest hours, hour by hour</h2>'
-        f'<p class="mut small">Averaged over the whole week, in UTC.</p><div class="wrap">'
+        f'<div class="sp6 card bzcard" id="bzdaycard"><h2>One day at a time</h2>'
+        f'<div class="days" id="bzdays">'
+        + "".join(f'<button data-d="{d}" aria-pressed="false" aria-label="{DAYS[d]}">'
+                  f'{DAYS[d][:3]}</button>' for d in range(7))
+        + f'</div><p class="mut small bztxt" id="bztxt"></p>'
+        f'<div class="bzg" id="bzday"></div>'
+        f'<div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span></div>'
+        f'<p class="readout" id="bzread"></p>'
+        f'<p class="mut small bzclk" data-clk>Times are in UTC.</p></div>'
+        f'<div class="sp6 card bzcard"><h2>Roblox busiest hours, hour by hour</h2>'
+        f'<p class="mut small bztxt" id="bzhtxt"></p>'
+        f'<div class="bzg" id="bzhr"></div>'
+        f'<div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span></div>'
+        f'<p class="readout" id="bzhread"></p>'
+        f'<p class="mut small">Every day of the week averaged together. The line is a '
+        f'share of each game&rsquo;s own busiest hour, and the axis runs from the quietest '
+        f'hour to the busiest rather than from zero.</p>'
+        f'<p class="mut small bzclk" data-clk>Times are in UTC.</p>'
+        f'<details><summary>See the numbers</summary><div class="wrap">'
         f'<table class="tbl"><thead><tr><th>Hour (UTC)</th><th>Share of peak</th>'
-        f'<th>How busy</th></tr></thead><tbody>{hours_rows}</tbody></table></div></div>'
-        f'<div class="sp6 card"><h2>Busiest days of the week on Roblox</h2><div class="wrap">'
-        f'<table class="tbl"><thead><tr><th>Day</th><th>Share of peak</th>'
-        f'<th>How busy</th></tr></thead><tbody>{days_rows}</tbody></table></div></div>'
-        f'<div class="card faq"><h2>Common questions</h2>'
+        f'<th>How busy</th></tr></thead><tbody>{hours_rows}</tbody></table></div></details></div>'
+        f'<div class="sp5 card bzcard"><h2>Busiest days of the week on Roblox</h2>'
+        f'<p class="mut small">Each bar is a whole day averaged, as a share of each '
+        f'game&rsquo;s own busiest hour. The bars start at zero. Press one to see that day.</p>'
+        + busy_cols_html(day_mean)
+        + f'<p class="bzsum" id="bzdays2">'
+        + (f'Busiest day: <b>{DAYS[busy_day]}</b>. Quietest: <b>{DAYS[quiet_day]}</b>.'
+           if busy_day is not None else "")
+        + f'</p><p class="mut small bzclk" data-clk>Days are in UTC.</p>'
+        f'<details><summary>See the numbers</summary><div class="wrap">'
+        f'<table class="tbl"><thead><tr><th>Day (UTC)</th><th>Share of peak</th>'
+        f'<th>How busy</th></tr></thead><tbody>{days_rows}</tbody></table></div></details></div>'
+        f'<div class="sp7 card faq"><h2>Common questions</h2>'
         f'<h3>What time is Roblox busiest?</h3>'
         f'<p>{DAYS[busy[0]]} around {hour12(busy[1])} UTC is the busiest hour we see across '
         f'the games we track. In local time that is late afternoon and evening across '
@@ -378,7 +409,8 @@ def busy_page(cards, now):
           '(function(){var o=tzOff();function loc(d,h){var t=h+o;'
           'while(t<0){t+=24;d=(d+6)%7}while(t>=24){t-=24;d=(d+1)%7}return DAY[d]+" around "+fmt(t)}'
           'var n=$("tzn");if(n)n.innerHTML="In your timezone that is busiest on <b>"+'
-          'loc(BZ[0],BZ[1])+"</b> and quietest on <b>"+loc(BZ[2],BZ[3])+"</b>."})();</script>')
+          'loc(BZ[0],BZ[1])+"</b> and quietest on <b>"+loc(BZ[2],BZ[3])+"</b>."})();</script>'
+          + f'<script>var BZM={jsdata(share)};{BUSY_JS}</script>')
 
     return page(
         seo_title("When Is Roblox Busiest? Busiest Hours by Day"), body,
