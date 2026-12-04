@@ -349,29 +349,34 @@ def history_lines(pts):
     """
     avgs = [avg for _, avg, _ in pts]
     his = [hi for _, _, hi in pts]
-    lo, top = min(avgs), max(his)
-    span = (top - lo) or 1
-    w, h = 600, 150
+    lo, top, ticks = nice_scale(avgs + his)
+    # Kept level with the CSS height of .hist in GRAPH_CSS (preserveAspectRatio none).
+    w, h = 600, 180
     x = lambda i: round(i / (len(pts) - 1) * w, 1)
-    y = lambda v: round(h - 8 - (v - lo) / span * (h - 20), 1)
+    y = lambda v: round(GRAPH_PAD_TOP + (top - v) / (top - lo)
+                        * (h - GRAPH_PAD_TOP - GRAPH_PAD_BOT), 1)
     hiline = " ".join(f"{x(i)},{y(v)}" for i, v in enumerate(his))
     avline = " ".join(f"{x(i)},{y(v)}" for i, v in enumerate(avgs))
     svg = (f'<svg class="hist" viewBox="0 0 {w} {h}" preserveAspectRatio="none" role="img" '
             f'aria-label="Typical and highest player counts for each of the last '
             f'{len(pts)} days">'
+            f'<defs>{wash("gwhi", "alt", .16)}{wash("gwav", "acc", .3)}</defs>'
             # The highest line is drawn first and sits above, so the wash under it
             # reads as the whole range rather than as a second solid shape.
-            f'<polygon points="0,{h} {hiline} {w},{h}" fill="var(--alt)" opacity=".10"/>'
+            f'<polygon points="0,{y(lo)} {hiline} {w},{y(lo)}" fill="url(#gwhi)"/>'
+            f'<polygon points="0,{y(lo)} {avline} {w},{y(lo)}" fill="url(#gwav)"/>'
             f'<polyline points="{hiline}" fill="none" stroke="var(--alt)" stroke-width="2.5" '
             f'vector-effect="non-scaling-stroke" '
             f'stroke-linejoin="round" stroke-linecap="round"/>'
             f'<polyline points="{avline}" fill="none" stroke="var(--acc)" stroke-width="2.5" '
             f'vector-effect="non-scaling-stroke" '
             f'stroke-linejoin="round" stroke-linecap="round"/></svg>')
+    behind, front = graph_frame(h, [d for d, _, _ in pts], ticks, y,
+                                [(avgs[-1], "acc"), (his[-1], "alt")])
     texts = [f'<b>{when(d)}</b> &middot; typical <b>{av:,}</b> &middot; highest seen '
              f'<b>{hi:,}</b>' for d, av, hi in pts]
     return scrub(svg, h, [d for d, _, _ in pts], [[y(av), y(hi)] for _, av, hi in pts],
-                 texts, ["acc", "alt"])
+                 texts, ["acc", "alt"], pre=behind, post=front, cls="gax"), lo
 
 
 def history_html(name, a, days=21):
@@ -391,14 +396,15 @@ def history_html(name, a, days=21):
         return ""
     rows = "".join(f'<tr><td>{when(day)}</td><td>{avg:,}</td><td>{hi:,}</td></tr>'
                    for day, avg, hi in reversed(pts))
+    chart, lo = history_lines(pts)
     return (f'<div class="card"><h2>{html.escape(name)} player count graph</h2>'
-            + history_lines(pts) +
+            + chart +
             # Short, but the two still cannot be mixed up: one is an average we
             # worked out, the other a number we really saw. That distinction is the
             # point of drawing two lines at all.
             f'<p class="hleg"><span class="k acc"></span>Typical &mdash; the day&rsquo;s '
             f'average. <span class="k alt"></span>Highest &mdash; the biggest count we '
-            f'actually saw.</p>'
+            f'actually saw. The dotted lines mark the latest day.{scale_note(lo)}</p>'
             f'<details><summary>Every day as a table</summary>'
             f'<div class="wrap"><table class="tbl"><thead><tr><th>Day</th>'
             f'<th>Typical players</th><th>Highest seen</th></tr></thead>'
