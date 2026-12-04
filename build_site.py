@@ -26,7 +26,7 @@ PARTS = ["settings", "style", "head", "app_files", "layout", "helpers", "stats",
          "game_sections", "updates_events", "scripts", "page_bodies", "output",
          "list_pages", "monthly", "versus", "badges", "weekly",
          "records", "feat_graphs", "feat_compare", "feat_busy", "feat_calendar",
-         "feat_menu"]
+         "feat_menu", "feat_consent"]
 _HERE = os.path.dirname(os.path.abspath(__file__))
 for _part in PARTS:
     _path = os.path.join(_HERE, "sitegen", _part + ".py")

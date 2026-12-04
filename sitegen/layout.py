@@ -424,7 +424,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="{html.escape(SITE)}">
 <link rel="preconnect" href="https://tr.rbxcdn.com">
-{BOOT}<style>{CSS}{NAV_CSS}{GRAPH_CSS}{COMPARE_CSS}{BUSY_CSS}{CAL_CSS}{MENU_CSS}</style>{blocks}<script>{FAVJS}</script>{ADS}</head><body>
+{BOOT}<style>{CSS}{NAV_CSS}{GRAPH_CSS}{COMPARE_CSS}{BUSY_CSS}{CAL_CSS}{MENU_CSS}{CONSENT_CSS}</style>{blocks}<script>{FAVJS}</script>{ADS}{CONSENT_HEAD}</head><body>
 <a class="skip" href="#content">Skip to the page</a>
 {banner_html(banner)}<header class="hdr"><div class="in"><div class="hrow">
 <a class="logo" href="/">{logo_svg()}<span class="wordmark">Play<b>Time</b></span></a>
@@ -442,6 +442,6 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
 <div class="w{' wide' if wide else ''}">{topnav}<main id="content">{body}</main>
 <footer class="foot"><nav class="small fcols" aria-label="Every section">{foot}</nav>
 <p class="mut small">Not affiliated with or endorsed by Roblox Corporation. Based on public player counts, so it
-shows when people play, not whether a game is good or safe.</p></footer>
+shows when people play, not whether a game is good or safe.{' <button type="button" class="cookieset" data-cookieset>Cookie settings</button>' if CONSENT_HEAD else ''}</p></footer>
 </div>{ad_rail('right')}</div>{ad_rail('bottom')}
 {tail}<script>{CHROME_JS}</script>{HIT}</body></html>"""
