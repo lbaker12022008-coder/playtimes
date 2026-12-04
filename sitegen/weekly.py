@@ -6,7 +6,7 @@
 # import. It is the last part, so everything it borrows is already defined.
 #
 # WHAT IT IS FOR, and what it must not repeat. /trending, /growing and /shrinking
-# are a rolling 7 days that moves four times a day; /roblox-updates is the rolling
+# are a rolling 7 days that moves four times a day; /game-updates#this-week is the rolling
 # last 7 days of updates. This is the other thing: a DATED snapshot of one calendar
 # week that stops changing when the week ends, so a link posted in Discord on a
 # Sunday still says the same thing a month later, and the finished weeks pile up
@@ -233,7 +233,7 @@ def week_stats(db, cards, y, w, now, prev_read=None):
 def week_updates(cards, s, now):
     """(updates that came out this week, games they came from). An update is a
     creator's Roblox event whose start fell inside the week and has happened -
-    the same thing /roblox-updates lists."""
+    the same thing /game-updates#this-week lists."""
     lo, hi = s["first_day"] * 86400, min((s["first_day"] + 7) * 86400, now + 1)
     n, games = 0, set()
     for c in cards:
@@ -450,7 +450,7 @@ def week_facts_html(s):
                      f'at {stamp(ts)}. This is one real count we took, not an average.</li>')
     n, g = s.get("updates", (0, 0))
     if n:
-        link = ('<a href="/roblox-updates">See every update from the last 7 days</a>'
+        link = ('<a href="/game-updates#this-week">See every update from the last 7 days</a>'
                 if s["current"] else '<a href="/game-updates">See every game&rsquo;s '
                 'update log</a>')
         items.append(f'<li><b>Updates:</b> {n} game update{"s" if n != 1 else ""} came '

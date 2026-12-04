@@ -99,17 +99,10 @@ TABS = [("home", "All games", "/"),
 # becoming pages we ask Google to crawl and then link from nowhere.
 PANEL_HIDE = {"popular", "trending"}
 
-# The hub pages that are not in TABS, in the order the panel lists them after the
-# TABS sections: (address, label). Kept apart from TABS because TABS also feeds
-# the sitemap and the bar's own marking, and each of these adds its own sitemap
-# entry where it is built. /embed is left out of the panel on purpose: it is for
+# The panel's own list of rows, and how they are grouped, is MENU_GROUPS in
+# sitegen/feat_menu.py (3 Dec 2026): the TABS sections not in PANEL_HIDE plus the
+# hubs that are not in TABS. /embed is left out of the panel on purpose: it is for
 # people who run their own site rather than for players, so the footer is enough.
-PANEL_MORE = [("/most-popular", "Most popular by month"),
-              ("/roblox-updates", "Roblox updates this week"),
-              ("/game-updates", "All game updates"),
-              ("/this-week", "This week in numbers"),
-              ("/busiest-hours", "When is Roblox busiest?"),
-              ("/about", "About")]
 # /records and /genres are NOT here, on a measurement (2 Dec 2026): on a 390x844
 # phone the panel already scrolls inside its card once sign-in is available
 # (822px of rows in a 763px card signed out, 798px signed in), and each extra row
@@ -124,8 +117,7 @@ FOOT_COLS = [
                ("/most-popular", "Most popular by month"), ("/trending", "Trending"),
                ("/growing", "Growing"), ("/shrinking", "Shrinking"),
                ("/records", "Player count records"), ("/genres", "Games by genre")]),
-    ("Updates and events", [("/roblox-updates", "Roblox updates this week"),
-                            ("/game-updates", "All game updates"),
+    ("Updates and events", [("/game-updates", "Game updates"),
                             ("/this-week", "This week in numbers"),
                             ("/events", "Event calendar")]),
     ("Tools", [("/compare", "Compare games"), ("/plan", "Plan a session"),
@@ -304,11 +296,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
     # second navigation that only ever appeared on a wide screen, and the panel
     # already holds the same links plus two more. The footer still lists them as
     # plain visible links, so nothing is hidden from a search engine.)
-    drawer = "".join(f'<a href="{u}" data-sec="{k}"'
-                     f'{" aria-current=page" if k == nav else ""}>{html.escape(t)}</a>'
-                     for k, t, u in TABS if k not in PANEL_HIDE)
-    more = "".join(f'<a href="{u}"{" aria-current=page" if u == canon else ""}>'
-                   f'{html.escape(t)}</a>' for u, t in PANEL_MORE)
+    drawer = menu_nav(nav, canon)        # grouped rows with icons: feat_menu.py
     foot = "".join(f'<div class="fcol"><p class="fh">{html.escape(h)}</p>'
                    + "".join(f'<a href="{u}">{html.escape(t)}</a>' for u, t in links)
                    + '</div>' for h, links in FOOT_COLS)
@@ -374,10 +362,10 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
               f'<a class="drow" href="/install">{ICON_INSTALL}'
               f'<span>Get the app</span></a>'
               f'</div>'
-              f'<nav aria-label="Sections">{drawer}{more}</nav>'
+              f'<nav class="mnav" aria-label="Sections">{drawer}</nav>'
               # Last of all, under its own rule: it is the one row nobody comes to the
               # menu for, and it was sitting above every section.
-              f'<div class="dbot">'
+              f'<div class="dbot">{menu_about(canon)}'
               f'<button class="drow themeic" data-themebtn type="button">{SUN}{MOON}'
               f'<span class="tlab">Dark mode</span></button>'
               f'</div></div>'

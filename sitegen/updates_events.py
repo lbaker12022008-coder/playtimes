@@ -425,7 +425,11 @@ def similar_updates_html(card, cards, latest, now):
                    meta=lambda c: f'<span>{ago(latest[c["slug"]], now)}</span>'))
 
 
-WEEK_URL = "/roblox-updates"
+# This week's updates are the first section of the one updates hub (3 Dec 2026,
+# owner's call: "instead of having a roblox updates and a week updates make it say
+# game updates and then the first section or row is this week"). /roblox-updates
+# was its own page until then and now 301s here from worker/index.js.
+WEEK_URL = "/game-updates#this-week"
 
 
 def latest_updates_html(cards, latest, now, n=6):
@@ -462,7 +466,10 @@ def latest_updates_html(cards, latest, now, n=6):
 
 
 def week_updates_page(items, expected, cards, now):
-    """/roblox-updates: every update announced across the site in the last 7 days.
+    """The "This week" section of /game-updates: every update announced across the
+    site in the last 7 days. It was a page of its own at /roblox-updates until
+    3 Dec 2026; it now returns only the section, and all_updates_page() puts it
+    first on the one hub.
 
     Search Console, Nov 2026: nine of the top ten searches reaching this site are
     about game updates, and each game's /updates/ page answers for one game. This
@@ -493,7 +500,7 @@ def week_updates_page(items, expected, cards, now):
             label = ("Today" if d == today else "Yesterday" if d == today - 1
                      else datetime.fromtimestamp(e["start"], timezone.utc).strftime("%A ")
                      + when(e["start"]).split(" ", 1)[1])
-            rows.append(f'<h2 class="wkday">{label}</h2><ul class="evt wk">')
+            rows.append(f'<h3 class="wkday">{label}</h3><ul class="evt wk">')
             day_open = d
         desc = clean_desc(e.get("description") or "")
         if len(desc) > 280:
@@ -518,7 +525,7 @@ def week_updates_page(items, expected, cards, now):
             + (f' around {hour12(int(datetime.fromtimestamp(t, timezone.utc).hour))} UTC'
                if has_hour else '') + '</span></li>'
             for t, nm, sl, has_hour in sorted(expected)[:20])
-        soon = ('<h2>Roblox updates expected in the next few days</h2>'
+        soon = ('<h3>Roblox updates expected in the next few days</h3>'
                 '<p class="mut small">Worked out from when each game\'s creators usually '
                 'post an update. It is a pattern, not an announcement, so the creators can '
                 'always change it.</p>'
@@ -526,30 +533,23 @@ def week_updates_page(items, expected, cards, now):
     if items:
         lede = (f'{len(items)} update{"s" if len(items) != 1 else ""} from {games} '
                 f'Roblox game{"s" if games != 1 else ""} in the last 7 days, newest first. '
-                f'Tap a game to see every one of its updates in order.')
+                f'Days are in UTC.')
     else:
-        lede = ('None of the games we track has announced an update in the last 7 days. '
-                'Check back soon.')
-    body = (f'<div class="hero"><h1>Roblox updates this week</h1>'
-            f'<p class="lede">{lede}</p>'
-            f'<p class="mut small">This page is refreshed four times a day from the '
-            f'updates the game creators post on Roblox. Days are in UTC. Looking for '
-            f'a game that has not updated this week? '
-            f'<a href="{ALL_UPDATES_URL}">Every game&rsquo;s updates are here</a>.</p></div>'
-            + "".join(rows) + soon
-            + f'<p><a href="{ALL_UPDATES_URL}">All Roblox game updates</a> &middot; '
-              '<a href="/events">Events happening now and coming up</a> &middot; '
-              '<a href="/">All Roblox player counts</a></p>')
+        lede = 'None of the games we track has announced an update in the last 7 days.'
+    body = ('<section id="this-week"><h2>This week</h2>'
+            f'<p class="mut small">{lede}</p>'
+            + "".join(rows) + soon + '</section>')
     return body, len(items)
 
 
 ALL_UPDATES_URL = "/game-updates"
 
 
-def all_updates_page(rows, now):
-    """/game-updates: every game we have an update log for, most recently updated first.
+def all_updates_page(rows, now, week_html="", week_n=0):
+    """/game-updates: this week's updates first (week_html, from week_updates_page),
+    then every game we have an update log for, most recently updated first.
 
-    /roblox-updates only shows the last 7 days, so a game that updates once a month
+    The week section only shows the last 7 days, so a game that updates once a month
     dropped out of it for three weeks at a time - and on 2 Dec 2026 that left 83 of
     the 236 updates pages Google was asked to index reachable only from their own
     game's tabs and from other updates pages. Those are the pages Search Console
@@ -580,24 +580,28 @@ def all_updates_page(rows, now):
             f'<td>{when(r["start"])}<br><span class="mut small">{ago(r["start"], now)}'
             f'</span></td><td>{r["n"]:,}</td></tr>'
             for r in mine)
-        parts.append(f'<h2 style="margin-top:26px">{head}</h2>'
+        parts.append(f'<h3 style="margin-top:22px">{head}</h3>'
                      f'<div class="wrap"><table class="tbl"><thead><tr><th>Game</th>'
                      f'<th>Latest update</th><th>Started</th><th>Updates</th>'
                      f'</tr></thead><tbody>{trs}</tbody></table></div>')
     n = len(rows)
-    lede = (f'{n} Roblox game{"s" if n != 1 else ""} whose creators have announced '
-            f'updates on Roblox. The most recently updated come first. Pick a game to '
-            f'see all of its updates in order.' if n else
-            'None of the games we track has announced an update yet. Check back soon.')
-    body = (f'<div class="hero"><h1>All Roblox game updates</h1>'
+    lede = (f'{week_n} update{"s" if week_n != 1 else ""} on Roblox this week, then the '
+            f'update log of all {n} game{"s" if n != 1 else ""} we track whose creators '
+            f'post their updates on Roblox. Pick a game to see all of its updates in order.'
+            if n else 'None of the games we track has announced an update yet. Check back soon.')
+    body = (f'<div class="hero"><h1>Roblox game updates</h1>'
             f'<p class="lede">{lede}</p>'
-            f'<p class="mut small">&ldquo;Latest update&rdquo; is what the game&rsquo;s '
-            f'creators called it on Roblox. &ldquo;Updates&rdquo; is how many they have '
-            f'announced that have finished. Dates are in UTC. For only this week&rsquo;s '
-            f'news, see <a href="{WEEK_URL}">Roblox updates this week</a>.</p></div>'
-            + "".join(parts)
-            + f'<p><a href="{WEEK_URL}">Roblox updates this week</a> &middot; '
-              '<a href="/events">Events happening now and coming up</a> &middot; '
+            f'<p class="mut small">Refreshed four times a day from the updates the game '
+            f'creators post on Roblox. Dates are in UTC.</p></div>'
+            + week_html
+            + ('<section id="every-game"><h2 style="margin-top:30px">Every game&rsquo;s '
+               'update log</h2>'
+               '<p class="mut small">&ldquo;Latest update&rdquo; is what the game&rsquo;s '
+               'creators called it on Roblox. &ldquo;Updates&rdquo; is how many they have '
+               'announced that have finished.</p>' + "".join(parts) + '</section>'
+               if parts else "")
+            + '<p><a href="/events">Events happening now and coming up</a> &middot; '
+              '<a href="/this-week">This week in numbers</a> &middot; '
               '<a href="/">All Roblox player counts</a></p>')
     schema = {"@type": "ItemList", "name": "Roblox game update logs, most recent first",
               "numberOfItems": n,
