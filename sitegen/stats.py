@@ -461,8 +461,8 @@ def scrub(svg, h, labels, ys, texts, hues, pre="", post="", cls=""):
 def sparkline(daily, spikes):
     """A line chart of the last 45 days, with the spike days picked out.
 
-    Framed by graph_frame(): a scale on the left, the newest day's value marked with a
-    dotted line, and the first and last dates underneath."""
+    Framed by graph_frame(): a scale on the left, the newest day ringed, and the
+    first and last dates underneath."""
     pts = daily[-45:]
     if len(pts) < 3:
         return ""
@@ -494,10 +494,10 @@ def sparkline(daily, spikes):
              for d, v in pts]
     note = ('<span class="k spk"></span>A day that was much busier than usual. '
             if spk else "")
-    note += ('The dotted line marks the latest day.' + scale_note(lo))
+    note += scale_note(lo).strip()
     return (scrub(svg, h, [d for d, _ in pts], [[y(v)] for _, v in pts], texts, ["acc"],
                   pre=behind, post=spk + front, cls="gax")
-            + f'<p class="hleg">{note}</p>')
+            + (f'<p class="hleg">{note}</p>' if note else ""))
 
 
 def levels_string(week):

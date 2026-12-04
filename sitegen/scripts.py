@@ -506,6 +506,25 @@ for(var i=0;i<4;i++)if(x>q[i])n++;return n}}}
 function graphRange(B){var pad=(B.max-B.lo)*.08||1;
 return {f:Math.max(0,B.lo-pad),c:B.max+pad}}
 function nowDay(){return (new Date().getDay()+6)%7}
+/* Where dayGraph puts point i of N+1, in its 720-wide box. The left 72 is the
+   gutter the scale is written in (HTML, so it stays readable on a phone), and
+   graphCursor and the busiest-hours page read the same numbers from here. */
+var GPL=72,GPR=14;
+function gX(i,N){return GPL+i*(720-GPL-GPR)/N}
+/* Round values for the scale down the left of a graph, about four steps apart,
+   between the floor f and the ceiling c of the box. */
+function gTicks(f,c){var raw=(c-f)/4||1,mag=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10)),st=mag*10;
+[1,2,2.5,5,10].some(function(m){if(m*mag>=raw){st=m*mag;return true}return false});
+if(st<10)st=Math.max(1,Math.ceil(st));
+/* A narrow range can leave only two lines, which reads as two stray numbers
+   rather than a scale, so the step is halved; never below 1, because players
+   and percentages are written as whole numbers. */
+function put(){var o=[];for(var k=Math.ceil(f/st-1e-9);k*st<=c+1e-9;k++)o.push(k*st);return o}
+var out=put();if(out.length<3&&st>1){st=Math.max(1,Math.floor(st/2));out=put()}
+return out}
+/* 1234 -> 1.23K, 5000000 -> 5M. */
+function gNum(v){var a=Math.abs(v);if(a>=1e6)return +(v/1e6).toFixed(2)+'M';
+if(a>=1e3)return +(v/1e3).toFixed(2)+'K';return String(Math.round(v))}
 /* Draws one day as a line with a see-through wash underneath, so the shape of the
    day reads as a trend instead of 24 separate bars. Gaps in the data break the line
    rather than being drawn as zero, which would invent a quiet hour that we never saw.
@@ -520,13 +539,13 @@ function dayGraph(vals,R,label,hue,opt){
    series is drawn last so it sits on top. With no opt the drawing is the one the
    game page has always had. */
 opt=opt||{};
-var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top;
+var W=720,H=320,top=16,bot=H-26,span=bot-top;
 var rng=(R.c-R.f)||1;
 /* N is the last index: 23 for a day's hours, 6 for the days of a week. */
 var N=vals.length-1;
-var x=function(i){return P+i*(W-P*2)/N},y=function(v){return bot-((v-R.f)/rng)*span};
+var x=function(i){return gX(i,N)},y=function(v){return bot-((v-R.f)/rng)*span};
 var S=[[vals,hue]].concat(opt.more||[]),multi=S.length>1;
-var lab=opt.lab||function(v){return Math.round(v).toLocaleString()};
+var lab=opt.lab||gNum;
 var line='',wash='',dots='',defs='',locks='';
 S.slice().reverse().forEach(function(s){var v=s[0],hu=s[1],gid=multi?'wash-'+hu:'wash';
 var runs=[],cur=[];
@@ -550,24 +569,23 @@ line+='<path d="'+ln+'" fill="none" stroke="var(--'+hu+')" stroke-width="2.5" '+
 'vector-effect="non-scaling-stroke" '+
 'stroke-linejoin="round" stroke-linecap="round"/>';
 locks+='<circle r="6.5" fill="var(--ink)" stroke="var(--'+hu+')" stroke-width="2.5" class="lockdot"/>'});
-return '<svg class="graph" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+label+'" '+
+/* The scale down the left: faint lines across the box at round values, and the
+   values themselves as HTML beside it, so the numbers keep their size on a phone
+   instead of shrinking with the drawing. The box runs from the week's quietest
+   hour to its busiest rather than from zero, and the numbers on the scale are
+   what say so - the lowest line is labelled with what it really stands for. */
+var T=gTicks(R.f,R.c),grid='',ylab='';
+T.forEach(function(t){var yy=y(t).toFixed(1);
+grid+='<line x1="'+GPL+'" y1="'+yy+'" x2="'+(W-GPR)+'" y2="'+yy+'" stroke="var(--line)" '+
+'stroke-width="1" vector-effect="non-scaling-stroke"/>';
+ylab+='<span class="gyl" style="top:'+(y(t)/H*100).toFixed(2)+'%;right:'+
+((1-(GPL-10)/W)*100).toFixed(2)+'%">'+lab(t)+'</span>'});
+return '<div class="gaxd"><svg class="graph" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+label+'" '+
 'tabindex="0">'+
-'<defs>'+defs+'</defs>'+
-'<line x1="'+P+'" y1="'+bot+'" x2="'+(W-P)+'" y2="'+bot+'" stroke="var(--line)" stroke-width="1.5"/>'+
-/* What the top and the bottom of this box stand for. The axis runs from the week's
-   quietest hour to its busiest rather than from zero, so without these two numbers
-   the shape of a day claims a bigger swing than it has. They are on the graph
-   because a sentence under it was one more thing to read. */
-'<text class="gsc" x="'+(W-P)+'" y="'+(top+12)+'" text-anchor="end">'+
-lab(R.c)+'</text>'+
-/* The floor goes UNDER the baseline, not above it: a quiet late evening drops the
-   line into that corner and the two sat on top of each other. There is room,
-   because the box is 26px taller than the axis it draws. */
-'<text class="gsc" x="'+(W-P)+'" y="'+(bot+17)+'" text-anchor="end">'+
-lab(R.f)+'</text>'+
+'<defs>'+defs+'</defs>'+grid+
 wash+line+dots+
 '<g class="cursor" opacity="0"><line y1="'+top+'" y2="'+bot+'" stroke="var(--ink)" '+
-'stroke-width="1.5" stroke-dasharray="4 4"/>'+locks+'</g></svg>'}
+'stroke-width="1.5" stroke-dasharray="4 4"/>'+locks+'</g></svg>'+ylab+'</div>'}
 
 /* Lets people drag or click along a graph to read off any hour. Works with a mouse,
    a finger, and the arrow keys, and falls back to doing nothing if the browser
@@ -586,7 +604,7 @@ function has(i){for(var k=0;k<S.length;k++)if(S[k][i]!=null)return true;return f
 function say(i){return opt.say?opt.say(i):'<b>'+fmt(i)+'</b> &middot; about <b>'+
 vals[i].toLocaleString()+'</b> players'}
 /* H must match dayGraph's, or the crosshair floats off the line. */
-var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top,rng=(R.c-R.f)||1;
+var W=720,H=320,top=16,bot=H-26,span=bot-top,rng=(R.c-R.f)||1;
 var g=svg.querySelector('.cursor'),line=g.querySelector('line'),cds=g.querySelectorAll('circle');
 var at=-1;
 /* What the readout says when nobody is dragging. It used to say nothing, which
@@ -602,7 +620,7 @@ var gLastMouse=null;
 function show(i){
 if(i<0||i>N||!has(i)){g.setAttribute('opacity','0');at=-1;rest();tipHide();return}
 at=i;
-var x=P+i*(W-P*2)/N;
+var x=gX(i,N);
 line.setAttribute('x1',x);line.setAttribute('x2',x);
 /* dayGraph writes the dots last series first, so series k is counted from the end. */
 S.forEach(function(v,k){var c=cds[cds.length-1-k];if(!c)return;
@@ -616,7 +634,7 @@ function fromX(clientX){
 var r=svg.getBoundingClientRect();
 if(!r.width)return -1;
 var vx=(clientX-r.left)/r.width*W;
-return Math.max(0,Math.min(N,Math.round((vx-P)/((W-P*2)/N))))}
+return Math.max(0,Math.min(N,Math.round((vx-GPL)/((W-GPL-GPR)/N))))}
 function move(e){
 var t=e.touches&&e.touches[0];
 var cx=t?t.clientX:e.clientX;

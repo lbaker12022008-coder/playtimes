@@ -28,7 +28,7 @@ BUSY_CSS = (
     # keyboard should draw the ring round it.
     ".bzcard .graph:focus:not(:focus-visible){outline:none}"
     # Days of the week: a dot graph of seven points. The day names sit under their
-    # dots (dayGraph puts point i at 14 + i*692/6 of 720) and are buttons, so a
+    # dots (dayGraph puts point i at gX(i,6): 72 + i*634/6 of 720) and are buttons, so a
     # day can be opened by name as well as by pressing the line.
     ".bzwd.bzwd{position:relative;height:2.2em;margin:2px 0 0}"
     ".bzwd .bzwb{position:absolute;top:0;transform:translateX(-50%);padding:4px 6px;margin:0;"
@@ -48,7 +48,7 @@ def busy_week_html():
     clock. The box holds the graph's shape and the day names are written now, so
     nothing moves when the line arrives; the numbers are in the table below it."""
     names = "".join(
-        f'<button class="bzwb" data-d="{d}" style="left:{(14 + d * 692 / 6) / 720 * 100:.2f}%"'
+        f'<button class="bzwb" data-d="{d}" style="left:{(72 + d * 634 / 6) / 720 * 100:.2f}%"'
         f' aria-label="Open {DAYS[d]} in the day graph">{DAYS[d][:3]}</button>'
         for d in range(7))
     return (f'<div class="bzg" id="bzwk"></div><div class="bzwd" id="bzdn">{names}</div>'
@@ -68,9 +68,8 @@ function pc(v){return Math.round(v)+'%'}
 var PEAK=' of a typical game&rsquo;s busiest hour';
 function sayDH(d,h,v){return v==null?'<b>'+DAY[d]+' '+fmt(h)+'</b> &middot; no readings for this hour yet'
 :'<b>'+DAY[d]+' '+fmt(h)+'</b> &middot; <b>'+pc(v)+'</b>'+PEAK}
-/* dayGraph prints the top and bottom of its axis as bare numbers; here they are shares. */
-function pcAxis(svg){if(svg)Array.prototype.forEach.call(svg.querySelectorAll('.gsc'),
-function(t){t.textContent+='%'})}
+/* dayGraph's scale prints bare numbers unless told otherwise; here they are shares. */
+var PCL={lab:pc};
 
 /* Days of the week, on this clock. A day is all 24 of its hours, so moving the
    clock moves hours between days - which is why this is worked out again here. */
@@ -94,8 +93,8 @@ Array.prototype.forEach.call(dn,function(c,i){c.classList.toggle('on',i===d)});
 var lo=null,hi=null;
 for(var k=0;k<24;k++){var v=L[d][k];if(v==null)continue;
 if(!lo||v<lo[1])lo=[k,v];if(!hi||v>hi[1])hi=[k,v]}
-$('bzday').innerHTML=dayGraph(L[d],R,DAY[d]+': how busy Roblox games are through the day','acc');
-var svg=$('bzday').querySelector('.graph');pcAxis(svg);
+$('bzday').innerHTML=dayGraph(L[d],R,DAY[d]+': how busy Roblox games are through the day','acc',PCL);
+var svg=$('bzday').querySelector('.graph');
 put=graphCursor(svg,$('bzread'),L[d],R,function(i,v){return sayDH(d,i,v)});
 $('bztxt').textContent=lo?'On '+DAY[d]+' games are quietest around '+fmt(lo[0])+
 ' and busiest around '+fmt(hi[0])+'.':'No player counts for this day yet.';
@@ -108,8 +107,8 @@ var HM=[],hlo=null,hhi=null;
 for(var h=0;h<24;h++){var s=0,n=0;for(var d=0;d<7;d++)if(L[d][h]!=null){s+=L[d][h];n++}
 HM[h]=n>=4?s/n:null;if(HM[h]!=null){if(hlo==null||HM[h]<hlo)hlo=HM[h];if(hhi==null||HM[h]>hhi)hhi=HM[h]}}
 if(hlo!=null){var pad=(hhi-hlo)*.08||1,RH={f:Math.max(0,hlo-pad),c:hhi+pad};
-$('bzhr').innerHTML=dayGraph(HM,RH,'How busy Roblox games are through an average day','acc');
-var hs=$('bzhr').querySelector('.graph');pcAxis(hs);
+$('bzhr').innerHTML=dayGraph(HM,RH,'How busy Roblox games are through an average day','acc',PCL);
+var hs=$('bzhr').querySelector('.graph');
 graphCursor(hs,$('bzhread'),HM,RH,function(i,v){return '<b>'+fmt(i)+'</b> &middot; <b>'+pc(v)+
 '</b>'+PEAK+', averaged over the week'});
 var bh=0,qh=0;for(var h=0;h<24;h++){if(HM[h]==null)continue;
@@ -122,12 +121,12 @@ $('bzhtxt').textContent='Busiest around '+fmt(bh)+', quietest around '+fmt(qh)+'
 var wlo=null,whi=null;DM.forEach(function(v){if(v==null)return;
 if(wlo==null||v<wlo)wlo=v;if(whi==null||v>whi)whi=v});
 if(wlo!=null){var wp=(whi-wlo)*.08||1,RW={f:Math.max(0,wlo-wp),c:whi+wp};
-$('bzwk').innerHTML=dayGraph(DM,RW,'How busy Roblox games are on each day of the week','acc');
-var ws=$('bzwk').querySelector('.graph');pcAxis(ws);
+$('bzwk').innerHTML=dayGraph(DM,RW,'How busy Roblox games are on each day of the week','acc',PCL);
+var ws=$('bzwk').querySelector('.graph');
 graphCursor(ws,$('bzwread'),DM,RW,function(i,v){return '<b>'+DAY[i]+'</b> &middot; <b>'+pc(v)+
 '</b>'+PEAK+', across the whole day'});
 ws.addEventListener('click',function(e){var r=ws.getBoundingClientRect();if(!r.width)return;
-openDay(Math.max(0,Math.min(6,Math.round(((e.clientX-r.left)/r.width*720-14)/(692/6)))))});
+openDay(Math.max(0,Math.min(6,Math.round(((e.clientX-r.left)/r.width*720-GPL)/((720-GPL-GPR)/6)))))});
 ws.addEventListener('keydown',function(e){if(e.key!=='Enter')return;
 var m=/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/.exec($('bzwread').textContent);
 if(m)openDay(DAY.indexOf(m[1]))})}
