@@ -59,6 +59,15 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    // The two updates hubs became one on 3 Dec 2026: "Roblox updates this week" is
+    // now the first section of /game-updates. 301, because the move is permanent and
+    // the old address was in the sitemap; the fragment lands on that section. This
+    // only runs once the old file is gone from docs/, since Cloudflare serves a
+    // matching file before the worker is ever asked - build_site.py deletes it.
+    if (path === "/roblox-updates" || path === "/roblox-updates.html") {
+      return Response.redirect(url.origin + "/game-updates#this-week", 301);
+    }
+
     // Sign-in may only START on the real site. redirectUri() in auth.js builds the
     // address Roblox is asked to send people back to out of the address the request
     // came in on, so a sign-in begun on the workers.dev test copy asks Roblox to

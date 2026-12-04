@@ -195,7 +195,7 @@ def main():
         }
         vlabel, vcol, vtext, _ = verdict(a)
         pattern = update_pattern(events, a["spikes"], now)
-        # For /roblox-updates: what this game announced in the last 7 days, and
+        # For the This week section of /game-updates: what this game announced in the last 7 days, and
         # whether its usual rhythm puts the next one inside the next three days.
         week_items += [dict(e, game=name, slug=s) for e in (events or [])
                        if now - 7 * 86400 <= e["start"] <= now]
@@ -500,7 +500,6 @@ def main():
             + calendar_html(name, events, now)
             + similar_updates_html(c, cards, latest_update, now)
             + f'<p><a href="/game/{s}">&larr; Back to {html.escape(name)}</a> &middot; '
-              f'<a href="{WEEK_URL}">Every Roblox update this week</a> &middot; '
               f'<a href="{ALL_UPDATES_URL}">All Roblox game updates</a></p>'
             + f'<script>{SHARED_JS}</script>'
             + f'<script>var P={jsdata(pattern)};'
@@ -815,32 +814,27 @@ def main():
                        + '</li>')
         return f'<ul class="evt">{"".join(out)}</ul>' if out else ""
 
+    # ---- the one updates hub: this week first, then every game's update log.
+    # /roblox-updates was a page of its own until 3 Dec 2026 and is now the first
+    # section here; worker/index.js 301s the old address to this one.
     wk_body, wk_n = week_updates_page(week_items, week_expected, cards, now)
-    write("roblox-updates.html", page(
-        seo_title("Roblox Updates This Week: Every New Game Update",
-                  "Roblox Updates This Week", "Roblox Updates"),
-        wk_body,
-        # fit_desc, not clip: clip() cut this one off at "Refreshed..." (2 Dec 2026).
-        fit_desc(f"Every Roblox game update from the last 7 days, newest first: {wk_n} "
-                 f"updates across the games we track.",
-                 ["Plus which games are likely to update next.",
-                  "Refreshed four times a day."], ""),
-        canon=WEEK_URL, noindex=not wk_n, modified=iso_day(now),
-        trail=[("All games", "/"), ("Roblox updates this week", WEEK_URL)]))
-
-    # ---- every game's update log, whether or not it updated this week
-    au_body, au_n, au_schema = all_updates_page(all_upd_rows, now)
+    au_body, au_n, au_schema = all_updates_page(all_upd_rows, now, wk_body, wk_n)
     write("game-updates.html", page(
-        seo_title("All Roblox Game Updates: Every Update Log, Newest First",
-                  "All Roblox Game Updates & Update Logs",
-                  "All Roblox Game Updates"),
+        seo_title("Roblox Game Updates This Week & Every Update Log",
+                  "Roblox Game Updates This Week & Update Logs",
+                  "Roblox Game Updates"),
         au_body,
-        fit_desc(f"Update logs for {au_n} Roblox games, the most recently updated first, "
-                 f"with the date and name of each game's latest update.",
-                 ["Each one lists every update in order."], ""),
-        canon=ALL_UPDATES_URL, noindex=not au_n, modified=iso_day(now),
+        fit_desc(f"Every Roblox game update from the last 7 days, newest first, then "
+                 f"update logs for {au_n} Roblox games.",
+                 ["Each one lists every update in order.",
+                  "Refreshed four times a day."], ""),
+        canon=ALL_UPDATES_URL, noindex=not (au_n or wk_n), modified=iso_day(now),
         schema=[au_schema] if au_n else None,
-        trail=[("All games", "/"), ("All game updates", ALL_UPDATES_URL)]))
+        trail=[("All games", "/"), ("Game updates", ALL_UPDATES_URL)]))
+    # The old file is at the top level, which prune() never touches, and Cloudflare
+    # serves a file before the worker runs - so while it existed the 301 could not.
+    if os.path.exists(f"{OUT}/roblox-updates.html"):
+        os.remove(f"{OUT}/roblox-updates.html")
 
     write("events.html", page(
         seo_title("Roblox Events Today & Next: Game Events Calendar",
@@ -1047,8 +1041,7 @@ def main():
     for u in [u for _, _, u in TABS if u not in ("/", "/popular")]:
         pages.append((u, "0.7", today))
     pages.append(("/busiest-hours", "0.8", today))
-    pages.append((WEEK_URL, "0.8", today))
-    if au_n:
+    if au_n or wk_n:
         pages.append((ALL_UPDATES_URL, "0.8", today))
     # Only the category pages that are not thin (see CAT_MIN_GAMES), plus their hub.
     pages += [(u, "0.7", today) for u in cat_index]
@@ -1124,8 +1117,8 @@ def main():
             ("/trending", "Trending games", "trending up down this week"),
             ("/growing", "Growing games", "growing rising new"),
             ("/shrinking", "Shrinking games", "shrinking falling dying dead"),
-            ("/roblox-updates", "Roblox updates this week", "new updates this week patch"),
-            ("/game-updates", "All game updates", "updates update log patch notes changelog"),
+            ("/game-updates", "Game updates",
+             "updates this week new update log patch notes changelog"),
             ("/this-week", "This week in numbers", "this week weekly recap numbers"),
             ("/events", "Event calendar", "events calendar upcoming"),
             ("/compare", "Compare games", "compare vs versus side by side"),
