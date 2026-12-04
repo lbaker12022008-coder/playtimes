@@ -139,9 +139,7 @@ __ABOUT__
 <div id="byhour" class="card"><h2>__NAME__ player numbers by hour</h2><div class="days" id="days"></div>
 <p id="dtxt" class="mut small"></p><div class="bars" id="bars"></div>
 <div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span></div>
-<p class="readout" id="readout"></p>
-<p class="gkey mut small"><span class="kline"></span>A typical day, from all our readings
-<span class="kdot"></span>Real readings, <span id="gkeyd">from the most recent day like this</span></p></div>
+<p class="readout" id="readout"></p></div>
 <div id="dead" class="card rise3"><h2>Is __NAME__ dead?</h2>
 __SPARK__<div class="verdict">
 <span class="vbadge" style="background:__VCOL__">__VLABEL__</span><p style="margin:0;flex:1 1 240px">__VTEXT__</p></div>__DEADMORE__</div>

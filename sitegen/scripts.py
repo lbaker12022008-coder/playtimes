@@ -514,22 +514,14 @@ function nowDay(){return (new Date().getDay()+6)%7}
    spread over 865, which reads as a gentle curve whatever the numbers do. Height is
    half of why a day now looks like a day; graphRange() is the other half. Keep the
    two in step with graphCursor, which repeats H and would float off the line. */
-function dayGraph(vals,R,label,hue,real){
+function dayGraph(vals,R,label,hue){
 var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top;
 var rng=(R.c-R.f)||1;
 var x=function(i){return P+i*(W-P*2)/23},y=function(v){return bot-((v-R.f)/rng)*span};
 var runs=[],cur=[];
 for(var i=0;i<24;i++){if(vals[i]==null){if(cur.length)runs.push(cur);cur=[]}else cur.push(i)}
 if(cur.length)runs.push(cur);
-var line='',wash='',dots='',hits='',rdots='';
-/* Real readings, if given: [hour as a fraction, players, label]. The typical line
-   puts hour h at x(h) and stands for the whole of h:00 to h:59, so a reading is
-   drawn half an hour earlier than its clock time - 3:30 sits exactly on 3 o'clock's
-   point - and clamped to the box at either end of the day. */
-(real||[]).forEach(function(p){
-var hx=Math.max(0,Math.min(23,p[0]-0.5));
-rdots+='<circle class="rdot" cx="'+x(hx).toFixed(1)+'" cy="'+y(p[1]).toFixed(1)+
-'" r="3.2" fill="var(--alt)"/>'});
+var line='',wash='',dots='',hits='';
 runs.forEach(function(r){
 var d=r.map(function(i,n){return (n?'L':'M')+x(i).toFixed(1)+' '+y(vals[i]).toFixed(1)}).join(' ');
 line+=d+' ';
@@ -557,7 +549,7 @@ Math.round(R.f).toLocaleString()+'</text>'+
 '<path d="'+wash+'" fill="url(#wash)"/>'+
 '<path d="'+line+'" fill="none" stroke="var(--'+hue+')" stroke-width="2.5" '+
 'vector-effect="non-scaling-stroke" '+
-'stroke-linejoin="round" stroke-linecap="round"/>'+dots+rdots+
+'stroke-linejoin="round" stroke-linecap="round"/>'+dots+
 '<g class="cursor" opacity="0"><line y1="'+top+'" y2="'+bot+'" stroke="var(--ink)" '+
 'stroke-width="1.5" stroke-dasharray="4 4"/><circle r="6.5" fill="var(--ink)" '+
 'stroke="var(--'+hue+')" stroke-width="2.5" class="lockdot"/></g></svg>'}
@@ -565,14 +557,7 @@ Math.round(R.f).toLocaleString()+'</text>'+
 /* Lets people drag or click along a graph to read off any hour. Works with a mouse,
    a finger, and the arrow keys, and falls back to doing nothing if the browser
    cannot measure the svg. The readout element is optional. */
-function graphCursor(svg,out,vals,R,real,rlab){
-real=real||[];
-/* The real reading to name for hour i: the one nearest the middle of that hour. */
-function realAt(i){var best=null;real.forEach(function(p){
-if(Math.floor(p[0])!==i)return;
-if(!best||Math.abs(p[0]-i-0.5)<Math.abs(best[0]-i-0.5))best=p});return best}
-function realTxt(p){return ' &middot; <span class="rtxt">'+rlab+' '+p[2]+': <b>'+
-p[1].toLocaleString()+'</b></span>'}
+function graphCursor(svg,out,vals,R){
 if(!svg)return;
 /* H must match dayGraph's, or the crosshair floats off the line. */
 var W=720,H=320,P=14,top=16,bot=H-26,span=bot-top,rng=(R.c-R.f)||1;
@@ -586,12 +571,6 @@ var last=-1;
 for(var li=23;li>=0;li--){if(vals[li]!=null){last=li;break}}
 function rest(){
 if(!out)return;
-/* At rest it names the newest real reading of the day shown, when there is one:
-   it is a fact rather than an estimate, and for today it is the latest thing we
-   know. Never "now" - the page can be a few hours old. */
-if(real.length){var p=real[real.length-1];
-out.innerHTML='<span class="rtxt">'+(rlab==='today'?'Newest reading':'Last reading')+
-', '+rlab+' '+p[2]+': <b>'+p[1].toLocaleString()+'</b> players</span>';return}
 out.innerHTML=last<0?'':'<b>'+fmt(last)+'</b> &middot; about <b>'+
 vals[last].toLocaleString()+'</b> players'}
 var gLastMouse=null;
@@ -602,9 +581,7 @@ var x=P+i*(W-P*2)/23,y=bot-((vals[i]-R.f)/rng)*span;
 line.setAttribute('x1',x);line.setAttribute('x2',x);
 dot.setAttribute('cx',x);dot.setAttribute('cy',y);
 g.setAttribute('opacity','1');
-var rp=realAt(i);
-var txt='<b>'+fmt(i)+'</b> &middot; typically <b>'+vals[i].toLocaleString()+'</b>'+
-(rp?realTxt(rp):' players');
+var txt='<b>'+fmt(i)+'</b> &middot; about <b>'+vals[i].toLocaleString()+'</b> players';
 if(out)out.innerHTML=txt;
 if(gLastMouse)tipShow(txt,gLastMouse[0],gLastMouse[1],svg)}
 function fromX(clientX){
@@ -763,19 +740,6 @@ else $('pattern').innerHTML='Updates usually arrive on a <b>'+DAY[pd]+'</b>'+eve
 '. Worked out from the last '+P.n+' updates and busy days.'}"""
 
 GAME_JS = """var M=__DATA__,L=toLocal(M),B=bands(L),nd=nowDay(),nh=new Date().getHours();
-/* Real readings from the last 8 days, as dates in the visitor's own clock. */
-var RD=__REAL__,RS=[];
-for(var ri=0;ri<RD.r.length;ri+=2)RS.push([new Date((RD.t+RD.r[ri]*60)*1000),RD.r[ri+1]]);
-var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function hmm(t){var h=t.getHours(),m=t.getMinutes();
-return (h%12||12)+':'+(m<10?'0':'')+m+(h<12?' AM':' PM')}
-/* The most recent day that is weekday d, today included, and every reading on it. */
-function realFor(d){var day=new Date();day.setHours(12,0,0,0);
-day.setDate(day.getDate()-((nd-d+7)%7));
-var pts=[];RS.forEach(function(p){var t=p[0];
-if(t.getFullYear()===day.getFullYear()&&t.getMonth()===day.getMonth()&&t.getDate()===day.getDate())
-pts.push([t.getHours()+t.getMinutes()/60,p[1],hmm(t)])});
-return {pts:pts,lab:d===nd?'today':DAY[d].slice(0,3)+' '+day.getDate()+' '+MON[day.getMonth()]}}
 var best=null,worst=null,dayq=null;
 for(var d=0;d<7;d++)for(var h=0;h<24;h++){var v=L[d][h];if(v==null)continue;
 if(!best||v<best[2])best=[d,h,v];if(!worst||v>worst[2])worst=[d,h,v];
@@ -821,16 +785,9 @@ b.setAttribute('aria-pressed',i==d)});
 var lo=null,hi=null;
 for(var h=0;h<24;h++){var v=L[d][h];if(v==null)continue;
 if(!lo||v<lo[1])lo=[h,v];if(!hi||v>hi[1])hi=[h,v]}
-var R=graphRange(B),RF=realFor(d);
-/* A real day can go above the busiest typical hour - an update, a sale - and a dot
-   drawn off the top of the box would hide exactly the reading worth seeing. So the
-   scale stretches to fit the real readings too, and its labels say so. */
-RF.pts.forEach(function(p){var pad=(R.c-R.f)*.06;
-if(p[1]>R.c-pad)R.c=p[1]+pad;if(p[1]<R.f+pad)R.f=Math.max(0,p[1]-pad)});
-$('bars').innerHTML=dayGraph(L[d],R,DAY[d]+': players through the day','acc',RF.pts);
-graphCursor($('bars').querySelector('.graph'),$('readout'),L[d],R,RF.pts,RF.lab);
-$('gkeyd').textContent=RF.pts.length?RF.lab+' ('+RF.pts.length+' readings)':
-'none for '+RF.lab+' yet';
+var R=graphRange(B);
+$('bars').innerHTML=dayGraph(L[d],R,DAY[d]+': players through the day','acc');
+graphCursor($('bars').querySelector('.graph'),$('readout'),L[d],R);
 /* The axis does not start at zero, and that still has to be said or the shape
    overstates the swing - it is said ON the graph now, as the two numbers its top
    and bottom stand for, rather than as a sentence underneath it. */
