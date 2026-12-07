@@ -615,6 +615,20 @@ Setting it up, and what to do if it ever breaks:
   a day Google reports nothing for really did have no clicks, rather than being a day
   we failed to record.
 
+#### Google Analytics tab (6 Dec 2026, owner's request)
+`worker/ga.js` reads GA4 property **567374318** (measurement id `G-EBS7M6JTNP`, loaded
+by Tag Manager `GTM-542NHRGP` only after a visitor presses Allow - see
+`sitegen/feat_consent.py`) through the Google Analytics Data API, and the dashboard's
+**Analytics** tab draws it. It reuses the Search Console service account and
+`accessToken(env, scope)` from `gsc.js`, so there is no second key. The cron fetches
+at most hourly into `admin_meta.ga_data`; "Fetch again" posts `/admin/ga`.
+- **Every figure is visitors who pressed Allow, never all traffic**, and the tab says
+  so. The site's own page-view counter on Traffic stays the full count.
+- **Two setup steps live outside the repo**: the Google Analytics Data API enabled in
+  the Cloud project, and the service account added as a **Viewer** under Admin,
+  Property access management. A 403 names both.
+- `GA_PROPERTY` (a Cloudflare variable) overrides the id without a code change.
+
 #### Exports, insights and Search Console
 - **`worker/export.js`** writes CSVs that honour the dashboard's window and borrow
   `adminData`'s payload, so a download cannot disagree with the screen it came from.

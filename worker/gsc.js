@@ -73,12 +73,12 @@ async function importKey(pem) {
   );
 }
 
-async function accessToken(env) {
+export async function accessToken(env, scope = SCOPE) {
   const head = b64url(utf8(JSON.stringify({ alg: "RS256", typ: "JWT" })));
   const iat = now();
   const claims = b64url(utf8(JSON.stringify({
     iss: env.GSC_CLIENT_EMAIL,
-    scope: SCOPE,
+    scope,
     aud: TOKEN_URL,
     /* Google rejects anything over an hour. Fifty minutes leaves room for clock skew
        at both ends. */

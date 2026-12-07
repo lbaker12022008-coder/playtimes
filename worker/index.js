@@ -26,6 +26,7 @@ import {
 import { buildInsights } from "./insights.js";
 import { buildExport, csvResponse } from "./export.js";
 import { maybeSyncGsc, readGsc, refreshGsc } from "./gsc.js";
+import { maybeSyncGa, readGa, refreshGa } from "./ga.js";
 import { dashboardBody } from "./admin_ui.js";
 import { readFeed } from "./feed.js";
 import { handleLiveBadge } from "./livebadge.js";
@@ -113,6 +114,7 @@ export default {
       if (path === "/admin/data") return await adminData(request, env);
       if (path === "/admin/sync" && request.method === "POST") return await syncNow(request, env);
       if (path === "/admin/gsc" && request.method === "POST") return await gscNow(request, env);
+      if (path === "/admin/ga" && request.method === "POST") return await gaNow(request, env);
       if (path === "/admin/hide-ids" && request.method === "POST") return await setHiddenIds(request, env);
       if (path === "/admin/export") return await exportCsv(request, env);
       const signIn = await handleAuth(request, env, path);
@@ -182,6 +184,13 @@ export default {
       if (g && g.ok) console.log("search console synced", JSON.stringify(g));
     } catch (err) {
       console.error("search console sync failed", err && err.stack || err);
+    }
+    /* Google Analytics, at most hourly, in its own try for the same reason. */
+    try {
+      const a = await maybeSyncGa(env);
+      if (a && a.ok) console.log("analytics synced", JSON.stringify(a));
+    } catch (err) {
+      console.error("analytics sync failed", err && err.stack || err);
     }
   }
 };
@@ -434,6 +443,15 @@ async function setHiddenIds(request, env) {
   return json({ ok: true, hidden: clean.length });
 }
 
+/** Fetch Google Analytics now rather than waiting for the hourly sync. Admin-only. */
+async function gaNow(request, env) {
+  if (!(await loggedIn(request, env))) return json({ error: "Not logged in" }, 401);
+  const origin = request.headers.get("origin");
+  if (origin && new URL(origin).host !== new URL(request.url).host) return json({ error: "Blocked" }, 403);
+  const out = await refreshGa(env);
+  return json(out, out.ok ? 200 : 502);
+}
+
 /** Fetch Search Console now rather than waiting for the daily sync. Admin-only. */
 async function gscNow(request, env) {
   if (!(await loggedIn(request, env))) return json({ error: "Not logged in" }, 401);
@@ -684,6 +702,8 @@ async function adminData(request, env) {
        "the secrets are not set yet" carrying its own setup steps - so the panel can
        explain itself rather than look broken before the owner has done their part. */
     gsc: await readGsc(env),
+    /* Google Analytics, for visitors who pressed Allow on the cookie box only. */
+    ga: await readGa(env),
     /* Where a day starts, and the first day counted that way, so the dashboard can
        name the timezone and own up to the older rows without hardcoding either. */
     zone: { name: ZONE, from: ZONE_FROM, today },

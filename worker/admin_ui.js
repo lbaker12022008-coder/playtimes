@@ -259,6 +259,7 @@ const TABS = [
   ["games", "Games"],
   ["system", "System"],
   ["search", "Search"],
+  ["analytics", "Analytics"],
   ["people", "People"],
   ["checklist", "Checklist"]
 ];
@@ -1444,6 +1445,89 @@ function pSearch() {
       'not record a device for anybody, and this does not come from our visitors.</p></div></div>' : '');
 }
 
+/* ==================================================================== ANALYTICS */
+/* Google Analytics 4, through worker/ga.js. Only visitors who pressed Allow on the
+   cookie box are in it, so it is always lower than real traffic, and it says so. */
+function gaSeries() {
+  var a = D.ga || {};
+  if (a.state !== 'ok') return [];
+  /* Google leaves out days with nobody on them; fill those with zero between the
+     first and last day it answered for, so the line is not joined across a gap. */
+  var got = {}, out = [], rows = a.daily || [];
+  rows.forEach(function (r) { got[r.date] = r.users; });
+  if (!rows.length) return out;
+  var from = Date.parse(rows[0].date + 'T00:00:00Z'), to = Date.parse(rows[rows.length - 1].date + 'T00:00:00Z');
+  if (!from || !to || to < from) return rows.map(function (r) { return { day: r.date, n: r.users }; });
+  for (var d = from; d <= to; d += 864e5) {
+    var k = new Date(d).toISOString().slice(0, 10);
+    out.push({ day: k, n: got[k] || 0 });
+  }
+  return out;
+}
+
+function pAnalytics() {
+  var a = D.ga || {};
+  var head = '<h2 class="vh">Analytics</h2>';
+  var btn = function (label, cls) {
+    return '<div class="tools"><button class="btn' + (cls || '') + '" id="gago" type="button">' +
+      label + '</button><span class="mut small" id="gamsg">';
+  };
+  if (a.state === 'not_configured') {
+    return head + '<div class="card"><h2>Not connected</h2><p class="mut small">Google ' +
+      'Analytics uses the same Google service account as Search Console, and that is not ' +
+      'set up yet. Connect Search Console first (see the Search tab).</p></div>';
+  }
+  if (a.state === 'never_fetched' || a.state === 'error') {
+    return head + btn('Fetch now') + '</span></div>' +
+      '<div class="card"><h2>' + (a.state === 'error' ? 'Google refused' : 'Not fetched yet') +
+      '</h2><p class="mut small">' + (a.error ? esc(a.error)
+        : 'Figures arrive on the next hourly sync, or press Fetch now.') + '</p></div>';
+  }
+  var t = a.totals || {};
+  var mins = Math.floor((t.avgSession || 0) / 60), sec = Math.round((t.avgSession || 0) % 60);
+  var series = gaSeries();
+  var list = function (title, items, hue, unit) {
+    return '<div class="card"><h2>' + title + '</h2>' + (items && items.length ? barRows(items.map(function (x) {
+      return { label: x.label || '(not set)', v: x.n, right: num(x.n) + ' ' + unit };
+    }), hue) : '<p class="mut small">Nothing yet.</p>') + '</div>';
+  };
+  return head +
+    btn('Fetch again', ' ghost') + 'Last 30 days, read ' + ago(a.fetched) +
+    '. Updates about once an hour.</span></div>' +
+    (a.error ? '<p class="flag">The last refresh failed, so these are older figures: ' + esc(a.error) + '</p>' : '') +
+    '<p class="flag">Only visitors who pressed <b>Allow</b> on the cookie box are counted here, ' +
+    'so these numbers are always lower than your real traffic. Days are cut in the timezone ' +
+    'set on your Google Analytics property.</p>' +
+    '<div class="cards">' +
+    kpi({ label: 'On the site now', value: a.realtime === null || a.realtime === undefined ? 'no data' : num(a.realtime),
+      change: null, why: 'Visitors active in the last 30 minutes, as of the last fetch. Press Fetch again for a fresh count.' }) +
+    kpi({ label: 'Visitors', value: num(t.users), change: null,
+      why: 'Google Analytics active users over the last 30 days, among people who allowed cookies.' }) +
+    kpi({ label: 'New visitors', value: num(t.newUsers), change: null,
+      why: 'Visitors Google had not seen on this site before, in the same 30 days.' }) +
+    kpi({ label: 'Visits', value: num(t.sessions), change: null,
+      why: 'Sessions: one visit can include several pages.' }) +
+    kpi({ label: 'Page views', value: num(t.views), change: null,
+      why: 'Pages opened by visitors who allowed cookies.' }) +
+    kpi({ label: 'Average visit', value: mins + 'm ' + sec + 's', change: null,
+      why: 'Google Analytics average session duration.' }) +
+    kpi({ label: 'Engaged visits', value: ((t.engagement || 0) * 100).toFixed(0) + '%', change: null,
+      why: 'Share of visits Google counts as engaged: over 10 seconds, or 2+ pages, or a key event.' }) +
+    '</div>' +
+    (series.length ? '<div class="sec"><h2>Visitors per day</h2><div class="card">' +
+      lineChart('gachart', series, 'acc', true) +
+      '<p class="readout" id="garead">Drag across the chart to read a day.</p></div></div>' : '') +
+    '<div class="row2">' +
+    '<div class="card"><h2>Most viewed pages</h2>' + ((a.pages || []).length ? barRows((a.pages || []).slice(0, 15).map(function (p) {
+      return { label: p.path, v: p.views, right: num(p.views) + ' views' };
+    })) : '<p class="mut small">Nothing yet.</p>') + '</div>' +
+    list('How people found the site', a.channels, 'alt', 'visits') + '</div>' +
+    '<div class="row2">' +
+    list('Sites and sources', a.sources, '', 'visits') +
+    list('Countries', a.countries, 'alt', 'visitors') + '</div>' +
+    '<div class="row2">' + list('Devices', a.devices, '', 'visitors') + '<div></div></div>';
+}
+
 /* ======================================================================= PEOPLE */
 function pPeople() {
   var p = D.people || {};
@@ -1587,7 +1671,7 @@ function gscSeries() {
 
 var RENDER = {
   overview: pOverview, traffic: pTraffic, games: pGames,
-  system: pSystem, search: pSearch, people: pPeople, checklist: pChecklist
+  system: pSystem, search: pSearch, analytics: pAnalytics, people: pPeople, checklist: pChecklist
 };
 
 function paint() {
@@ -1624,7 +1708,8 @@ function wirePanel() {
   [['ovchart', 'ovread', D.range.views.series, 'page view', ZLBL],
    ['trchart', 'trread', D.range.views.series, 'page view', ZLBL],
    ['gschart', 'gsread', gscSeries(), 'click', ''],
-   ['ovgsc', 'ovgsread', gscSeries(), 'click', '']
+   ['ovgsc', 'ovgsread', gscSeries(), 'click', ''],
+   ['gachart', 'garead', gaSeries(), 'visitor', '']
   ].forEach(function (x) {
     var svg = document.getElementById(x[0]), out = document.getElementById(x[1]);
     if (svg && out && x[2] && x[2].length) chartCursor(svg, out, x[2], x[3], x[4]);
@@ -1746,6 +1831,19 @@ function wirePanel() {
         return load();
       })
       .catch(function () { if (msg) msg.textContent = 'That did not work.'; rs.disabled = false; });
+  };
+
+  var ga = $('#gago');
+  if (ga) ga.onclick = function () {
+    ga.disabled = true;
+    var msg = $('#gamsg');
+    if (msg) msg.textContent = 'Asking Google' + '…';
+    fetch('/admin/ga', { method: 'POST' }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok && msg) msg.textContent = j.error || 'That did not work.';
+        return load();
+      })
+      .catch(function () { if (msg) msg.textContent = 'That did not work.'; ga.disabled = false; });
   };
 
   var gg = $('#gscgo');
