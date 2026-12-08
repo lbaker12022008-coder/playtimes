@@ -26,8 +26,14 @@ def robots_meta(noindex=False):
     "max-snippet:-1" lets it quote as much of the page as it likes. Neither has any
     effect while the whole site is on noindex.
     """
-    if NOINDEX or noindex:
+    # The whole site switched off is noindex,nofollow. A single page kept on the
+    # site for visitors but left out of Google (a questions page, a thin events or
+    # passes page) is noindex,FOLLOW: its links to the game and updates pages still
+    # count, which is the point of keeping the page at all (8 Dec 2026).
+    if NOINDEX:
         return '<meta name="robots" content="noindex,nofollow">'
+    if noindex:
+        return '<meta name="robots" content="noindex,follow">'
     return ('<meta name="robots" content="index,follow,max-image-preview:large,'
             'max-snippet:-1,max-video-preview:-1">')
 
