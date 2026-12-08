@@ -102,7 +102,8 @@ def event_habits(name, events, now):
                  if e.get("end") and 0 < e["end"] - e["start"] <= 60 * 86400)
     if len(dur) >= 4:
         h = dur[len(dur) // 2]
-        how = (f"about {round(h)} hours" if h < 36 else
+        how = ("about an hour" if h < 1.5 else
+               f"about {round(h)} hours" if h < 36 else
                "about a week" if 6 * 24 <= h <= 8 * 24 else
                f"about {round(h / 24)} days")
         bits.append(f'Each one usually runs for <b>{how}</b>.')
@@ -193,7 +194,7 @@ def next_update(pattern, now):
     return t.timestamp()
 
 
-def updates_html(name, events, meta, spikes, now, pattern=None):
+def updates_html(name, events, meta, spikes, now, pattern=None, impact=None, top=True):
     """A game's changelog: finished events (creators use them as one) plus spikes.
 
     Anything still running or still to come belongs on the calendar instead, so the
@@ -207,7 +208,9 @@ def updates_html(name, events, meta, spikes, now, pattern=None):
     past = [e for e in (events or []) if (e["end"] or e["start"] + 86400) < now]
     past.sort(key=lambda e: -e["start"])
     parts = []
-    nxt = next_update(pattern, now)
+    # top=False is the updates page itself, which answers "when is the next one"
+    # in its own card above this one (next_update_card), so it is not said twice.
+    nxt = next_update(pattern, now) if top else None
     if nxt:
         at = (f'{when(nxt)} around {hour12(pattern["hour"])} UTC'
               if pattern.get("hour") is not None else when(nxt))
@@ -217,7 +220,7 @@ def updates_html(name, events, meta, spikes, now, pattern=None):
                      + (f', roughly every {pattern["every"]} days' if pattern.get("every") else '')
                      + f', going by the last {pattern["n"]} updates and busy days. That is a '
                      f'pattern, not an announcement: the creators can always change it.</p>')
-    if meta and meta.get("updated"):
+    if top and meta and meta.get("updated"):
         parts.append(f'<p>The creators last changed something in the game <b>{ago(meta["updated"], now)}</b> '
                      f'({when(meta["updated"])}).</p>')
     if past:
@@ -267,7 +270,7 @@ def updates_html(name, events, meta, spikes, now, pattern=None):
             desc = clean_desc(e.get("description") or "")
             if len(desc) > 900:
                 desc = desc[:900].rsplit(" ", 1)[0] + "\u2026"
-            body = ""
+            body = impact_line((impact or {}).get(e["start"]))
             if says_something(e.get("subtitle") or ""):
                 body += f'<p class="csub">{html.escape(e["subtitle"])}</p>'
             if says_something(desc):
@@ -287,6 +290,7 @@ def updates_html(name, events, meta, spikes, now, pattern=None):
                  if told > opened > 0 else
                  f' Open any of the {told} with a triangle to read what the creators said.'
                  if told else '')
+        parts.append(impact_summary(name, impact))
         parts.append(f'<h3>Every {html.escape(name)} update in order</h3>'
                      f'<p class="mut small">All {len(past)} updates and events the creators '
                      f'have put on Roblox, newest first. Number 1 is the first we know of, from '
@@ -321,7 +325,8 @@ def updates_html(name, events, meta, spikes, now, pattern=None):
         return ""
     # The rhythm line is filled in by the page itself, in the visitor's timezone.
     return (f'<div class="card"><h2>{html.escape(name)} changelog</h2>'
-            f'<p id="pattern" class="mut small"></p>{"".join(parts)}</div>')
+            + ('<p id="pattern" class="mut small"></p>' if top else '')
+            + f'{"".join(parts)}</div>')
 
 
 def update_pattern(events, spikes, now):
@@ -358,6 +363,231 @@ def update_pattern(events, spikes, now):
         if med <= 31:
             every = int(med)
     return {"wd": wd, "hour": hour, "every": every, "n": len(weekdays)}
+
+
+# ------------------------------------------------- what updates did to players
+# "Did the update bring players back?" is the question a changelog cannot answer
+# on its own, and our readings can - up to a point. For each past update we
+# compare the first 24 hours after it started with the SAME 24 hours one week
+# earlier, which takes the time of day and the day of the week out of it.
+#
+# Three things keep this honest:
+#   - Hour by hour, not reading by reading. The collector's rate is uneven (6
+#     readings one day, 104 another), so each hour's readings are averaged first
+#     and only hours we saw in BOTH windows are compared. Fewer than
+#     IMPACT_MIN_HOURS shared hours and the update is skipped.
+#   - The game's own drift is allowed for in the summary. A game growing 30% a
+#     week would make every update look like a 1.3x jump, so `adj` divides out
+#     the week-on-week change of the seven days before the update. The per-update
+#     line shows the plain observed number and mentions the drift when it is big.
+#   - It is correlation. Updates overlap, the week before may have had an update
+#     of its own (said so when it did), and a video or a holiday moves players
+#     too. Nothing here says an update CAUSED anything.
+import bisect
+
+IMPACT_MIN_HOURS = 12      # shared hours needed in the two 24-hour windows
+IMPACT_MIN_TREND_H = 72    # shared hours needed in the two weeks for the drift
+IMPACT_SUMMARY_MIN = 5     # measurable updates before a summary is written
+
+
+def update_impact(rows, events, now):
+    """{event start: {"ratio", "adj", "trend", "prev"}} for updates we can measure.
+
+    `rows` is the game's (ts, playing) readings in time order. `ratio` is what we
+    saw: players in the first 24 hours against the same hours a week before.
+    `trend` is the game's week-on-week change going into the update (None when we
+    cannot tell), and `adj` is ratio / trend, or the ratio itself without one.
+    `prev` is true when another update started in the comparison day.
+    """
+    if not rows or not events:
+        return {}
+    ts = [r[0] for r in rows]
+
+    def hourly(t0, hours):
+        out = {}
+        for t, p in rows[bisect.bisect_left(ts, t0):bisect.bisect_left(ts, t0 + hours * 3600)]:
+            out.setdefault(int((t - t0) // 3600), []).append(p)
+        return {h: sum(v) / len(v) for h, v in out.items()}
+
+    starts = [e["start"] for e in events]
+    res = {}
+    for e in events:
+        s = e["start"]
+        if s + 86400 > now or (e["end"] or s + 86400) >= now:
+            continue                      # still running, or its first day not over
+        after, before = hourly(s, 24), hourly(s - 7 * 86400, 24)
+        common = [h for h in after if h in before and before[h] > 0]
+        if len(common) < IMPACT_MIN_HOURS:
+            continue
+        ratio = ((sum(after[h] for h in common) / len(common))
+                 / (sum(before[h] for h in common) / len(common)))
+        wk1, wk0 = hourly(s - 7 * 86400, 168), hourly(s - 14 * 86400, 168)
+        both = [h for h in wk1 if h in wk0 and wk0[h] > 0]
+        trend = None
+        if len(both) >= IMPACT_MIN_TREND_H:
+            trend = sum(wk1[h] for h in both) / sum(wk0[h] for h in both)
+        prev = any(s - 7 * 86400 <= o < s - 6 * 86400 for o in starts if o != s)
+        res[s] = {"ratio": ratio, "trend": trend, "prev": prev,
+                  "adj": ratio / trend if trend else ratio}
+    return res
+
+
+def ratio_words(r, what="players"):
+    """1.3 -> '30% more players than'; 2.5 -> '2.5 times as many players as'."""
+    if r >= 1.5:
+        return f"{r:.1f} times as many {what} as"
+    if r > 1.1:
+        return f"{round((r - 1) * 100)}% more {what} than"
+    if r >= 0.9:
+        return f"about as many {what} as"
+    return f"{round((1 - r) * 100)}% fewer {what} than"
+
+
+def impact_line(m):
+    """The observation under one update in the list, or "" when we cannot measure it."""
+    if not m:
+        return ""
+    out = (f'In its first 24 hours we saw <b>{ratio_words(m["ratio"])}</b> in the same '
+           f'hours a week before.')
+    t = m["trend"]
+    if t and t >= 1.15:
+        out += f' The game was already growing, by about {round((t - 1) * 100)}% a week.'
+    elif t and t <= 0.85:
+        out += f' The game was already shrinking, by about {round((1 - t) * 100)}% a week.'
+    if m["prev"]:
+        out += ' A week before, another update had just started too.'
+    return f'<p class="small mut">{out}</p>'
+
+
+def impact_summary(name, impact):
+    """A short section summing up impact_line, only from IMPACT_SUMMARY_MIN updates."""
+    vals = sorted(m["adj"] for m in (impact or {}).values())
+    if len(vals) < IMPACT_SUMMARY_MIN:
+        return ""
+    up = sum(1 for v in vals if v > 1.1)
+    down = sum(1 for v in vals if v < 0.9)
+    mid = vals[len(vals) // 2]
+    n = html.escape(name)
+    return (f'<h3>What updates did to the {n} player count</h3>'
+            f'<p>We have player counts for the first day of <b>{len(vals)}</b> of these '
+            f'updates. We compared each first day with the same day a week before. '
+            f'After <b>{up}</b> of them the game was busier. After <b>{down}</b> it was '
+            f'quieter. After the other {len(vals) - up - down} it was about the same.</p>'
+            f'<p class="mut small">This allows for whether the game was already growing '
+            f'or shrinking. The middle result was {ratio_words(mid)} the week before. '
+            f'It shows what happened around each update, not that the update caused it. '
+            f'A holiday, a video or another game can move players too. The line under '
+            f'each update below says what we saw for that one.</p>')
+
+
+def utc_at(ts):
+    """'Fri 11 Dec at 7:00 PM UTC'. The browser rewrites it in local time (data-lt)."""
+    d = datetime.fromtimestamp(ts, timezone.utc)
+    return (f'<span data-lt="{int(ts)}">{when(ts)} at {d.hour % 12 or 12}:{d.minute:02d} '
+            f'{"AM" if d.hour < 12 else "PM"} UTC</span>')
+
+
+def next_update_card(name, s, events, pattern, meta, now, events_page=False):
+    """The answer to "when is the next <game> update?", at the top of the page.
+
+    Search Console, Nov 2026: about a thousand impressions a month for "when is the
+    next dandys world update", "fisch update time" and the like, at position 6-8,
+    and not one click - the page answered it a long way down, inside the
+    changelog card. So it is the first card now, in plain HTML, in this order:
+    what the creators have ANNOUNCED (a fact), the latest update (a fact), then the
+    usual rhythm (our guess, and it says so). Times are written in UTC and the
+    browser rewrites them on the reader's clock.
+    """
+    n = html.escape(name)
+    evs = events or []
+    started = sorted((e for e in evs if e["start"] <= now), key=lambda e: -e["start"])
+    ahead = sorted((e for e in evs if e["start"] > now), key=lambda e: e["start"])
+    out = []
+    if ahead:
+        e = ahead[0]
+        kind = event_kind(e.get("category"))
+        out.append(f'<p>The next one is already on the Roblox calendar. '
+                   f'<b>{html.escape(e["title"])}</b>'
+                   + (f' ({html.escape(kind.lower())})' if kind else '')
+                   + f' starts on <b>{utc_at(e["start"])}</b>.</p>'
+                   f'<p class="nextline">It starts in <span class="cd" '
+                   f'data-at="{int(e["start"])}" data-done="moments"></span></p>')
+        if len(ahead) > 1 and events_page:
+            out.append(f'<p class="small"><a href="/events/{s}">See all {len(ahead)} '
+                       f'announced {n} events</a></p>')
+    if started:
+        e = started[0]
+        running = (e["end"] or e["start"] + 86400) >= now
+        out.append(f'<p>The latest update was <b>{html.escape(e["title"])}</b>. It started on '
+                   f'<b>{when(e["start"])}</b>, {ago(e["start"], now)}'
+                   + (', and it is still running.' if running else '.') + '</p>')
+    if meta and meta.get("updated"):
+        out.append(f'<p class="mut small">Roblox says the creators last changed something '
+                   f'in the game {ago(meta["updated"], now)} ({when(meta["updated"])}).</p>')
+    if pattern:
+        day = DAYS[pattern["wd"]]
+        hr = (f' around <b>{hour12(pattern["hour"])} UTC</b>'
+              if pattern.get("hour") is not None else '')
+        every = f', about every {pattern["every"]} days' if pattern.get("every") else ''
+        # PATTERN_JS rewrites #pattern on the reader's own clock.
+        out.append(f'<p id="pattern">Updates usually come out on a <b>{day}</b>{hr}{every}.</p>')
+        if not ahead:
+            nxt = next_update(pattern, now)
+            out.append(f'<p>So we expect the next one around <b>{when(nxt)}</b>. That is our '
+                       f'guess from past updates. The creators have not promised it.</p>'
+                       + next_update_line())
+        else:
+            out.append('<p class="mut small">That is a habit, not a promise. The date the '
+                       'creators announced is the better answer.</p>')
+    elif not ahead:
+        st = sorted(e["start"] for e in evs if e["start"] <= now)
+        gaps = sorted(b - a for a, b in zip(st, st[1:]) if 0 < b - a < 90 * 86400)
+        if not st:
+            out.append(f'<p>We cannot say. The creators of {n} have not put any updates on '
+                       f'Roblox&rsquo;s calendar yet.</p>')
+        elif len(gaps) >= 3:
+            g = gaps[len(gaps) // 2]
+            days = max(1, round(g / 86400))
+            due = st[-1] + g
+            gap_txt = ("about a week" if 6 <= days <= 8 else
+                       f"about {days} day{'s' if days > 1 else ''}")
+            out.append(f'<p>We cannot predict the exact day. The creators do not stick to one '
+                       f'day of the week. Their updates usually come {gap_txt} apart.</p>')
+            if due > now:
+                out.append(f'<p>At that pace the next one would be around <b>{when(due)}</b>. '
+                           f'That is only a guess.</p>')
+            else:
+                out.append(f'<p>It has been {round((now - st[-1]) / 86400)} days since the '
+                           f'last one. That is longer than usual.</p>')
+        else:
+            out.append('<p>We cannot predict the next one yet. We have not seen enough '
+                       'updates to spot a habit.</p>')
+    return (f'<div class="card"><h2>When is the next {n} update?</h2>'
+            f'{updates_bell()}{"".join(out)}</div>')
+
+
+# Rewrites every [data-lt] moment on the reader's own clock. Written without a
+# single backslash, which a Python string would eat (see the note in CLAUDE.md).
+LOCAL_TIME_JS = """Array.prototype.forEach.call(document.querySelectorAll('[data-lt]'),function(el){
+try{var d=new Date(+el.dataset.lt*1000);
+el.textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+
+' at '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+' your time'}catch(x){}});"""
+
+
+def past_events_link(name, s, events, now):
+    """On an events page: where the past ones went (the updates page lists them)."""
+    past = sorted((e for e in (events or []) if (e["end"] or e["start"] + 86400) < now),
+                  key=lambda e: -e["start"])
+    if not past:
+        return ""
+    n = html.escape(name)
+    e = past[0]
+    return (f'<div class="card"><h2>Past {n} events</h2>'
+            f'<p>The most recent one was <b>{html.escape(e["title"])}</b>. It ended on '
+            f'{when(e["end"] or e["start"])}.</p>'
+            f'<p>{"The one past event we know of is" if len(past) == 1 else f"The {len(past)} past events we know of are"} listed '
+            f'in order, with what the creators said about each, on the '
+            f'<a href="/updates/{s}">{n} updates page</a>.</p></div>')
 
 
 def similar(card, cards, n=6):

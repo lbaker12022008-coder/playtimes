@@ -359,7 +359,10 @@ def main():
                 + (f'<p class="small calink"><a href="/events?game={s}">See '
                    f'{html.escape(name)}&rsquo;s events on the calendar</a></p>'
                    if upcoming else "")
-                + cal_b + event_habits(name, events, now),
+                # The past ones are listed on the updates page; this page keeps
+                # what is coming and the habits, and points at the rest.
+                + cal_b + event_habits(name, events, now)
+                + past_events_link(name, s, events, now),
                 play, trail,
                 extra_schema=event_schema(c, upcoming, now),
                 # This page has the events bell on it and the countdown to the next
@@ -465,60 +468,77 @@ def main():
         # latest one, and when the next is likely.
         past_ev = sorted((e for e in (events or []) if (e["end"] or e["start"] + 86400) < now),
                          key=lambda e: -e["start"])
+        started_ev = sorted((e for e in (events or []) if e["start"] <= now),
+                            key=lambda e: -e["start"])
+        ahead_ev = sorted((e for e in (events or []) if e["start"] > now),
+                          key=lambda e: e["start"])
         nxt = next_update(pattern, now)
-        # Ordered by what somebody searching "when is the next X update" actually
-        # wants, because the later ones are the ones that drop out on a long name.
-        # Opens with the next expected update and how many are listed (2 Dec 2026):
-        # those are the two things the searches arriving here ask - "when is the
-        # next X update", "X updates in order" - and the snippet is all they see.
+        # What each past update did to the player count, measured from our own
+        # readings (see update_impact). Read here rather than kept from the first
+        # pass, which would hold every game's readings in memory at once.
+        impact = update_impact(
+            db.execute("SELECT ts,playing FROM samples WHERE universe_id=? ORDER BY ts",
+                       (uid,)).fetchall(), events, now)
+        upd_page = updates_html(name, events, meta, a["spikes"], now, pattern,
+                                impact=impact, top=False)
+        # Facts first, in the order the searches ask them (2 Dec and 8 Dec 2026):
+        # how many updates are listed ("X updates in order", "X update log"), the
+        # latest and its date, then when the next is announced or expected.
         # "Listed", never "all": Roblox's events endpoint only reaches back so far.
         # Never "patch notes": what we list is what the creators announced as
         # events, and we hold no patch notes to claim.
         n_upd = len(past_ev)
         upd_desc = fit_desc(
-            (f"Next update expected {when(nxt)}. " if nxt else "")
-            + (f"{n_upd} {name} updates listed in order." if n_upd > 1
-               else f"Every {name} update in order."),
-            [f"The first is from {when(past_ev[-1]['start'])}." if n_upd > 1 else "",
-             f"Latest: {past_ev[0]['title']} ({when(past_ev[0]['start'])})."
-             if past_ev else ""],
-            "Changelog, update log and player count jumps.")
+            (f"{n_upd} {name} updates listed in order." if n_upd > 1
+             else f"{name} update log, in order."),
+            [f"Latest: {started_ev[0]['title']} ({when(started_ev[0]['start'])})."
+             if started_ev else "",
+             (f"Next on the calendar: {when(ahead_ev[0]['start'])}." if ahead_ev else
+              f"Next update expected {when(nxt)}." if nxt else ""),
+             f"The first is from {when(past_ev[-1]['start'])}." if n_upd > 1 else ""],
+            "Update log and changelog.")
+        has_next = bool(nxt or ahead_ev)
         write(f"updates/{s}.html", page(
-            # "Next Update" only when the page can say when that is likely - it
-            # used to be in the title of pages that never said. "Update Log" is
-            # how a lot of the searches arriving here are worded, and is the
-            # shortest form that still names what the page is.
-            seo_title(*([f"{name} Updates in Order: Changelog & Next Update"] if nxt else [])
-                      + [f"{name} Updates in Order & Changelog",
+            # "Next Update" only when the page can say when that is likely, from an
+            # announced event or the usual rhythm. "Update Log" leads because that
+            # is how most of the searches arriving here are worded; "Updates in
+            # Order" is the other half of them.
+            seo_title(*([f"{name} Update Log: Updates in Order & Next Update",
+                         f"{name} Update Log & Next Update"] if has_next else [])
+                      + [f"{name} Update Log: Updates in Order",
                          f"{name} Updates in Order",
                          f"{name} Update Log",
                          f"{name} Updates"]),
             f'<div class="ghead rise">{thumb(name, c["icon"], icon_alt(name), eager=True)}<div>'
             f'<h1>{html.escape(name)} updates in order</h1>'
-            f'<p class="mut">The {html.escape(name)} changelog: every update and event the '
-            f'creators have announced, when it landed, when the next one is likely, and the '
-            f'days {html.escape(name)}&rsquo;s player count jumped.</p>'
+            f'<p class="mut">The {html.escape(name)} update log: the updates the creators have '
+            f'announced on Roblox, in order, with when the next one is likely and what each did to the '
+            f'player count.</p>'
             f'<div class="actions">{play}<span data-bell="all"></span>'
             f'<button class="fav" id="fav" data-s="{s}" aria-pressed="false">'
             f'&#9734; Save</button></div>'
             f'{game_tabs(s, has, "updates")}</div></div>'
             + checked_line(now)
+            # The answer first: what is announced, the latest one, the usual rhythm.
+            + next_update_card(name, s, events, pattern, meta, now,
+                               events_page=has["events"])
             # The updates calendar on /game-updates, opened on just this game. Only
             # when it has an update inside the calendar's year (feat_calendar.py).
             + (f'<p class="small calink"><a href="{ALL_UPDATES_URL}?game={s}">See '
                f'{html.escape(name)}&rsquo;s updates on the calendar</a></p>'
                if any(now - UPD_MONTHS * 30 * 86400 <= e["start"] <= now for e in (events or []))
                else "")
-            + (upd or '<div class="card"><p class="none">The creators have not announced any '
-                      'updates on Roblox for this game yet, and we have not been watching long '
-                      'enough to spot a jump in players. Check back soon.</p></div>')
-            + calendar_html(name, events, now)
+            + (upd_page or '<div class="card"><p class="none">The creators have not announced any '
+                           'updates on Roblox for this game yet, and we have not been watching long '
+                           'enough to spot a jump in players. Check back soon.</p></div>')
+            # Upcoming events have their own page now; the answer card above names
+            # the next one and links there, so the list is not repeated here.
             + similar_updates_html(c, cards, latest_update, now)
             + f'<p><a href="/game/{s}">&larr; Back to {html.escape(name)}</a> &middot; '
               f'<a href="{ALL_UPDATES_URL}">All Roblox game updates</a></p>'
             + f'<script>{SHARED_JS}</script>'
             + f'<script>var P={jsdata(pattern)};'
-            + PATTERN_JS + 'ptCountdowns();</script>'
+            + PATTERN_JS + LOCAL_TIME_JS + 'ptCountdowns();</script>'
             + f'<script>window.PT_GAME={jsdata({"s": s, "n": name, "i": c["icon"] or ""})};</script>'
             # The Updates bell lives on this page, so the notification code has to be
             # here too. PT_GAME above it is what tells it which game it is looking at.
