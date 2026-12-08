@@ -243,30 +243,79 @@ def seo_title(*headlines):
     return min(headlines, key=len)
 
 
-def questions_titles(name, qa):
+def questions_titles(name):
     """The title candidates for a game's questions page, fullest first.
 
-    Built from the questions really on the page (faq_html's `qa`), so the title
-    never names an answer the page does not give. "Do people still play X?" is
-    always asked, and it is the question somebody searching "is X dead" has, so
-    every candidate leads with that wording. Visits and the best time to play
-    come and go with the data, and are only named when they are there.
+    Two rules, both from Search Console (28 days to 5 Dec 2026: 112 questions
+    pages shown, 538 impressions, ONE click):
+
+    - **It must not target what the game page targets.** "Player Count" and
+      "Best Time to Play" are the game page's title, and a second page of ours
+      chasing the same words only competes with it. The questions page is now
+      noindex as well (see build_site.py), but a title still says what a page
+      is for, so it says "is it dead / still popular" and nothing else.
+    - **It must not depend on optional data.** It used to name "Visits" only
+      when that fetch had worked, so the same page changed title between
+      builds. Only the name goes in now, so it is the same every build.
     """
-    asked = " ".join(q for q, _ in qa)
-    visits = "How many visits" in asked
-    best = "best time to play" in asked
-    out = []
-    if visits and best:
-        out.append(f"Is {name} Dead? Player Count, Visits & Best Time")
-    if best:
-        out.append(f"Is {name} Dead? Player Count & Best Time to Play")
-    if visits:
-        out.append(f"Is {name} Dead? Player Count & Visits")
-    out += [f"Is {name} Dead? Player Count & Questions",
-            f"Is {name} Dead? Player Count",
+    return [f"Is {name} Dead? Is It Still Popular?",
+            f"Is {name} Dead? Still Popular?",
             f"Is {name} Dead?",
             f"{name} Questions"]
-    return out
+
+
+def _words(text):
+    """Words in a piece of creators' text, the way the page shows it."""
+    return len(text.split()) if text and says_something(text) else 0
+
+
+def events_own_words(name, events, now):
+    """How much on a game's events page is about THIS game rather than template.
+
+    The creators' own words for the events the calendar lists (title, subtitle,
+    description, cut exactly as event_item cuts them) plus ten for each fact
+    the habits card can state, since each of those is one short sentence worked
+    out from this game's own dates. Everything else on the page - the intro,
+    the "last looked" line, the notes - is the same on every events page.
+
+    Measured on 6 Dec 2026 across the 191 indexable events pages: median 91
+    words of non-template text, and 140 of them under 100.
+    """
+    soon = sorted((e for e in (events or [])
+                   if (e["end"] or e["start"] + 86400) >= now), key=lambda e: e["start"])
+    n = 0
+    for e in soon[:8]:
+        desc = clean_desc(e.get("description") or "")[:900]
+        n += len((e.get("title") or "").split()) + _words(e.get("subtitle") or "") + _words(desc)
+    return n + 10 * event_habits(name, events, now).count("<li>")
+
+
+# An events page is offered to Google only with something upcoming AND at least
+# this much of its own (events_own_words). Chosen from the 6 Dec 2026 build: 191
+# pages were indexable, 80 keeps about a third - the ones with real announcements
+# on them - and drops the single-line ones Search Console showed earning nothing
+# (848 impressions, 13 clicks across 50 events pages in 28 days).
+EVENTS_MIN_OWN = 80
+
+
+def passes_own_words(passes):
+    """The creators' own words on a game's passes page: every pass name (the
+    first six as cards, the rest in the table) and the descriptions of the six
+    shown as cards, cut at 260 characters exactly as pass_card cuts them."""
+    ps = sorted(passes or [], key=lambda p: p["price"])
+    n = sum(len((p.get("name") or "").split()) for p in ps)
+    for p in ps[:6]:
+        n += len(clean_desc(p.get("description") or "")[:260].split())
+    return n
+
+
+# A passes page is offered to Google only with PASSES_MIN game passes and
+# PASSES_MIN_OWN words of the creators' own. The rest of the page is the same
+# few sentences on every passes page, so 100 creator words is a page of roughly
+# 250 words in all. Measured 6 Dec 2026: 266 indexable before, 102 clear both;
+# Search Console showed 707 impressions and 7 clicks across 70 passes pages.
+PASSES_MIN = 3
+PASSES_MIN_OWN = 100
 
 
 def clip(text, limit=158):

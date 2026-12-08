@@ -334,6 +334,24 @@ def main():
         # something to ask Google to list 23 copies of.
         c["no_passes"] = not passes
         c["no_events"] = not upcoming
+        # Which of the side pages are worth asking Google to index. One dict, read
+        # both by the noindex= on each page and by the sitemap, so the two cannot
+        # disagree. Search Console (28 days to 5 Dec 2026) was the evidence:
+        # questions 538 impressions / 1 click over 112 pages, events 848 / 13 over
+        # 50, passes 707 / 7 over 70, against updates 10,459 / 95.
+        # - questions: never. ~90% template, and 96% of its numbers are already on
+        #   the game page, so it was competing with that page for its own searches.
+        #   The page stays, and so do the links to it.
+        # - events: something upcoming AND enough of its own (EVENTS_MIN_OWN).
+        # - passes: at least PASSES_MIN passes AND PASSES_MIN_OWN creator words.
+        c["index_side"] = {
+            "updates": not (thin or not upd or c["no_updates"]),
+            "events": not (thin or c["no_events"])
+                      and events_own_words(name, events, now) >= EVENTS_MIN_OWN,
+            "passes": not (thin or c["no_passes"]) and len(passes) >= PASSES_MIN
+                      and passes_own_words(passes) >= PASSES_MIN_OWN,
+            "questions": False,
+        }
 
         if has["events"]:
             write(f"events/{s}.html", side_page(
@@ -369,7 +387,7 @@ def main():
                       f'{jsdata({"s": s, "n": name, "i": c["icon"] or ""})};</script>'
                       f'<script>{SHARED_JS}ptCountdowns();</script>'
                       f'<script>{PUSH_JS}</script>'),
-                noindex=thin or c["no_events"], modified=c["mod"]["events"], have=has))
+                noindex=not c["index_side"]["events"], modified=c["mod"]["events"], have=has))
 
         # Every side page's button row holds a "Notify me" slot (data-bell="all"),
         # and only PUSH_JS fills it. Costs and Questions used to load no script, so
@@ -397,17 +415,15 @@ def main():
                 f"each one contains, and the price in Robux and in dollars.",
                 par_b, play, trail,
                 extra_schema=[passes_schema(name, passes, s)],
-                noindex=thin or c["no_passes"], modified=c["mod"]["passes"], have=has,
+                noindex=not c["index_side"]["passes"], modified=c["mod"]["passes"], have=has,
                 tail=bell_tail))
 
         if has["questions"]:
             write(f"questions/{s}.html", side_page(
                 c, "questions",
-                # What the page answers, in the words people search with. "Do people
-                # still play X?" is always on it, which is the "is X dead" search;
-                # visits and the best time are only named when there is an answer
-                # for them on the page.
-                (seo_title(*questions_titles(name, qa)),
+                # "Is X dead?" and nothing the game page's own title chases, and the
+                # same every build - see questions_titles(). The page is noindex.
+                (seo_title(*questions_titles(name)),
                  f"{name} questions",
                  clip(f"The questions people ask about {name}, answered with the player "
                       f"counts we have taken ourselves."),
@@ -416,7 +432,7 @@ def main():
                 f"player counts we take ourselves.",
                 faq, play, trail,
                 extra_schema=faq_schema(qa),
-                noindex=thin, modified=iso_day(a["last"]), have=has,
+                noindex=not c["index_side"]["questions"], modified=iso_day(a["last"]), have=has,
                 tail=bell_tail))
         body = (GAME.replace("__ICON__", thumb(name, c["icon"], icon_alt(name), eager=True))
                 .replace("__LEAD__", lead)
@@ -1087,10 +1103,9 @@ def main():
         last = iso_day(c["a"]["last"])
         mod = c.get("mod") or {}
         pages.append((f'/game/{c["slug"]}', "0.9", last))
+        # index_side is the same dict each page's noindex= was written from.
         for folder in ("updates", "events", "passes", "questions"):
-            empty = {"updates": "no_updates", "passes": "no_passes",
-                     "events": "no_events"}.get(folder)
-            if c.get("has_" + folder) and not (empty and c.get(empty)):
+            if c.get("has_" + folder) and c.get("index_side", {}).get(folder):
                 pages.append((f'/{folder}/{c["slug"]}', "0.5", mod.get(folder, last)))
     # The Privacy Policy and the Terms change when they are edited and never
     # otherwise, and POLICY_DATE is already the thing that has to be moved when
