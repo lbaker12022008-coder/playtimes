@@ -262,6 +262,102 @@ def back_link(href="/", label="All games"):
     return f'<a class="back" href="{href}" data-back aria-label="{where}" title="{where}">&larr; Back</a>'
 
 
+# Tables on a phone (Dec 2026 UX pass). Every .tbl right-aligns and nowraps its last
+# column for the sake of numbers, and a phone has about 330px for the whole table.
+# Measured at 390px before this: /records' "biggest one-day jumps" ran rows 263px
+# tall with a sentence squeezed into a right-aligned 129px column, its top-25 table
+# 150px a row, and /plan's five columns were 396px inside a 330px box with the last
+# column cut off at the edge. So each table is looked at ONCE, at build time, and:
+#   tlong  - its last column holds sentences, not numbers, so it reads left-aligned
+#            at every width (right-aligned prose is hard to read anywhere);
+#   tstack - below 620px each row becomes a small card: the first column (or the
+#            first two, when the first is a rank or a short date) on one line, then
+#            every other value under its own column heading. Only for tables that
+#            cannot be read as tables on a phone - prose in a column after the first,
+#            or a minimum width well past the screen (thresholds by _fit_table's
+#            measurements) - so the ranking lists that fit keep
+#            their rows. The labels come from the table's own header row, so nothing
+#            is written that the table did not already say, and the header row stays
+#            in the page for screen readers and search engines (visually hidden only
+#            on a phone). Explicit ARIA roles go on, because a table that is no
+#            longer drawn as a table loses its table meaning in some browsers.
+# Only attributes and classes are added; no text changes. A table with a colspan,
+# or with header cells inside its body rows, is left alone.
+_TBL = re.compile(r'<table class="tbl([^"]*)">(.*?)</table>', re.S)
+_TR = re.compile(r'<tr([^>]*)>(.*?)</tr>', re.S)
+_CELL = re.compile(r'<(t[dh])([^>]*)>(.*?)</t[dh]>', re.S)
+
+
+def _txt(s):
+    return html.unescape(re.sub(r"<[^>]+>", "", s)).strip()
+
+
+def _fit_table(m):
+    cls, inner = m.group(1), m.group(2)
+    if "colspan" in inner or "rowspan" in inner:
+        return m.group(0)
+    rows = [(a, _CELL.findall(b)) for a, b in _TR.findall(inner)]
+    if len(rows) < 2 or not rows[0][1] or any(t != "th" for t, _, _ in rows[0][1]):
+        return m.group(0)
+    head = [_txt(c) for _, _, c in rows[0][1]]
+    body = [cells for _, cells in rows[1:]]
+    n = len(head)
+    if any(len(cells) != n or any(t != "td" for t, _, _ in cells) for cells in body):
+        return m.group(0)
+    texts = [[_txt(c[2]) for c in cells] for cells in body]
+    avg = [sum(len(r[i]) for r in texts) / len(texts) for i in range(n)]
+    longest = [max([len(w) for r in texts for w in r[i].split()] +
+                   [len(w) for w in head[i].split()] + [1]) for i in range(n)]
+    est = sum(w * 8.2 + 10 for w in longest)
+    prose = [a > 32 for a in avg]
+    extra = []
+    if prose[-1]:
+        extra.append("tlong")
+    # Calibrated against what a 390px phone really drew (Dec 2026). Cards only win
+    # for sentences and for real overflow: /plan (est 427) was 396px in a 330px box
+    # with its busiest-hour columns cut off, and becomes complete. Tried as cards and
+    # came out LONGER, so left as tables: /game-updates (rows to 131px), /records'
+    # top 25 (3,295px as a table, 4,062 as cards) and /shrinking (est 413, 19px over
+    # its box, its last link column only clipped: 4,045px against 8,669).
+    # The key of a row is its first cell, or its first two when the first is a rank
+    # or a short date; a long game NAME is what a key is for, so only the values
+    # after it count towards making a row too long.
+    pair = max(len(r[0]) for r in texts) <= 12
+    k = 2 if pair else 1
+    wide = est > 420
+    if not (n >= 3 and (any(prose[1:]) or wide)):
+        return m.group(0) if not extra else m.group(0).replace(
+            f'<table class="tbl{cls}">', f'<table class="tbl{cls} {" ".join(extra)}">', 1)
+    extra += ["tstack"] + (["tsk1"] if pair else [])
+    first_lab = k
+    out = []
+    for k, (attrs, src) in enumerate(_TR.findall(inner)):
+        cells = _CELL.findall(src)
+        cs = []
+        for i, (tag, a, c) in enumerate(cells):
+            if k == 0:
+                cs.append(f'<th{a} role="columnheader">{c}</th>')
+                continue
+            add = ' role="cell"'
+            if i >= first_lab and head[i]:
+                add += f' data-label="{html.escape(head[i])}"'
+                if prose[i]:
+                    add += ' class="tfull"' if "class=" not in a else ""
+            cs.append(f'<td{a}{add}>{c}</td>')
+        rcls = ' class="thr"' if k == 0 and "class=" not in attrs else ""
+        out.append(f'<tr{attrs}{rcls} role="row">{"".join(cs)}</tr>')
+    # Keep any thead/tbody wrappers exactly where they were: rebuild by replacing
+    # each <tr> in order rather than reassembling the table from scratch.
+    it = iter(out)
+    new_inner = _TR.sub(lambda _: next(it), inner)
+    return f'<table class="tbl{cls} {" ".join(extra)}" role="table">{new_inner}</table>'
+
+
+def fit_tables(body):
+    """Marks the tables in a page body that a phone cannot show as tables. See above."""
+    return _TBL.sub(_fit_table, body) if '<table class="tbl' in body else body
+
+
 
 def page(title, body, desc="", wide=False, nav="", tail="", banner="",
          back=("/", "All games"), canon="", image="", trail=None,
@@ -296,6 +392,7 @@ def page(title, body, desc="", wide=False, nav="", tail="", banner="",
     # second navigation that only ever appeared on a wide screen, and the panel
     # already holds the same links plus two more. The footer still lists them as
     # plain visible links, so nothing is hidden from a search engine.)
+    body = fit_tables(body)              # phone-friendly tables: see fit_tables()
     drawer = menu_nav(nav, canon)        # grouped rows with icons: feat_menu.py
     foot = "".join(f'<div class="fcol"><p class="fh">{html.escape(h)}</p>'
                    + "".join(f'<a href="{u}">{html.escape(t)}</a>' for u, t in links)

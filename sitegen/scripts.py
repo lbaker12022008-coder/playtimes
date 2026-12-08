@@ -454,6 +454,14 @@ if(d.dataset.dev===want)d.open=true})}
 
 # Shared by every page that draws a week of player counts.
 SHARED_JS = """var DAY=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+/* Which games a tool opens on when the address names none (/compare, /plan): the
+   ones this visitor looked at most recently (pt_recent, this browser only, never
+   sent), then the most played. Returns slugs, at least two when there are two. */
+function ptPicks(games){var out=[],have={};games.forEach(function(g){have[g.s]=1});
+var r=[];try{r=JSON.parse(localStorage.getItem('pt_recent'))||[]}catch(e){}
+r.forEach(function(x){if(x&&have[x.s]&&out.indexOf(x.s)<0)out.push(x.s)});
+games.slice().sort(function(x,y){return (y.a||0)-(x.a||0)}).forEach(function(g){
+if(out.indexOf(g.s)<0)out.push(g.s)});return out}
 /* A live countdown on anything carrying data-at, a moment in unix seconds. Used by
    the next-event and next-update lines; the quiet-window countdown on a game page
    predates it and keeps its own ticker, because that one also has to work out WHICH
@@ -1156,7 +1164,12 @@ var pd=parseInt(p.get('d'),10);if(pd>=0&&pd<=6)day=pd;
 /* A game named in the address may have left the site since the link was made (a
    saved comparison is the likeliest way to arrive with one), so an unknown name
    falls back to the default rather than leaving an empty dropdown. */
-opts($('ga'),find(p.get('a'))?p.get('a'):DATA.games[0].s);opts($('gb'),find(p.get('b'))?p.get('b'):DATA.games[1].s);
+/* With nothing in the address the pair is the last game this visitor looked at
+   (pt_recent, kept in this browser only) against the most played one, or the two
+   most played. The list is alphabetical, so the old default - its first two rows -
+   was two games almost nobody had heard of. */
+var pref=ptPicks(DATA.games);
+opts($('ga'),find(p.get('a'))?p.get('a'):pref[0]);opts($('gb'),find(p.get('b'))?p.get('b'):pref[1]);
 if($('ga').value===$('gb').value)$('gb').selectedIndex=($('ga').selectedIndex+1)%DATA.games.length;
 /* The day buttons are in the page already, so the row is there before the data is. */
 Array.prototype.forEach.call($('days').querySelectorAll('button'),function(b,i){
@@ -1202,7 +1215,7 @@ fetch('/data.json').then(function(r){return r.json()}).then(function(d){
 DATA=d;if(!DATA.games.length){$('load').innerHTML='<p class="none">No games have enough player counts yet.</p>';return}
 DATA.games.forEach(function(g){var o=document.createElement('option');o.value=g.s;o.textContent=g.n;
 $('g').appendChild(o)});
-var p=new URLSearchParams(location.search);if(p.get('g')&&find(p.get('g')))$('g').value=p.get('g');
+var p=new URLSearchParams(location.search);$('g').value=(p.get('g')&&find(p.get('g')))?p.get('g'):ptPicks(DATA.games)[0];
 if(p.get('want')==='busy')mode='busy';
 $('g').onchange=draw;
 Array.prototype.forEach.call(document.querySelectorAll('#planbtns button'),function(b){
