@@ -1378,9 +1378,11 @@ table.tbl.tstack tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14p
 padding:11px 2px;border-bottom:1px solid var(--line)}
 table.tbl.tstack td,table.tbl.tstack td:last-child{display:block;flex:1 1 100%;min-width:0;
 padding:0;border:0;text-align:left;white-space:normal}
-/* A rank or a short date sits on the same line as the name beside it. */
+/* A rank or a short date sits on the same line as the name beside it. The name's
+   60% basis is what pushes the labelled values onto the next line: with a basis
+   of 0 they shared its line and squeezed the name to one letter per line. */
 table.tbl.tsk1 td:first-child{flex:0 0 auto;font-weight:700}
-table.tbl.tsk1 td:nth-child(2){flex:1 1 0}
+table.tbl.tsk1 td:nth-child(2){flex:1 1 60%}
 /* Every other value under its own heading, two to a line; a sentence gets the line. */
 table.tbl.tstack td[data-label]{flex:1 1 40%}
 table.tbl.tstack td.tfull{flex-basis:100%}

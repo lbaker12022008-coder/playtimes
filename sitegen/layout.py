@@ -273,9 +273,9 @@ def back_link(href="/", label="All games"):
 #   tstack - below 620px each row becomes a small card: the first column (or the
 #            first two, when the first is a rank or a short date) on one line, then
 #            every other value under its own column heading. Only for tables that
-#            cannot fit a phone - prose in a column after the first, too wide a
-#            minimum width, or long values in a table of five columns (thresholds
-#            by _fit_table's measurements) - so the ranking lists that fit keep
+#            cannot be read as tables on a phone - prose in a column after the first,
+#            or a minimum width well past the screen (thresholds by _fit_table's
+#            measurements) - so the ranking lists that fit keep
 #            their rows. The labels come from the table's own header row, so nothing
 #            is written that the table did not already say, and the header row stays
 #            in the page for screen readers and search engines (visually hidden only
@@ -313,18 +313,18 @@ def _fit_table(m):
     extra = []
     if prose[-1]:
         extra.append("tlong")
-    # Calibrated against what a 390px phone really drew (Dec 2026): /popular's five
-    # short columns fit in 60px rows and stay a table; /shrinking (est 413) and /plan
-    # (427) overflowed their box; /records' top 25 ("When" averages 23 characters,
-    # five columns) ran 150px rows. /game-updates (rows up to 131px) was tried as
-    # cards and came out LONGER - four lines a row across 268 rows - so a table that
-    # merely wraps a little stays a table; cards are for overflow and sentences.
+    # Calibrated against what a 390px phone really drew (Dec 2026). Cards only win
+    # for sentences and for real overflow: /plan (est 427) was 396px in a 330px box
+    # with its busiest-hour columns cut off, and becomes complete. Tried as cards and
+    # came out LONGER, so left as tables: /game-updates (rows to 131px), /records'
+    # top 25 (3,295px as a table, 4,062 as cards) and /shrinking (est 413, 19px over
+    # its box, its last link column only clipped: 4,045px against 8,669).
     # The key of a row is its first cell, or its first two when the first is a rank
     # or a short date; a long game NAME is what a key is for, so only the values
     # after it count towards making a row too long.
     pair = max(len(r[0]) for r in texts) <= 12
     k = 2 if pair else 1
-    wide = est > 400 or (n >= 5 and any(a >= 20 for a in avg[k:]))
+    wide = est > 420
     if not (n >= 3 and (any(prose[1:]) or wide)):
         return m.group(0) if not extra else m.group(0).replace(
             f'<table class="tbl{cls}">', f'<table class="tbl{cls} {" ".join(extra)}">', 1)
