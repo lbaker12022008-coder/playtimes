@@ -233,11 +233,16 @@ def main():
             mp, ms = c["month_pos"]
             lead += (f'{"So far in " + ms["name"] + " it is" if ms["current"] else "In " + ms["name"] + " it was"} '
                      f'<a href="{ms["url"]}">#{mp} of the month&rsquo;s most played</a>. ')
-        if facts:
-            bd, bh, _ = facts["busy"]
-            qd, qh, _ = facts["quiet"]
-            lead += (f'Its busiest hour is usually <b>{DAYS[bd]} around {hour12(bh)}</b> and '
-                     f'its quietest <b>{DAYS[qd]} around {hour12(qh)}</b> (UTC). ')
+        # The busiest and quietest hours used to be repeated here, word for word the
+        # same shape on every game page, when the answer card a few lines down gives
+        # them anyway. The week-on-week change says something about THIS game instead
+        # (8 Dec 2026: game pages were ~60% sentences shared by every game page).
+        t = a.get("trend")
+        if t is not None:
+            lead += ('Over the last 7 days it had about the same number of players as the '
+                     'week before. ' if abs(t) < 5 else
+                     f'Over the last 7 days it had about <b>{abs(t):.0f}% '
+                     f'{"more" if t > 0 else "fewer"} players</b> than the week before. ')
         lead += (f'Worked out from {c["samples"]:,} player counts taken since '
                  f'{when(a["first"])}.')
         # Creators rename their games for every holiday. We use the core name so the
