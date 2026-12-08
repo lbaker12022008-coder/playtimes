@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Unstable SMP FFA Events: Calendar &amp; Past Events | PlayTime</title>
 <meta name="description" content="Every event the creators of Unstable SMP FFA have announced on Roblox, when each one starts in your own timezone, and how long it runs."><meta name="theme-color" content="#A855F7">
-<meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://playtimestats.com/events/unstable-smp-ffa">
+<meta name="robots" content="noindex,follow"><link rel="canonical" href="https://playtimestats.com/events/unstable-smp-ffa">
 <meta property="og:type" content="website"><meta property="og:site_name" content="PlayTime">
 <meta property="og:title" content="Unstable SMP FFA Events: Calendar &amp; Past Events | PlayTime">
 <meta property="og:description" content="Every event the creators of Unstable SMP FFA have announced on Roblox, when each one starts in your own timezone, and how long it runs.">
@@ -1342,6 +1342,41 @@ background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12p
 div.vtog button{width:40px;height:40px}
 details:not([class])>summary,details.wkmore>summary{padding-top:9px;padding-bottom:9px;margin:0}
 .emb .emstyle label{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 16px 0 0}
+}
+/* Tables that cannot be tables on a phone (Dec 2026 UX pass). fit_tables() in
+   layout.py marks them at build time; nothing here guesses. `table.tbl.tX` is an
+   element plus two classes, so it beats `.tbl td:last-child` and the `.wrap .tbl`
+   phone rules above wherever they sit - the specificity rule again.
+   tlong: the last column is sentences, so it reads from the left at every width. */
+table.tbl.tlong td:last-child,table.tbl.tlong th:last-child{text-align:left;white-space:normal}
+@media(max-width:620px){
+table.tbl.tstack,table.tbl.tstack>thead,table.tbl.tstack>tbody{display:block;width:100%}
+/* The header row stays in the page for screen readers; only its drawing goes,
+   because every value below now carries its own heading. */
+table.tbl.tstack>thead,table.tbl.tstack tr.thr{position:absolute;width:1px;height:1px;
+overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+table.tbl.tstack tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;
+padding:11px 2px;border-bottom:1px solid var(--line)}
+table.tbl.tstack td,table.tbl.tstack td:last-child{display:block;flex:1 1 100%;min-width:0;
+padding:0;border:0;text-align:left;white-space:normal}
+/* A rank or a short date sits on the same line as the name beside it. The name's
+   60% basis is what pushes the labelled values onto the next line: with a basis
+   of 0 they shared its line and squeezed the name to one letter per line. */
+table.tbl.tsk1 td:first-child{flex:0 0 auto;font-weight:700}
+table.tbl.tsk1 td:nth-child(2){flex:1 1 60%}
+/* Every other value under its own heading, two to a line; a sentence gets the line. */
+table.tbl.tstack td[data-label]{flex:1 1 40%}
+table.tbl.tstack td.tfull{flex-basis:100%}
+table.tbl.tstack td[data-label]::before{content:attr(data-label);display:block;
+font-size:.78rem;font-weight:600;color:var(--mut);margin-bottom:1px}
+/* The buttons under a game's heading: Play gets the whole first line, the bell and
+   Save share the second. They wrapped raggedly before - Play and the bell on one
+   line and Save alone under them - and the main thing on the page was not the
+   widest thing to press. Same two lines, same height. */
+.ghead .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ghead .actions>.btn{grid-column:1/-1}
+.ghead .actions>[data-bell]{display:grid}
+.ghead .actions .bellb,.ghead .actions .fav,.ghead .actions [data-bell]:empty::before{width:100%}
 }.foot nav.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:12px 18px;margin-bottom:12px}.foot .fcol{display:flex;flex-direction:column;gap:5px;min-width:0}.foot .fh{font-weight:700;color:var(--ink);margin:0 0 1px}.qout .ph{display:grid;place-items:center;font-size:1rem;font-weight:700;color:var(--mut)}
 .scrub.gax{margin:14px 0 30px 48px}
 #dead .scrub.gax{margin:16px 0 30px 48px}
@@ -1713,6 +1748,14 @@ if(t){e.preventDefault();box()}})})
 shows when people play, not whether a game is good or safe. <button type="button" class="cookieset" data-cookieset>Cookie settings</button></p></footer>
 </div><aside class="rail" id="ad-right"><ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-5612498722015958" data-ad-slot="2225874822" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside></div><aside class="railb" id="ad-bottom"><ins class="adsbygoogle" style="display:block" data-ad-format="horizontal" data-full-width-responsive="true" data-ad-client="ca-pub-5612498722015958" data-ad-slot="8599711482" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>
 <script>window.PT_GAME={"s":"unstable-smp-ffa","n":"Unstable SMP FFA","i":""};</script><script>var DAY=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+/* Which games a tool opens on when the address names none (/compare, /plan): the
+   ones this visitor looked at most recently (pt_recent, this browser only, never
+   sent), then the most played. Returns slugs, at least two when there are two. */
+function ptPicks(games){var out=[],have={};games.forEach(function(g){have[g.s]=1});
+var r=[];try{r=JSON.parse(localStorage.getItem('pt_recent'))||[]}catch(e){}
+r.forEach(function(x){if(x&&have[x.s]&&out.indexOf(x.s)<0)out.push(x.s)});
+games.slice().sort(function(x,y){return (y.a||0)-(x.a||0)}).forEach(function(g){
+if(out.indexOf(g.s)<0)out.push(g.s)});return out}
 /* A live countdown on anything carrying data-at, a moment in unix seconds. Used by
    the next-event and next-update lines; the quiet-window countdown on a game page
    predates it and keeps its own ticker, because that one also has to work out WHICH

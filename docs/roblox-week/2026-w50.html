@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Roblox This Week: Most Played Games, Week 50 2026 | PlayTime</title>
 <meta name="description" content="The most played Roblox games we track in week 50 of 2026 (7 Dec to 13 Dec 2026) so far. Plus the biggest climbers and the highest player count we saw."><meta name="theme-color" content="#A855F7">
-<meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://playtimestats.com/roblox-week/2026-w50">
+<meta name="robots" content="noindex,follow"><link rel="canonical" href="https://playtimestats.com/roblox-week/2026-w50">
 <meta property="og:type" content="website"><meta property="og:site_name" content="PlayTime">
 <meta property="og:title" content="Roblox This Week: Most Played Games, Week 50 2026 | PlayTime">
 <meta property="og:description" content="The most played Roblox games we track in week 50 of 2026 (7 Dec to 13 Dec 2026) so far. Plus the biggest climbers and the highest player count we saw.">
@@ -1342,6 +1342,41 @@ background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12p
 div.vtog button{width:40px;height:40px}
 details:not([class])>summary,details.wkmore>summary{padding-top:9px;padding-bottom:9px;margin:0}
 .emb .emstyle label{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 16px 0 0}
+}
+/* Tables that cannot be tables on a phone (Dec 2026 UX pass). fit_tables() in
+   layout.py marks them at build time; nothing here guesses. `table.tbl.tX` is an
+   element plus two classes, so it beats `.tbl td:last-child` and the `.wrap .tbl`
+   phone rules above wherever they sit - the specificity rule again.
+   tlong: the last column is sentences, so it reads from the left at every width. */
+table.tbl.tlong td:last-child,table.tbl.tlong th:last-child{text-align:left;white-space:normal}
+@media(max-width:620px){
+table.tbl.tstack,table.tbl.tstack>thead,table.tbl.tstack>tbody{display:block;width:100%}
+/* The header row stays in the page for screen readers; only its drawing goes,
+   because every value below now carries its own heading. */
+table.tbl.tstack>thead,table.tbl.tstack tr.thr{position:absolute;width:1px;height:1px;
+overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+table.tbl.tstack tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;
+padding:11px 2px;border-bottom:1px solid var(--line)}
+table.tbl.tstack td,table.tbl.tstack td:last-child{display:block;flex:1 1 100%;min-width:0;
+padding:0;border:0;text-align:left;white-space:normal}
+/* A rank or a short date sits on the same line as the name beside it. The name's
+   60% basis is what pushes the labelled values onto the next line: with a basis
+   of 0 they shared its line and squeezed the name to one letter per line. */
+table.tbl.tsk1 td:first-child{flex:0 0 auto;font-weight:700}
+table.tbl.tsk1 td:nth-child(2){flex:1 1 60%}
+/* Every other value under its own heading, two to a line; a sentence gets the line. */
+table.tbl.tstack td[data-label]{flex:1 1 40%}
+table.tbl.tstack td.tfull{flex-basis:100%}
+table.tbl.tstack td[data-label]::before{content:attr(data-label);display:block;
+font-size:.78rem;font-weight:600;color:var(--mut);margin-bottom:1px}
+/* The buttons under a game's heading: Play gets the whole first line, the bell and
+   Save share the second. They wrapped raggedly before - Play and the bell on one
+   line and Save alone under them - and the main thing on the page was not the
+   widest thing to press. Same two lines, same height. */
+.ghead .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ghead .actions>.btn{grid-column:1/-1}
+.ghead .actions>[data-bell]{display:grid}
+.ghead .actions .bellb,.ghead .actions .fav,.ghead .actions [data-bell]:empty::before{width:100%}
 }.foot nav.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:12px 18px;margin-bottom:12px}.foot .fcol{display:flex;flex-direction:column;gap:5px;min-width:0}.foot .fh{font-weight:700;color:var(--ink);margin:0 0 1px}.qout .ph{display:grid;place-items:center;font-size:1rem;font-weight:700;color:var(--mut)}
 .scrub.gax{margin:14px 0 30px 48px}
 #dead .scrub.gax{margin:16px 0 30px 48px}
@@ -1709,7 +1744,7 @@ if(t){e.preventDefault();box()}})})
 <div class="shell ads wideads"><aside class="rail" id="ad-left"><ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-5612498722015958" data-ad-slot="7173455884" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>
 <div class="w wide"><div class="topnav"><a class="back" href="/" data-back aria-label="Back to all games" title="Back to all games">&larr; Back</a><nav class="crumbs" aria-label="Breadcrumb"><a href="/">All games</a><span aria-hidden="true">&rsaquo;</span><a href="/this-week">Roblox this week</a><span aria-hidden="true">&rsaquo;</span><span aria-current="page">Week 50, 2026</span></nav></div><main id="content"><div class="hero"><h1>Roblox this week: Week 50, 2026</h1><p class="lede">Week 50, 2026 (7 Dec to 13 Dec 2026). The most played Roblox games we track this week, the biggest climbers, and the biggest number we saw. We update this page four times a day. When the week ends, it stops changing and stays as a record.</p></div><p class="none">It is too early in the week to rank anything. A game needs full days of counting on most of the week&rsquo;s days first. If counting goes smoothly, the first ranking will appear on Wednesday 9 December.</p><div class="card wkshare"><h2>Share this week</h2><p>Post this week&rsquo;s numbers in Discord or send them to a friend.</p><p><button type="button" class="btn wkbtn" data-wkshare hidden>Share this week</button> <span class="mut small" id="wkmsg" aria-live="polite"></span></p><details id="wkdet"><summary>See the text to copy</summary><pre class="wktext" id="wktext"><span id="wkbody">Roblox this week so far: Week 50, 2026 (7 Dec to 13 Dec 2026)
 Biggest single count: 1.3M players in Adopt Me</span>
-<span id="wkurl">https://playtimestats.com/roblox-week/2026-w50</span></pre></details></div><div class="card"><h2>This week in numbers</h2><ul><li><b>Biggest single count:</b> 1,334,987 players in <a href="/game/adopt-me">Adopt Me</a>, at 12:30 AM UTC on Mon 7 Dec. This is one real count we took, not an average.</li><li><b>Updates:</b> 11 game updates came out so far, from 8 games. <a href="/game-updates#this-week">See every update from the last 7 days</a>.</li></ul></div><div class="card"><h2>How we work this out</h2><p>We read the player count of every game we follow about three times an hour. For each day, we work out the typical number of players.</p><p>A day only counts if we read the game in at least 18 of its 24 hours. Each day counts the same.</p><p>To be ranked, a game needs full days on at least 75% of the days we counted so far. That is 1 of 1 day for this week. We rank nothing until we have counted 2 full days.</p><p>Weeks start on Monday and end on Sunday. We use UTC, the world&rsquo;s standard clock. Today is left out until it is over.</p><p>We only follow games Roblox labels Minimal or Mild. So these are the most played of the games we track, not of every game on Roblox.</p></div><p><a href="/roblox-week/2026-w49">&larr; Week 49, 2026</a> &middot; <a href="/this-week">This week</a> &middot; <a href="/most-popular">Most popular by month</a></p></main>
+<span id="wkurl">https://playtimestats.com/roblox-week/2026-w50</span></pre></details></div><div class="card"><h2>This week in numbers</h2><ul><li><b>Biggest single count:</b> 1,334,987 players in <a href="/game/adopt-me">Adopt Me</a>, at 12:30 AM UTC on Mon 7 Dec. This is one real count we took, not an average.</li><li><b>Updates:</b> 9 game updates came out so far, from 7 games. <a href="/game-updates#this-week">See every update from the last 7 days</a>.</li></ul></div><div class="card"><h2>How we work this out</h2><p>We read the player count of every game we follow about three times an hour. For each day, we work out the typical number of players.</p><p>A day only counts if we read the game in at least 18 of its 24 hours. Each day counts the same.</p><p>To be ranked, a game needs full days on at least 75% of the days we counted so far. That is 1 of 1 day for this week. We rank nothing until we have counted 2 full days.</p><p>Weeks start on Monday and end on Sunday. We use UTC, the world&rsquo;s standard clock. Today is left out until it is over.</p><p>We only follow games Roblox labels Minimal or Mild. So these are the most played of the games we track, not of every game on Roblox.</p></div><p><a href="/roblox-week/2026-w49">&larr; Week 49, 2026</a> &middot; <a href="/this-week">This week</a> &middot; <a href="/most-popular">Most popular by month</a></p></main>
 <footer class="foot"><nav class="small fcols" aria-label="Every section"><div class="fcol"><p class="fh">Games</p><a href="/">All games</a><a href="/popular">Most played</a><a href="/most-popular">Most popular by month</a><a href="/trending">Trending</a><a href="/growing">Growing</a><a href="/shrinking">Shrinking</a><a href="/records">Player count records</a><a href="/genres">Games by genre</a></div><div class="fcol"><p class="fh">Updates and events</p><a href="/game-updates">Game updates</a><a href="/this-week">This week in numbers</a><a href="/events">Event calendar</a></div><div class="fcol"><p class="fh">Tools</p><a href="/compare">Compare games</a><a href="/plan">Plan a session</a><a href="/busiest-hours">When is Roblox busiest?</a><a href="/install">Get the app</a></div><div class="fcol"><p class="fh">PlayTime</p><a href="/about">About</a><a href="/contact">Contact us</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></div></nav>
 <p class="mut small">Not affiliated with or endorsed by Roblox Corporation. Based on public player counts, so it
 shows when people play, not whether a game is good or safe. <button type="button" class="cookieset" data-cookieset>Cookie settings</button></p></footer>

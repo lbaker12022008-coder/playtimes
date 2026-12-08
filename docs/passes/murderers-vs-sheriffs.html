@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Murderers VS Sheriffs Game Passes and Prices in Robux</title>
 <meta name="description" content="Every Murderers VS Sheriffs game pass, what the creators say it contains, and the price in Robux and in dollars. Written for parents."><meta name="theme-color" content="#A855F7">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"><link rel="canonical" href="https://playtimestats.com/passes/murderers-vs-sheriffs">
+<meta name="robots" content="noindex,follow"><link rel="canonical" href="https://playtimestats.com/passes/murderers-vs-sheriffs">
 <meta property="og:type" content="website"><meta property="og:site_name" content="PlayTime">
 <meta property="og:title" content="Murderers VS Sheriffs Game Passes and Prices in Robux">
 <meta property="og:description" content="Every Murderers VS Sheriffs game pass, what the creators say it contains, and the price in Robux and in dollars. Written for parents.">
@@ -1342,6 +1342,41 @@ background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12p
 div.vtog button{width:40px;height:40px}
 details:not([class])>summary,details.wkmore>summary{padding-top:9px;padding-bottom:9px;margin:0}
 .emb .emstyle label{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 16px 0 0}
+}
+/* Tables that cannot be tables on a phone (Dec 2026 UX pass). fit_tables() in
+   layout.py marks them at build time; nothing here guesses. `table.tbl.tX` is an
+   element plus two classes, so it beats `.tbl td:last-child` and the `.wrap .tbl`
+   phone rules above wherever they sit - the specificity rule again.
+   tlong: the last column is sentences, so it reads from the left at every width. */
+table.tbl.tlong td:last-child,table.tbl.tlong th:last-child{text-align:left;white-space:normal}
+@media(max-width:620px){
+table.tbl.tstack,table.tbl.tstack>thead,table.tbl.tstack>tbody{display:block;width:100%}
+/* The header row stays in the page for screen readers; only its drawing goes,
+   because every value below now carries its own heading. */
+table.tbl.tstack>thead,table.tbl.tstack tr.thr{position:absolute;width:1px;height:1px;
+overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+table.tbl.tstack tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;
+padding:11px 2px;border-bottom:1px solid var(--line)}
+table.tbl.tstack td,table.tbl.tstack td:last-child{display:block;flex:1 1 100%;min-width:0;
+padding:0;border:0;text-align:left;white-space:normal}
+/* A rank or a short date sits on the same line as the name beside it. The name's
+   60% basis is what pushes the labelled values onto the next line: with a basis
+   of 0 they shared its line and squeezed the name to one letter per line. */
+table.tbl.tsk1 td:first-child{flex:0 0 auto;font-weight:700}
+table.tbl.tsk1 td:nth-child(2){flex:1 1 60%}
+/* Every other value under its own heading, two to a line; a sentence gets the line. */
+table.tbl.tstack td[data-label]{flex:1 1 40%}
+table.tbl.tstack td.tfull{flex-basis:100%}
+table.tbl.tstack td[data-label]::before{content:attr(data-label);display:block;
+font-size:.78rem;font-weight:600;color:var(--mut);margin-bottom:1px}
+/* The buttons under a game's heading: Play gets the whole first line, the bell and
+   Save share the second. They wrapped raggedly before - Play and the bell on one
+   line and Save alone under them - and the main thing on the page was not the
+   widest thing to press. Same two lines, same height. */
+.ghead .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ghead .actions>.btn{grid-column:1/-1}
+.ghead .actions>[data-bell]{display:grid}
+.ghead .actions .bellb,.ghead .actions .fav,.ghead .actions [data-bell]:empty::before{width:100%}
 }.foot nav.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:12px 18px;margin-bottom:12px}.foot .fcol{display:flex;flex-direction:column;gap:5px;min-width:0}.foot .fh{font-weight:700;color:var(--ink);margin:0 0 1px}.qout .ph{display:grid;place-items:center;font-size:1rem;font-weight:700;color:var(--mut)}
 .scrub.gax{margin:14px 0 30px 48px}
 #dead .scrub.gax{margin:16px 0 30px 48px}

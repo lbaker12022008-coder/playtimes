@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>NIGHT WITH OPAH Events: Next Event Date &amp; Countdown | PlayTime</title>
 <meta name="description" content="Every event the creators of NIGHT WITH OPAH have announced on Roblox, when each one starts in your own timezone, and how long it runs."><meta name="theme-color" content="#A855F7">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"><link rel="canonical" href="https://playtimestats.com/events/night-with-opah">
+<meta name="robots" content="noindex,follow"><link rel="canonical" href="https://playtimestats.com/events/night-with-opah">
 <meta property="og:type" content="website"><meta property="og:site_name" content="PlayTime">
 <meta property="og:title" content="NIGHT WITH OPAH Events: Next Event Date &amp; Countdown | PlayTime">
 <meta property="og:description" content="Every event the creators of NIGHT WITH OPAH have announced on Roblox, when each one starts in your own timezone, and how long it runs.">
@@ -1342,6 +1342,41 @@ background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12p
 div.vtog button{width:40px;height:40px}
 details:not([class])>summary,details.wkmore>summary{padding-top:9px;padding-bottom:9px;margin:0}
 .emb .emstyle label{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 16px 0 0}
+}
+/* Tables that cannot be tables on a phone (Dec 2026 UX pass). fit_tables() in
+   layout.py marks them at build time; nothing here guesses. `table.tbl.tX` is an
+   element plus two classes, so it beats `.tbl td:last-child` and the `.wrap .tbl`
+   phone rules above wherever they sit - the specificity rule again.
+   tlong: the last column is sentences, so it reads from the left at every width. */
+table.tbl.tlong td:last-child,table.tbl.tlong th:last-child{text-align:left;white-space:normal}
+@media(max-width:620px){
+table.tbl.tstack,table.tbl.tstack>thead,table.tbl.tstack>tbody{display:block;width:100%}
+/* The header row stays in the page for screen readers; only its drawing goes,
+   because every value below now carries its own heading. */
+table.tbl.tstack>thead,table.tbl.tstack tr.thr{position:absolute;width:1px;height:1px;
+overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+table.tbl.tstack tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;
+padding:11px 2px;border-bottom:1px solid var(--line)}
+table.tbl.tstack td,table.tbl.tstack td:last-child{display:block;flex:1 1 100%;min-width:0;
+padding:0;border:0;text-align:left;white-space:normal}
+/* A rank or a short date sits on the same line as the name beside it. The name's
+   60% basis is what pushes the labelled values onto the next line: with a basis
+   of 0 they shared its line and squeezed the name to one letter per line. */
+table.tbl.tsk1 td:first-child{flex:0 0 auto;font-weight:700}
+table.tbl.tsk1 td:nth-child(2){flex:1 1 60%}
+/* Every other value under its own heading, two to a line; a sentence gets the line. */
+table.tbl.tstack td[data-label]{flex:1 1 40%}
+table.tbl.tstack td.tfull{flex-basis:100%}
+table.tbl.tstack td[data-label]::before{content:attr(data-label);display:block;
+font-size:.78rem;font-weight:600;color:var(--mut);margin-bottom:1px}
+/* The buttons under a game's heading: Play gets the whole first line, the bell and
+   Save share the second. They wrapped raggedly before - Play and the bell on one
+   line and Save alone under them - and the main thing on the page was not the
+   widest thing to press. Same two lines, same height. */
+.ghead .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ghead .actions>.btn{grid-column:1/-1}
+.ghead .actions>[data-bell]{display:grid}
+.ghead .actions .bellb,.ghead .actions .fav,.ghead .actions [data-bell]:empty::before{width:100%}
 }.foot nav.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:12px 18px;margin-bottom:12px}.foot .fcol{display:flex;flex-direction:column;gap:5px;min-width:0}.foot .fh{font-weight:700;color:var(--ink);margin:0 0 1px}.qout .ph{display:grid;place-items:center;font-size:1rem;font-weight:700;color:var(--mut)}
 .scrub.gax{margin:14px 0 30px 48px}
 #dead .scrub.gax{margin:16px 0 30px 48px}
@@ -1710,12 +1745,20 @@ if(t){e.preventDefault();box()}})})
 <div class="w wide"><div class="topnav"><a class="back" href="/" data-back aria-label="Back to all games" title="Back to all games">&larr; Back</a><nav class="crumbs" aria-label="Breadcrumb"><a href="/">All games</a><span aria-hidden="true">&rsaquo;</span><a href="/category/survival">Survival games</a><span aria-hidden="true">&rsaquo;</span><a href="/game/night-with-opah">NIGHT WITH OPAH player count</a><span aria-hidden="true">&rsaquo;</span><span aria-current="page">Events</span></nav></div><main id="content"><div class="ghead rise"><img class="thumb" src="https://tr.rbxcdn.com/180DAY-12f33510a61d5d0af52c51a21397b3dc/256/256/Image/Webp/noFilter" alt="NIGHT WITH OPAH Roblox game icon" width="256" height="256" loading="eager" fetchpriority="high" decoding="async"><div><h1>NIGHT WITH OPAH events</h1><p class="mut">Every event the creators have put on Roblox&rsquo;s calendar for NIGHT WITH OPAH, with a live countdown to the next one.</p><div class="actions"><a class="btn" href="https://www.roblox.com/games/91246277860636">Play NIGHT WITH OPAH</a><span data-bell="all"></span><button class="fav" id="fav" data-s="night-with-opah" aria-pressed="false">&#9734; Save</button></div><nav class="gtabs" aria-label="This game"><a class="gtab" href="/game/night-with-opah">Overview</a><a class="gtab" href="/updates/night-with-opah">Updates</a><a class="gtab on" href="/events/night-with-opah" aria-current="page">Events</a><a class="gtab" href="/questions/night-with-opah">Questions</a><a class="gtab" href="/passes/night-with-opah">Costs</a></nav></div></div><p class="mut small">We last looked for new events on <b>Tue 8 Dec</b>. We check four times a day.</p><p class="small calink"><a href="/events?game=night-with-opah">See NIGHT WITH OPAH&rsquo;s events on the calendar</a></p><div class="card"><h2>Event calendar</h2><span data-bell="events"></span><p class="mut small">Events the creators have put on the Roblox calendar. Expect these hours to be busy.</p><ul class="evt"><li class="live"><b>SURVIVAL MODE</b><span class="d esub">Survive Opah</span><span class="ptag">Challenge</span><span class="d">Happening now &middot; ends Thu 31 Dec</span><p>1 Opah
 19 Survivors
 
-Siapa menang?</p></li></ul></div><p><a href="/game/night-with-opah">&larr; Back to NIGHT WITH OPAH</a></p></main>
+Siapa menang?</p></li></ul></div><div class="card"><h2>Past NIGHT WITH OPAH events</h2><p>The most recent one was <b>KENDURI</b>. It ended on Sat 21 Nov.</p><p>The one past event we know of is listed in order, with what the creators said about each, on the <a href="/updates/night-with-opah">NIGHT WITH OPAH updates page</a>.</p></div><p><a href="/game/night-with-opah">&larr; Back to NIGHT WITH OPAH</a></p></main>
 <footer class="foot"><nav class="small fcols" aria-label="Every section"><div class="fcol"><p class="fh">Games</p><a href="/">All games</a><a href="/popular">Most played</a><a href="/most-popular">Most popular by month</a><a href="/trending">Trending</a><a href="/growing">Growing</a><a href="/shrinking">Shrinking</a><a href="/records">Player count records</a><a href="/genres">Games by genre</a></div><div class="fcol"><p class="fh">Updates and events</p><a href="/game-updates">Game updates</a><a href="/this-week">This week in numbers</a><a href="/events">Event calendar</a></div><div class="fcol"><p class="fh">Tools</p><a href="/compare">Compare games</a><a href="/plan">Plan a session</a><a href="/busiest-hours">When is Roblox busiest?</a><a href="/install">Get the app</a></div><div class="fcol"><p class="fh">PlayTime</p><a href="/about">About</a><a href="/contact">Contact us</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></div></nav>
 <p class="mut small">Not affiliated with or endorsed by Roblox Corporation. Based on public player counts, so it
 shows when people play, not whether a game is good or safe. <button type="button" class="cookieset" data-cookieset>Cookie settings</button></p></footer>
 </div><aside class="rail" id="ad-right"><ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-5612498722015958" data-ad-slot="2225874822" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside></div><aside class="railb" id="ad-bottom"><ins class="adsbygoogle" style="display:block" data-ad-format="horizontal" data-full-width-responsive="true" data-ad-client="ca-pub-5612498722015958" data-ad-slot="8599711482" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>
 <script>window.PT_GAME={"s":"night-with-opah","n":"NIGHT WITH OPAH","i":"https://tr.rbxcdn.com/180DAY-12f33510a61d5d0af52c51a21397b3dc/256/256/Image/Webp/noFilter"};</script><script>var DAY=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+/* Which games a tool opens on when the address names none (/compare, /plan): the
+   ones this visitor looked at most recently (pt_recent, this browser only, never
+   sent), then the most played. Returns slugs, at least two when there are two. */
+function ptPicks(games){var out=[],have={};games.forEach(function(g){have[g.s]=1});
+var r=[];try{r=JSON.parse(localStorage.getItem('pt_recent'))||[]}catch(e){}
+r.forEach(function(x){if(x&&have[x.s]&&out.indexOf(x.s)<0)out.push(x.s)});
+games.slice().sort(function(x,y){return (y.a||0)-(x.a||0)}).forEach(function(g){
+if(out.indexOf(g.s)<0)out.push(g.s)});return out}
 /* A live countdown on anything carrying data-at, a moment in unix seconds. Used by
    the next-event and next-update lines; the quiet-window countdown on a game page
    predates it and keeps its own ticker, because that one also has to work out WHICH
