@@ -1361,6 +1361,39 @@ background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12p
 div.vtog button{width:40px;height:40px}
 details:not([class])>summary,details.wkmore>summary{padding-top:9px;padding-bottom:9px;margin:0}
 .emb .emstyle label{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 16px 0 0}
+}
+/* Tables that cannot be tables on a phone (Dec 2026 UX pass). fit_tables() in
+   layout.py marks them at build time; nothing here guesses. `table.tbl.tX` is an
+   element plus two classes, so it beats `.tbl td:last-child` and the `.wrap .tbl`
+   phone rules above wherever they sit - the specificity rule again.
+   tlong: the last column is sentences, so it reads from the left at every width. */
+table.tbl.tlong td:last-child,table.tbl.tlong th:last-child{text-align:left;white-space:normal}
+@media(max-width:620px){
+table.tbl.tstack,table.tbl.tstack>thead,table.tbl.tstack>tbody{display:block;width:100%}
+/* The header row stays in the page for screen readers; only its drawing goes,
+   because every value below now carries its own heading. */
+table.tbl.tstack>thead,table.tbl.tstack tr.thr{position:absolute;width:1px;height:1px;
+overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+table.tbl.tstack tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;
+padding:11px 2px;border-bottom:1px solid var(--line)}
+table.tbl.tstack td,table.tbl.tstack td:last-child{display:block;flex:1 1 100%;min-width:0;
+padding:0;border:0;text-align:left;white-space:normal}
+/* A rank or a short date sits on the same line as the name beside it. */
+table.tbl.tsk1 td:first-child{flex:0 0 auto;font-weight:700}
+table.tbl.tsk1 td:nth-child(2){flex:1 1 0}
+/* Every other value under its own heading, two to a line; a sentence gets the line. */
+table.tbl.tstack td[data-label]{flex:1 1 40%}
+table.tbl.tstack td.tfull{flex-basis:100%}
+table.tbl.tstack td[data-label]::before{content:attr(data-label);display:block;
+font-size:.78rem;font-weight:600;color:var(--mut);margin-bottom:1px}
+/* The buttons under a game's heading: Play gets the whole first line, the bell and
+   Save share the second. They wrapped raggedly before - Play and the bell on one
+   line and Save alone under them - and the main thing on the page was not the
+   widest thing to press. Same two lines, same height. */
+.ghead .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ghead .actions>.btn{grid-column:1/-1}
+.ghead .actions>[data-bell]{display:grid}
+.ghead .actions .bellb,.ghead .actions .fav,.ghead .actions [data-bell]:empty::before{width:100%}
 }"""
 
 CSS = CSS.replace("__LIGHT__", LIGHT).replace("__DARK__", DARK)
