@@ -53,7 +53,10 @@ def week_facts(week):
             "day_quiet": min(day_cells, key=lambda c: c[2]) if day_cells else None,
             "busy_day": max(means, key=means.get) if means else None,
             "quiet_day": min(means, key=means.get) if means else None,
-            "covered": len(cells)}
+            "covered": len(cells),
+            # Weekend lift and the like, set by analyze() for this very grid, or
+            # None before HABIT_DAYS whole days. See day_habits().
+            "habits": SITE_HABITS.get(id(week))}
 
 
 def swing_text(name, f):
@@ -73,9 +76,13 @@ def swing_text(name, f):
     """
     if not f:
         return ""
+    # The game's own habits follow the swing, each saying something only this
+    # game's numbers can - see weekend_text().
+    tail = " ".join(t for t in (weekend_text(f.get("habits")),
+                                time_of_day_text(f.get("habits"))) if t)
     bv, qv = f["busy"][2], f["quiet"][2]
     if qv < 1 or bv <= qv:
-        return ""
+        return tail
     r = bv / qv
     if r >= 3:
         verdict = "so picking your moment makes a big difference"
@@ -84,8 +91,94 @@ def swing_text(name, f):
     else:
         verdict = f"so {html.escape(name)} is fairly steady whenever you play"
     how = f"{r:.0f}" if r >= 10 else f"{r:.1f}"
-    return (f'At its busiest there are about <b>{how} times</b> as many players as '
-            f'at its quietest, {verdict}.')
+    out = f'At its busiest there are about <b>{how} times</b> as many players as at its quietest'
+    # Against the median game's gap, so "3.8 times" says whether that is a lot
+    # for a game on this site. 30% either side of the median, about the top and
+    # bottom fifth of games, replaces the fixed verdict; in between it stays.
+    M = site_habit("swing")
+    if M and r >= M * 1.3:
+        out += (f". Most games we track swing about {M:.1f} times, so picking your "
+                f"moment matters more here than usual.")
+    elif M and r <= M / 1.3:
+        out += (f". Most games we track swing about {M:.1f} times, so "
+                f"{html.escape(name)} is steadier through the day than most.")
+    else:
+        out += f", {verdict}."
+    return out + (" " + tail if tail else "")
+
+
+def weekend_text(h):
+    """"A typical Saturday or Sunday has about 1.8 times as many players as a
+    weekday. That makes it more of a weekend game than most we track." - or "".
+
+    Compared with the median of every game, because "1.8 times" alone does not
+    tell a reader whether that is a lot: almost every game is busier at the
+    weekend (median 1.50x, measured 8 Dec 2026). The bands are +-12% around that
+    median, which puts roughly the top and bottom quarter of games outside it.
+    An estimate from typical moments, so it says "typical" and "about". The days
+    are UTC days, as everywhere a page states a day without a clock.
+    """
+    L = (h or {}).get("weekend")
+    if L is None:
+        return ""
+    if L <= 0.95:
+        return ("Weekdays are a little busier than weekends here, which is rare "
+                "among the games we track.")
+    if L < 1.05:
+        return ("Weekends are about as busy as weekdays. Most games we track get "
+                "busier at the weekend, so this one is unusual.")
+    out = (f"A typical Saturday or Sunday has about {L:.1f} times as many players "
+           f"as a weekday")
+    M = site_habit("weekend")
+    if not M:
+        return out + "."
+    if L >= M * 1.12:
+        return out + ". That makes it more of a weekend game than most we track."
+    if L <= M / 1.12:
+        return out + ". That is a smaller weekend jump than most games we track get."
+    return out + ", about normal for the games we track."
+
+
+def steady_text(h):
+    """How far a typical moment moves from one weekday to the next, against the
+    median game - or "". Weekdays only, see day_habits(). Bands: under 0.8x the
+    median is steadier than most, over 1.25x is a bigger swing."""
+    S = (h or {}).get("steady")
+    if S is None:
+        return ""
+    pct = f"{S * 100:.0f}%" if S >= 0.01 else "less than 1%"
+    out = f"From one weekday to the next, a typical moment usually moves by about {pct}"
+    M = site_habit("steady")
+    if not M:
+        return out + "."
+    if S <= M * 0.8:
+        return out + ". That is steadier than most games we track."
+    if S >= M * 1.25:
+        return out + ". That is a bigger swing than most games we track."
+    return out + ", about the same as most games we track."
+
+
+def time_of_day_text(h):
+    """"It fills up most around 2 AM UTC, about 9 hours later in the day than most
+    games we track." - or "" when it peaks near everybody else.
+
+    Most games we track peak within an hour or two of each other, and that
+    curve is flat across the late afternoon, so an hour or two of difference is
+    noise. Only a gap of 4+ hours is named, and only when the game really is
+    quieter at the usual busy hour (85% of its own peak or less), so a game
+    with a flat day is never told it keeps different hours.
+    """
+    prof = (h or {}).get("hourly")
+    sp = site_habit("hourly")
+    if not prof or sp is None:
+        return ""
+    gp = max(range(24), key=lambda x: prof[x])
+    diff = (gp - sp + 12) % 24 - 12
+    if abs(diff) < 4 or prof[sp] > 0.85 * prof[gp]:
+        return ""
+    return (f"Across a typical day it fills up most around {hour12(gp)} UTC, about "
+            f"{abs(diff)} hours {'earlier' if diff < 0 else 'later'} than most games "
+            f"we track.")
 
 
 def short_answer(name, f):
@@ -185,7 +278,7 @@ def versus_normal(a):
 
 
 def rank_text(c, cat=True):
-    """"#12 of the 180 Roblox games we track" - or "" for a game without a rank.
+    """"#12 of 180 ranked games" - or "" for a game without a rank.
 
     Always "games we track", never a place on Roblox: the site holds only games
     Roblox labels Minimal or Mild, and several of the biggest are neither. The rank
@@ -194,13 +287,17 @@ def rank_text(c, cat=True):
     category half is added only where 5+ ranked games share the category, because
     "#2 of 3" is a list too short to be a ranking.
     """
+    # "ranked", not "we track" (8 Dec 2026): only games with a full week of
+    # readings are ranked, so the second number is smaller than the count of
+    # games on the homepage - "#1 of the 285 games we track" beside "316 games
+    # tracked" read as a mistake.
     if not c.get("rank"):
         return ""
     n, m = c["rank"]
-    out = f"#{n} of the {m} Roblox games we track"
+    out = f"#{n} of {m} ranked games"
     if cat and c.get("cat_rank"):
         cn, cm = c["cat_rank"]
-        out += f", and #{cn} of the {cm} {c['genre']} games"
+        out += f", and #{cn} of {cm} ranked {c['genre']} games"
     return out
 
 
@@ -242,11 +339,11 @@ def facts_html(c, a, f, meta=None):
              f'the most we have recorded, on {when(a["peak_at"])}{peak_note(a)}')]
     if c.get("rank"):
         n, m = c["rank"]
-        note = f'of the {m} Roblox games we track, by players at a typical moment'
+        note = f'of {m} ranked games, by players at a typical moment'
         if c.get("cat_rank"):
             cn, cm = c["cat_rank"]
-            note += f'; #{cn} of the {cm} {html.escape(c["genre"])} games'
-        rows.append(("Rank among the games we track", f"#{n}", note))
+            note += f'; #{cn} of {cm} ranked {html.escape(c["genre"])} games'
+        rows.append(("Rank", f"#{n}", note))
     # Records: typical figures (a day's average, a week's average), set beside the
     # highest single reading above, which is the observation. Only once there are
     # RECORD_DAYS whole days, or the "record" is just the week we started watching.
@@ -274,6 +371,19 @@ def facts_html(c, a, f, meta=None):
     if meta.get("created"):
         rows.append(("Came out", when(meta["created"]), f'first released {ago(meta["created"])}'))
     rows += [("Compared to last week", trend_html(a["trend"]), "last 7 days against the 7 before")]
+    # Habits, each against the median game - see day_habits(). Only rows whose
+    # figure exists, so a game under three weeks old shows neither.
+    hb = a.get("habits") or {}
+    if hb.get("weekend") is not None:
+        M = site_habit("weekend")
+        rows.append(("Weekend boost", f'{hb["weekend"]:.1f}x',
+                     "a typical Saturday or Sunday against a typical weekday (UTC days)"
+                     + (f'; most games we track are about {M:.1f}x' if M else "")))
+    if hb.get("steady") is not None:
+        M = site_habit("steady")
+        rows.append(("Day-to-day change", f'about {hb["steady"] * 100:.0f}%',
+                     "how much a typical weekday moves from the one before"
+                     + (f'; most games we track move about {M * 100:.0f}%' if M else "")))
     if change30(c, a) is not None:
         rows.append(("Compared to last month", trend_html(change30(c, a)),
                      "last 30 days against the 30 before"))
@@ -327,12 +437,18 @@ def hours_table_html(name, week):
             f'<td title="{WORDS[level(v)]}">{"&ndash;" if v is None else format(v, ",")}</td>'
             for v in week[d])
         body += f"<tr><th>{DAYS[d]}</th>{cells}</tr>"
+    # The note used to carry two more sentences on every page - how the grid is
+    # scaled, and what a dash means - which made it one of the most repeated
+    # passages on the site (316 of 316 game pages, 8 Dec 2026). The scaling is a
+    # method note, not a fact about this game; the dash is explained only where a
+    # dash is actually printed.
+    gaps = sum(1 for row in week for v in row if v is None)
+    dash = (f' A dash means we have no reading for that hour yet ({gaps} of 168).'
+            if gaps else "")
     return (f'<details><summary>All 168 hours as numbers</summary>'
             f'<p class="mut small">Players in {html.escape(name)} at a typical moment, '
-            f'hour by hour, in UTC. The shape comes from every reading we have taken; '
-            f'the size is what the game is now, so a game that has grown or shrunk is '
-            f'not still showing you last month. A dash means we have not collected a '
-            f'player count in that hour yet.</p><div class="wrap"><table class="hourtbl">'
+            f'hour by hour, in UTC, at the size the game is now.{dash}</p>'
+            f'<div class="wrap"><table class="hourtbl">'
             f'<thead><tr><th>Day (UTC)</th>{head}</tr></thead><tbody>{body}</tbody>'
             f'</table></div></details>')
 
@@ -476,13 +592,14 @@ def faq_html(c, a, f, meta, pattern):
         qa.append((f"How popular is {name}?",
                    f"{name} is {rank_text(c)}, ranked by how many people play at a "
                    f"typical moment over the last 7 days. That is about {a['avg7']:,} "
-                   f"players. This ranks only the games on this site, not every game "
-                   f"on Roblox."))
+                   f"players. Only games on this site that we have watched for a full "
+                   f"week are ranked, not every game on Roblox."))
     qa.append((f"How many people play {name}?",
            f"About {a['avg7']:,} people are in {name} at a typical moment, averaged over "
-           f"the last 7 days. The most we have ever recorded at once is {a['peak']:,}. "
-           f"These are our own readings of Roblox's public player count, taken roughly "
-           f"three times an hour."))
+           f"the last 7 days. The most we have ever recorded at once is {a['peak']:,}."
+           + (f" {steady_text(a.get('habits'))}" if steady_text(a.get("habits")) else "")
+           + " These are our own readings of Roblox's public player count, taken roughly "
+           "three times an hour."))
     if f:
         bd, bh, bv = f["busy"]
         qd, qh, qv = f["quiet"]
@@ -494,6 +611,8 @@ def faq_html(c, a, f, meta, pattern):
                    f"page shows them on your own clock."))
         extra = (f" {DAYS[f['busy_day']]} is its busiest day overall."
                  if f["busy_day"] is not None else "")
+        wk = weekend_text(a.get("habits"))
+        extra += f" {wk}" if wk else ""
         qa.append((f"When is {name} busiest?",
                    f"{DAYS[bd]} around {hour12(bh)} UTC is its busiest hour in a typical "
                    f"week, with about {bv:,} players.{extra}"))

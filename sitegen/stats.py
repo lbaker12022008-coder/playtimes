@@ -262,6 +262,12 @@ def analyze(rows):
         return round((a - b) / b * 100, 1) if a and b else None
 
     peak_at = max(rows, key=lambda r: r[1])[0]
+    habits = day_habits({d: day_figure(d) for d in whole}, week)
+    if habits:
+        # Kept by the week grid's identity so week_facts(), which is handed only
+        # the grid, can find them - and so the pages can compare one game with
+        # the median of every game, which only exists once pass one is done.
+        SITE_HABITS[id(week)] = habits
     rec = records(by_day, day_hrs)
     # A "best week" below the week we are in now is not a record, it is a run of
     # whole days that happens to leave the present out. It happens when the newest
@@ -292,6 +298,9 @@ def analyze(rows):
             # The busiest whole day and best 7 whole days, or None until the game
             # has RECORD_DAYS whole days behind it. See records().
             "records": rec,
+            # Weekend lift, day-to-day steadiness and the busy time of day, or
+            # None before HABIT_DAYS whole days. See day_habits().
+            "habits": habits,
             # What a typical moment looked like on the day we saw that peak.
             #
             # The key numbers put the all-time peak directly under today's typical
@@ -324,6 +333,98 @@ RECORD_DAYS = 28
 # one on 30 Nov - 1 Dec 2026 without letting a half-empty month speak. Below it the
 # pages say nothing at all, rather than "not enough data yet".
 CHANGE30_DAYS = 25
+
+
+# A game's own habits - how much busier its weekends are, how steady it is from
+# one weekday to the next, and when in the day it fills up - are only described
+# once it has this many whole days behind it. Three weeks gives about nine
+# weekend days and fifteen weekdays to average; fewer, and one odd weekend
+# decides the sentence.
+#
+# Why these exist at all (8 Dec 2026): an audit found the game pages were the
+# same sentences with different numbers, which is what Google's core updates
+# punish as scaled content. These are facts that genuinely differ between
+# games, measured on 139 games with 21+ whole days: a typical weekend day runs
+# 1.23x to 1.78x a weekday (10th to 90th percentile, median 1.50), and a typical
+# weekday moves 4.7% to 12.7% from the one before (median 7.9%). Each page says
+# where its game sits against the median of every game, which is the part a
+# reader could not work out from the numbers on the page.
+HABIT_DAYS = 21
+HOURLY_DAYS = 10
+# id(week grid) -> that game's habits, filled in by analyze() during pass one so
+# pass two can compare each game with all of them. See site_habit().
+SITE_HABITS = {}
+
+
+def day_habits(figs, week):
+    """Three habits of one game, or None while it has none to speak of.
+
+    The weekend and steadiness figures need HABIT_DAYS whole days. The time of
+    day needs only HOURLY_DAYS, because it comes from the week grid, which has
+    already averaged several readings into every hour by then.
+
+    figs is {day number: typical moment} for whole UTC days, each the
+    hour-balanced day figure that avg7 and the trend are built from.
+
+    weekend  a typical Saturday or Sunday against a typical weekday. Each day is
+             taken against the 7-day window centred on it, so a game that grew or
+             shrank over the weeks does not tilt the answer - the same reason the
+             week grid divides the trend out. Only days with a full window count.
+    steady   the median move from one weekday to the next (Mon to Tue ... Thu to
+             Fri), as a fraction. Weekend steps are left out on purpose, or every
+             weekend game would read as "swingy" for the very lift described above.
+    hourly   the week grid's 24 hours averaged across the days, for the time of
+             day the game fills up.
+    swing    the week grid's busiest hour over its quietest, so swing_text() can
+             say whether that gap is big for a game on this site.
+    All three are estimates built from averages, and the pages word them so.
+    """
+    days = sorted(figs)[-56:]
+    hourly = None
+    if len(days) >= HOURLY_DAYS and all(
+            sum(1 for d in range(7) if week[d][h] is not None) >= 5 for h in range(24)):
+        hourly = [statistics.mean(week[d][h] for d in range(7) if week[d][h] is not None)
+                  for h in range(24)]
+    # Busiest hour of the week over the quietest, as swing_text() prints it.
+    cells = [v for row in week for v in row if v is not None]
+    swing = (max(cells) / min(cells) if len(cells) >= 12 and min(cells) >= 1 and
+             len(days) >= HOURLY_DAYS else None)
+    if len(days) < HABIT_DAYS:
+        return ({"weekend": None, "steady": None, "hourly": hourly, "swing": swing}
+                if hourly or swing else None)
+    ratios = {}
+    for d in days:
+        win = [figs[x] for x in range(d - 3, d + 4) if x in figs]
+        if len(win) == 7 and sum(win):
+            ratios[d] = figs[d] / (sum(win) / 7)
+    # 1 Jan 1970 was a Thursday, so (day + 3) % 7 is Monday 0 .. Sunday 6.
+    we = [r for d, r in ratios.items() if (d + 3) % 7 >= 5]
+    wd = [r for d, r in ratios.items() if (d + 3) % 7 < 5]
+    weekend = (sum(we) / len(we)) / (sum(wd) / len(wd)) if len(we) >= 4 and len(wd) >= 8 else None
+    moves = [abs(figs[d + 1] / figs[d] - 1) for d in days
+             if d + 1 in figs and figs[d] > 0 and (d + 3) % 7 < 4]
+    steady = statistics.median(moves) if len(moves) >= 10 else None
+    return {"weekend": weekend, "steady": steady, "hourly": hourly, "swing": swing}
+
+
+def site_habit(key):
+    """The median of one habit across every game that has it, or None.
+
+    For "hourly" it is the hour of day with the biggest share of the day across
+    every game - each game as a share of its own busiest hour, so one huge game
+    cannot drown out forty small ones, the rule share_week() follows too.
+    """
+    vals = [h[key] for h in SITE_HABITS.values() if h.get(key) is not None]
+    if len(vals) < 20:
+        return None
+    if key != "hourly":
+        return statistics.median(vals)
+    share = [0.0] * 24
+    for prof in vals:
+        top = max(prof) or 1
+        for h in range(24):
+            share[h] += prof[h] / top
+    return max(range(24), key=lambda h: share[h])
 
 
 def records(by_day, day_hrs):

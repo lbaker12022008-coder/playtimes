@@ -502,6 +502,13 @@ def list_page(key, title, h1, lede, cards, desc, extra="", listname="", ask=Fals
         noindex=not cards))
 
 
+def wk_cell(c):
+    """The weekend boost for one game in a table: "1.6x", or a dash before it has
+    HABIT_DAYS whole days. See day_habits()."""
+    L = ((c.get("a") or {}).get("habits") or {}).get("weekend")
+    return f"{L:.1f}x" if L is not None else '<span class="mut">&ndash;</span>'
+
+
 def table_of(cards, limit=60, ask=False):
     """A plain table of the games on a list page.
 
@@ -520,6 +527,7 @@ def table_of(cards, limit=60, ask=False):
         f'<tr><td>{i + 1}</td><td><a href="/game/{c["slug"]}">{html.escape(c["name"])}</a></td>'
         f'<td>{c["avg"]:,}</td><td>{c["a"]["peak"]:,}</td>'
         f'<td>{trend_short(c["trend"]) or "<span class=mut>steady</span>"}</td>'
+        f'<td>{wk_cell(c)}</td>'
         + (f'<td><a href="/questions/{c["slug"]}">Is it dead?</a></td>'
            if ask and c.get("has_questions") else "<td></td>" if ask else "")
         + '</tr>'
@@ -529,9 +537,11 @@ def table_of(cards, limit=60, ask=False):
     return (f'<h2 style="margin-top:28px">The player counts</h2>'
             f'<p class="mut small">&ldquo;Typical&rdquo; is the average number of players we '
             f'saw over the last 7 days. &ldquo;Highest seen&rdquo; is the largest single '
-            f'player count we have ever recorded for that game.</p><div class="wrap">'
+            f'player count we have ever recorded for that game. &ldquo;Weekends&rdquo; is a '
+            f'typical Saturday or Sunday against a typical weekday; a dash means we have '
+            f'not watched that game for three weeks yet.</p><div class="wrap">'
             f'<table class="tbl"><thead><tr><th>#</th><th>Game</th><th>Typical players</th>'
-            f'<th>Highest seen</th><th>vs last week</th>'
+            f'<th>Highest seen</th><th>vs last week</th><th>Weekends</th>'
             + ('<th>Questions</th>' if ask else '')
             + f'</tr></thead><tbody>{rows}</tbody>'
             f'</table></div>{more}')
