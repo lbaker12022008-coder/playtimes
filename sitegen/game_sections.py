@@ -558,12 +558,20 @@ def event_schema(c, events, now):
     Roblox events happen inside the game rather than anywhere on a map, so they are
     VirtualLocation pointing at the game on Roblox, and the attendance mode says
     online. Nothing here is invented: the name, the start and the end are the
-    creators' own, and an event with no end is left without one rather than being
+    creators' own, and an event with no end is left out altogether rather than being
     given a guess.
+
+    Only BOUNDED events are marked up: ones with an end, lasting at most seven
+    days. Roblox's "events" are mostly the creators' changelog - the median one
+    runs six and a half days and plenty run for weeks or have no end at all - and
+    a month-long "event" is an update, not something Google should offer as an
+    Event to attend. Those stay on the page, just not in the structured data.
     """
     out = []
     for e in sorted(events or [], key=lambda e: e["start"]):
         if e["start"] <= now or len(out) >= 10:
+            continue
+        if not e.get("end") or not 0 < e["end"] - e["start"] <= 7 * 86400:
             continue
         ev = {
             "@type": "Event",
@@ -576,8 +584,7 @@ def event_schema(c, events, now):
             "organizer": {"@type": "Organization", "name": c["name"]},
             "url": abs_url(f'/game/{c["slug"]}'),
         }
-        if e.get("end"):
-            ev["endDate"] = iso_moment(e["end"])
+        ev["endDate"] = iso_moment(e["end"])
         desc = clean_desc(e.get("description") or "")[:300]
         if desc:
             ev["description"] = desc
