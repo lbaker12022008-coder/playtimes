@@ -1887,6 +1887,39 @@ visitors. It was done so the promise is replaced by an honest one, not quietly b
 - The Analytics tag itself is configured inside Tag Manager by the owner, not here.
 - Our own `views`/`dwell` counting is unchanged and still cookie-free.
 
+## SEO recovery round (8 Dec 2026)
+Four audit agents, then four build agents, then one merge. Evidence: the owner's
+Search Console export for the 28 days to ~5 Dec (199 clicks, 23,193 impressions):
+updates pages 10,459 impressions / 95 clicks, game 8,974 / 66, events 848 / 13,
+passes 707 / 7, **questions 538 / 1**. "When is the next <game> update / what time"
+searches: ~1,024 impressions at position 6-8 and **zero clicks**.
+- **Index hygiene** (`c["index_side"]` in `build_site.py` decides each side page's
+  noindex AND its sitemap entry, so they cannot disagree): every `/questions/` page
+  is noindex; an events page is indexable only with an upcoming event and
+  `EVENTS_MIN_OWN` (80) words of creators' text; a passes page needs `PASSES_MIN` (3)
+  passes and `PASSES_MIN_OWN` (100) creator words. Sitemap 1,430 -> 808. Game and
+  updates pages untouched. The thresholds were chosen from word counts, not proven.
+- **A single page left out of Google is `noindex,follow`** (`robots_meta()`), so it
+  still passes its links on. Only the whole-site `NOINDEX` switch is nofollow.
+- Questions titles are "Is <Game> Dead? Is It Still Popular?" and depend on the name
+  only - they used to change whenever the optional visits fetch failed.
+- `event_schema()` marks only bounded events (an end, at most 7 days).
+- **Updates pages open with "When is the next <Game> update?"** (`next_update_card()`
+  in `updates_events.py`): an announced event first, else the latest update and the
+  rhythm, always "expected", never promised. Titles lead with "Update Log". Each past
+  update says how players compared with the same 24 hours a week before - correlation
+  wording, needs 12+ hours seen in both; a summary only at 5+ measurable updates.
+- **Game pages carry per-game habits compared with the median game**
+  (`day_habits()`/`site_habit()` in `stats.py`): weekend boost, day-to-day change,
+  time of day, swing. 21+ whole days required. They rely on `analyze()` having run for
+  every game before any page is written. Rank wording is "of N ranked games".
+- **Phone tables**: `fit_tables()` in `layout.py` stacks only the tables that
+  measured badly (/records jumps, /plan) and left-aligns sentence columns.
+- /compare and /plan default to the visitor's recent games (`pt_recent`), else the
+  most played, instead of the first two alphabetically.
+- **Judge it on Search Console from about four weeks after it goes live**, and on the
+  Pages report: questions pages leaving the index is the intended effect.
+
 ## The November 2026 core update
 **Google's November 2026 core update began on 10 Nov and Google confirmed it
 complete on 24 Nov 2026. This site's search traffic collapsed on the same day.**
