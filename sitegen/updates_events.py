@@ -288,12 +288,17 @@ def updates_html(name, events, meta, spikes, now, pattern=None, impact=None, top
         opens = (f' The newest are open already; press the triangle on any of the '
                  f'other {told - opened} to read what the creators said.'
                  if told > opened > 0 else
-                 f' Open any of the {told} with a triangle to read what the creators said.'
+                 (' Press the triangle to read what the creators said.' if told == 1 else
+                  f' Open any of the {told} with a triangle to read what the creators said.')
                  if told else '')
         parts.append(impact_summary(name, impact))
         parts.append(f'<h3>Every {html.escape(name)} update in order</h3>'
-                     f'<p class="mut small">All {len(past)} updates and events the creators '
-                     f'have put on Roblox, newest first. Number 1 is the first we know of, from '
+                     f'<p class="mut small">'
+                     + ('The one update the creators have put on Roblox that we know of.'
+                        if len(past) == 1 else
+                        f'The {len(past)} updates and events the creators have put on Roblox '
+                        f'that we know of, newest first.')
+                     + f' Number 1 is the first we know of, from '
                      f'{when(past[-1]["start"])}.{mix}{opens}</p>'
                      f'<ol class="chg">{"".join(items)}</ol>')
     elif events is not None:
