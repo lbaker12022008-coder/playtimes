@@ -1708,7 +1708,20 @@ for(var i=1;i<host.length;i++)doms.push('.'+host.slice(i).join('.'));
 document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
 if(n.indexOf('_ga')!==0&&n.indexOf('_gid')!==0)return;
 doms.forEach(function(d){document.cookie=n+'=; Max-Age=0; path=/'+(d?'; domain='+d:'')})})}
-if(get()==='yes')load();
+/* No answer yet: ask our worker whether this visitor is somewhere that needs
+   consent first (UK, EEA, Switzerland). Elsewhere the tag runs straight away and
+   nothing is stored, so moving to Europe later still brings the box. A failed or
+   slow check counts as "ask": asking is the safe mistake. */
+var ask=null,ready=false;
+function decide(){if(ask===null)return;if(!ask){load();return}
+if(ready&&!document.getElementById('ckbox'))box()}
+var st=get();
+if(st==='yes')load();
+else if(st===null&&!navigator.webdriver){
+var done=false,tm=setTimeout(function(){if(!done){done=true;ask=true;decide()}},4000);
+fetch('/api/geo',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+if(done)return;done=true;clearTimeout(tm);ask=!!j.ask;decide()}).catch(function(){
+if(done)return;done=true;clearTimeout(tm);ask=true;decide()})}
 function box(){
 var old=document.getElementById('ckbox');if(old)old.remove();
 var d=document.createElement('div');d.className='ckbox';d.id='ckbox';
@@ -1720,10 +1733,10 @@ d.innerHTML='<p>Can we use Google Analytics cookies to see how people use this s
 '<button type="button" class="ckno">No thanks</button></div>';
 document.body.appendChild(d);
 d.querySelector('.ckyes').onclick=function(){put('yes');d.remove();load()};
-d.querySelector('.ckno').onclick=function(){var was=get()==='yes';put('no');d.remove();
+d.querySelector('.ckno').onclick=function(){var was=!!window.ptGtm;put('no');d.remove();
 if(was){wipe();location.reload()}}}
 document.addEventListener('DOMContentLoaded',function(){
-if(get()===null&&!navigator.webdriver)box();
+ready=true;decide();
 document.addEventListener('click',function(e){
 var t=e.target&&e.target.closest&&e.target.closest('[data-cookieset]');
 if(t){e.preventDefault();box()}})})
@@ -1744,7 +1757,7 @@ if(t){e.preventDefault();box()}})})
 <div class="shell ads wideads"><aside class="rail" id="ad-left"><ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-5612498722015958" data-ad-slot="7173455884" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>
 <div class="w wide"><div class="topnav"><a class="back" href="/" data-back aria-label="Back to all games" title="Back to all games">&larr; Back</a><nav class="crumbs" aria-label="Breadcrumb"><a href="/">All games</a><span aria-hidden="true">&rsaquo;</span><a href="/category/survival">Survival games</a><span aria-hidden="true">&rsaquo;</span><a href="/game/dream-exe">Dream.exe player count</a><span aria-hidden="true">&rsaquo;</span><span aria-current="page">Updates in order</span></nav></div><main id="content"><div class="ghead rise"><img class="thumb" src="https://tr.rbxcdn.com/180DAY-70f61f7ab5e2ff8f4e5538777b55b4e0/256/256/Image/Webp/noFilter" alt="Dream.exe Roblox game icon" width="256" height="256" loading="eager" fetchpriority="high" decoding="async"><div><h1>Dream.exe updates in order</h1><p class="mut">The Dream.exe update log: the updates the creators have announced on Roblox, in order, with when the next one is likely and what each did to the player count.</p><div class="actions"><a class="btn" href="https://www.roblox.com/games/114501266885286">Play Dream.exe</a><span data-bell="all"></span><button class="fav" id="fav" data-s="dream-exe" aria-pressed="false">&#9734; Save</button></div><nav class="gtabs" aria-label="This game"><a class="gtab" href="/game/dream-exe">Overview</a><a class="gtab on" href="/updates/dream-exe" aria-current="page">Updates</a><a class="gtab" href="/events/dream-exe">Events</a><a class="gtab" href="/questions/dream-exe">Questions</a><a class="gtab" href="/passes/dream-exe">Costs</a></nav></div></div><p class="mut small">We last looked for new updates on <b>Fri 11 Dec</b>. We check four times a day.</p><div class="card"><h2>When is the next Dream.exe update?</h2><span data-bell="updates"></span><p>The next one is already on the Roblox calendar. <b>New Map!</b> (new map) starts on <b><span data-lt="1797613201">Fri 18 Dec at 5:00 PM UTC</span></b>.</p><p class="nextline">It starts in <span class="cd" data-at="1797613201" data-done="moments"></span></p><p>The latest update was <b>New tools in Ball Pit!</b>. It started on <b>Mon 30 Nov</b>, 10 days ago.</p><p class="mut small">Roblox says the creators last changed something in the game 10 days ago (Mon 30 Nov).</p></div><p class="small calink"><a href="/game-updates?game=dream-exe">See Dream.exe&rsquo;s updates on the calendar</a></p><div class="card"><h2>Dream.exe changelog</h2><h3>Every Dream.exe update in order</h3><p class="mut small">The 2 updates and events the creators have put on Roblox that we know of, newest first. Number 1 is the first we know of, from Thu 26 Nov. Roblox sorts them into 2 kinds, shown beside each one. Open any of the 2 with a triangle to read what the creators said.</p><ol class="chg"><li><details open><summary><span class="cnum">2</span><span class="ctitle">New tools in Ball Pit!</span><span class="ptag">New items</span><span class="cdate">Mon 30 Nov &middot; 10 days ago</span></summary><p class="csub">Ball Pit Update 1.2</p><p>Ball Pit:
 - New X-ray camera (29R): Look through the lens to find the location of the items you need to escape!
-- The Scanner is now free: The scanner points you in the direction of the items you need to escape!</p></details></li><li><details open><summary><span class="cnum">1</span><span class="ctitle">Easy Mode + Fixes</span><span class="ptag">New feature</span><span class="cdate">Thu 26 Nov &middot; 14 days ago</span></summary><p class="csub">Patch 1</p><p>FOUR CANDLES:
+- The Scanner is now free: The scanner points you in the direction of the items you need to escape!</p></details></li><li><details open><summary><span class="cnum">1</span><span class="ctitle">Easy Mode + Fixes</span><span class="ptag">New feature</span><span class="cdate">Thu 26 Nov &middot; 15 days ago</span></summary><p class="csub">Patch 1</p><p>FOUR CANDLES:
 Added Easy Mode: Slower monster + day/night cycle
 Added Arachnophobia mode: Or did I?
 

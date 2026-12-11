@@ -1708,7 +1708,20 @@ for(var i=1;i<host.length;i++)doms.push('.'+host.slice(i).join('.'));
 document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
 if(n.indexOf('_ga')!==0&&n.indexOf('_gid')!==0)return;
 doms.forEach(function(d){document.cookie=n+'=; Max-Age=0; path=/'+(d?'; domain='+d:'')})})}
-if(get()==='yes')load();
+/* No answer yet: ask our worker whether this visitor is somewhere that needs
+   consent first (UK, EEA, Switzerland). Elsewhere the tag runs straight away and
+   nothing is stored, so moving to Europe later still brings the box. A failed or
+   slow check counts as "ask": asking is the safe mistake. */
+var ask=null,ready=false;
+function decide(){if(ask===null)return;if(!ask){load();return}
+if(ready&&!document.getElementById('ckbox'))box()}
+var st=get();
+if(st==='yes')load();
+else if(st===null&&!navigator.webdriver){
+var done=false,tm=setTimeout(function(){if(!done){done=true;ask=true;decide()}},4000);
+fetch('/api/geo',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+if(done)return;done=true;clearTimeout(tm);ask=!!j.ask;decide()}).catch(function(){
+if(done)return;done=true;clearTimeout(tm);ask=true;decide()})}
 function box(){
 var old=document.getElementById('ckbox');if(old)old.remove();
 var d=document.createElement('div');d.className='ckbox';d.id='ckbox';
@@ -1720,10 +1733,10 @@ d.innerHTML='<p>Can we use Google Analytics cookies to see how people use this s
 '<button type="button" class="ckno">No thanks</button></div>';
 document.body.appendChild(d);
 d.querySelector('.ckyes').onclick=function(){put('yes');d.remove();load()};
-d.querySelector('.ckno').onclick=function(){var was=get()==='yes';put('no');d.remove();
+d.querySelector('.ckno').onclick=function(){var was=!!window.ptGtm;put('no');d.remove();
 if(was){wipe();location.reload()}}}
 document.addEventListener('DOMContentLoaded',function(){
-if(get()===null&&!navigator.webdriver)box();
+ready=true;decide();
 document.addEventListener('click',function(e){
 var t=e.target&&e.target.closest&&e.target.closest('[data-cookieset]');
 if(t){e.preventDefault();box()}})})
@@ -1754,7 +1767,7 @@ if(t){e.preventDefault();box()}})})
 🛋️ Move and restyle furniture in your Content Studio and Warehouse too.
 🏅 5 badges to earn.
 
-Plus lots of fixes and polish. Open your shop and get packing!</p></details></li><li><details open><summary><span class="cnum">1</span><span class="ctitle">Update (1.0)</span><span class="ptag">New content</span><span class="cdate">Tue 24 Nov &middot; 16 days ago</span></summary><p class="csub">Decor, Pets &amp; Factory</p><p>Our biggest update yet! Here&#x27;s what&#x27;s new:
+Plus lots of fixes and polish. Open your shop and get packing!</p></details></li><li><details open><summary><span class="cnum">1</span><span class="ctitle">Update (1.0)</span><span class="ptag">New content</span><span class="cdate">Tue 24 Nov &middot; 17 days ago</span></summary><p class="csub">Decor, Pets &amp; Factory</p><p>Our biggest update yet! Here&#x27;s what&#x27;s new:
 
 🛋️ DECORATING (the big one!)
 • Move, turn and rearrange your furniture

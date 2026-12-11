@@ -1708,7 +1708,20 @@ for(var i=1;i<host.length;i++)doms.push('.'+host.slice(i).join('.'));
 document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
 if(n.indexOf('_ga')!==0&&n.indexOf('_gid')!==0)return;
 doms.forEach(function(d){document.cookie=n+'=; Max-Age=0; path=/'+(d?'; domain='+d:'')})})}
-if(get()==='yes')load();
+/* No answer yet: ask our worker whether this visitor is somewhere that needs
+   consent first (UK, EEA, Switzerland). Elsewhere the tag runs straight away and
+   nothing is stored, so moving to Europe later still brings the box. A failed or
+   slow check counts as "ask": asking is the safe mistake. */
+var ask=null,ready=false;
+function decide(){if(ask===null)return;if(!ask){load();return}
+if(ready&&!document.getElementById('ckbox'))box()}
+var st=get();
+if(st==='yes')load();
+else if(st===null&&!navigator.webdriver){
+var done=false,tm=setTimeout(function(){if(!done){done=true;ask=true;decide()}},4000);
+fetch('/api/geo',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+if(done)return;done=true;clearTimeout(tm);ask=!!j.ask;decide()}).catch(function(){
+if(done)return;done=true;clearTimeout(tm);ask=true;decide()})}
 function box(){
 var old=document.getElementById('ckbox');if(old)old.remove();
 var d=document.createElement('div');d.className='ckbox';d.id='ckbox';
@@ -1720,10 +1733,10 @@ d.innerHTML='<p>Can we use Google Analytics cookies to see how people use this s
 '<button type="button" class="ckno">No thanks</button></div>';
 document.body.appendChild(d);
 d.querySelector('.ckyes').onclick=function(){put('yes');d.remove();load()};
-d.querySelector('.ckno').onclick=function(){var was=get()==='yes';put('no');d.remove();
+d.querySelector('.ckno').onclick=function(){var was=!!window.ptGtm;put('no');d.remove();
 if(was){wipe();location.reload()}}}
 document.addEventListener('DOMContentLoaded',function(){
-if(get()===null&&!navigator.webdriver)box();
+ready=true;decide();
 document.addEventListener('click',function(e){
 var t=e.target&&e.target.closest&&e.target.closest('[data-cookieset]');
 if(t){e.preventDefault();box()}})})
@@ -1744,7 +1757,7 @@ if(t){e.preventDefault();box()}})})
 <div class="shell ads wideads"><aside class="rail" id="ad-left"><ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-5612498722015958" data-ad-slot="7173455884" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>
 <div class="w wide"><div class="topnav"><a class="back" href="/" data-back aria-label="Back to all games" title="Back to all games">&larr; Back</a><nav class="crumbs" aria-label="Breadcrumb"><a href="/">All games</a><span aria-hidden="true">&rsaquo;</span><a href="/category/adventure">Adventure games</a><span aria-hidden="true">&rsaquo;</span><a href="/game/drill-to-earth-s-core">Drill to Earth’s Core player count</a><span aria-hidden="true">&rsaquo;</span><span aria-current="page">Updates in order</span></nav></div><main id="content"><div class="ghead rise"><img class="thumb" src="https://tr.rbxcdn.com/180DAY-dc8d9ce75589583846438eb42255565e/256/256/Image/Webp/noFilter" alt="Drill to Earth’s Core Roblox game icon" width="256" height="256" loading="eager" fetchpriority="high" decoding="async"><div><h1>Drill to Earth’s Core updates in order</h1><p class="mut">The Drill to Earth’s Core update log: the updates the creators have announced on Roblox, in order, with when the next one is likely and what each did to the player count.</p><div class="actions"><a class="btn" href="https://www.roblox.com/games/101906032112547">Play Drill to Earth’s Core</a><span data-bell="all"></span><button class="fav" id="fav" data-s="drill-to-earth-s-core" aria-pressed="false">&#9734; Save</button></div><nav class="gtabs" aria-label="This game"><a class="gtab" href="/game/drill-to-earth-s-core">Overview</a><a class="gtab on" href="/updates/drill-to-earth-s-core" aria-current="page">Updates</a><a class="gtab" href="/events/drill-to-earth-s-core">Events</a><a class="gtab" href="/questions/drill-to-earth-s-core">Questions</a><a class="gtab" href="/passes/drill-to-earth-s-core">Costs</a></nav></div></div><p class="mut small">We last looked for new updates on <b>Fri 11 Dec</b>. We check four times a day.</p><div class="card"><h2>When is the next Drill to Earth’s Core update?</h2><span data-bell="updates"></span><p>The next one is already on the Roblox calendar. <b>Lore Update! 🌎</b> (new content) starts on <b><span data-lt="1797080401">Sat 12 Dec at 1:00 PM UTC</span></b>.</p><p class="nextline">It starts in <span class="cd" data-at="1797080401" data-done="moments"></span></p><p class="small"><a href="/events/drill-to-earth-s-core">See all 3 announced Drill to Earth’s Core events</a></p><p>The latest update was <b>🛠️ QOL Update II</b>. It started on <b>Sat 5 Dec</b>, 5 days ago.</p><p class="mut small">Roblox says the creators last changed something in the game 3 days ago (Mon 7 Dec).</p><p id="pattern">Updates usually come out on a <b>Saturday</b> around <b>2 PM UTC</b>, about every 7 days.</p><p class="mut small">That is a habit, not a promise. The date the creators announced is the better answer.</p></div><p class="small calink"><a href="/game-updates?game=drill-to-earth-s-core">See Drill to Earth’s Core&rsquo;s updates on the calendar</a></p><div class="card"><h2>Drill to Earth’s Core changelog</h2><h3>Every Drill to Earth’s Core update in order</h3><p class="mut small">The 30 updates and events the creators have put on Roblox that we know of, newest first. Number 1 is the first we know of, from Sat 9 May. Roblox sorts them into 5 kinds, shown beside each one. The newest are open already; press the triangle on any of the other 19 to read what the creators said.</p><ol class="chg"><li><details open><summary><span class="cnum">30</span><span class="ctitle">🛠️ QOL Update II</span><span class="ptag">New feature</span><span class="cdate">Sat 5 Dec &middot; 5 days ago <span class="nb">&middot; announced 4 days before</span></span></summary><p class="small mut">In its first 24 hours we saw <b>14% fewer players than</b> in the same hours a week before.</p><p class="csub">✨ Game Improvements</p><p>🛠️ Another round of quality-of-life improvements is coming to Drill to Earth’s Core!
 
-🌎 Team up with friends and get ready for a smoother adventure toward the core.</p></details></li><li><details open><summary><span class="cnum">29</span><span class="ctitle">Forge Update!⚒️</span><span class="ptag">New content</span><span class="cdate">Thu 26 Nov &middot; 14 days ago</span></summary><p class="csub">New Scrap &amp; Forge!</p><p>⚒️ NEW CLASS: The Blacksmith! Upgrade your gear past its limits and earn Coins from every Scrap your Forge makes.
+🌎 Team up with friends and get ready for a smoother adventure toward the core.</p></details></li><li><details open><summary><span class="cnum">29</span><span class="ctitle">Forge Update!⚒️</span><span class="ptag">New content</span><span class="cdate">Thu 26 Nov &middot; 15 days ago</span></summary><p class="csub">New Scrap &amp; Forge!</p><p>⚒️ NEW CLASS: The Blacksmith! Upgrade your gear past its limits and earn Coins from every Scrap your Forge makes.
 
 🔥 FORGES: Craft a Silver, Gold or Diamond Forge and turn plain Scrap into Scrap worth up to 5x more!
 

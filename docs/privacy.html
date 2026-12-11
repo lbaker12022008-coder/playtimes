@@ -6,7 +6,7 @@
 <meta property="og:title" content="Privacy Policy - PlayTime">
 <meta property="og:description" content="What PlayTime stores, what it never asks for, and how to delete your data.">
 <meta property="og:url" content="https://playtimestats.com/privacy"><meta property="og:image" content="https://playtimestats.com/og.png"><meta name="twitter:card" content="summary_large_image">
-<meta property="article:modified_time" content="2026-12-04">
+<meta property="article:modified_time" content="2026-12-10">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1708,7 +1708,20 @@ for(var i=1;i<host.length;i++)doms.push('.'+host.slice(i).join('.'));
 document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
 if(n.indexOf('_ga')!==0&&n.indexOf('_gid')!==0)return;
 doms.forEach(function(d){document.cookie=n+'=; Max-Age=0; path=/'+(d?'; domain='+d:'')})})}
-if(get()==='yes')load();
+/* No answer yet: ask our worker whether this visitor is somewhere that needs
+   consent first (UK, EEA, Switzerland). Elsewhere the tag runs straight away and
+   nothing is stored, so moving to Europe later still brings the box. A failed or
+   slow check counts as "ask": asking is the safe mistake. */
+var ask=null,ready=false;
+function decide(){if(ask===null)return;if(!ask){load();return}
+if(ready&&!document.getElementById('ckbox'))box()}
+var st=get();
+if(st==='yes')load();
+else if(st===null&&!navigator.webdriver){
+var done=false,tm=setTimeout(function(){if(!done){done=true;ask=true;decide()}},4000);
+fetch('/api/geo',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+if(done)return;done=true;clearTimeout(tm);ask=!!j.ask;decide()}).catch(function(){
+if(done)return;done=true;clearTimeout(tm);ask=true;decide()})}
 function box(){
 var old=document.getElementById('ckbox');if(old)old.remove();
 var d=document.createElement('div');d.className='ckbox';d.id='ckbox';
@@ -1720,10 +1733,10 @@ d.innerHTML='<p>Can we use Google Analytics cookies to see how people use this s
 '<button type="button" class="ckno">No thanks</button></div>';
 document.body.appendChild(d);
 d.querySelector('.ckyes').onclick=function(){put('yes');d.remove();load()};
-d.querySelector('.ckno').onclick=function(){var was=get()==='yes';put('no');d.remove();
+d.querySelector('.ckno').onclick=function(){var was=!!window.ptGtm;put('no');d.remove();
 if(was){wipe();location.reload()}}}
 document.addEventListener('DOMContentLoaded',function(){
-if(get()===null&&!navigator.webdriver)box();
+ready=true;decide();
 document.addEventListener('click',function(e){
 var t=e.target&&e.target.closest&&e.target.closest('[data-cookieset]');
 if(t){e.preventDefault();box()}})})
@@ -1743,9 +1756,9 @@ if(t){e.preventDefault();box()}})})
 <div class="acctbar"></div><div class="nots"></div><button class="iconb deskonly" data-search type="button" aria-label="Search for a game"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 1 0 3.37 9.85l3.14 3.14a1 1 0 0 0 1.42-1.42l-3.14-3.14A5.5 5.5 0 0 0 7 1.5zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg></button><button class="iconb" id="menubtn" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Menu"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2.5" width="14" height="2" rx="1"/><rect x="1" y="7" width="14" height="2" rx="1"/><rect x="1" y="11.5" width="14" height="2" rx="1"/></svg></button></div></div></header><div class="drawer" id="drawer" hidden><div class="dtop"><div class="acct"></div><div class="notsrow"></div><button class="drow" data-search type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 1 0 3.37 9.85l3.14 3.14a1 1 0 0 0 1.42-1.42l-3.14-3.14A5.5 5.5 0 0 0 7 1.5zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg><span>Search for a game</span></button><a class="drow" href="/install"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.4h2v5.2l1.9-1.9 1.4 1.4L8 10.4 3.7 6.1l1.4-1.4L7 6.6z"/><path d="M2.6 12h10.8a1 1 0 0 1 0 2H2.6a1 1 0 0 1 0-2z"/></svg><span>Get the app</span></a></div><nav class="mnav" aria-label="Sections"><div class="mg"><p class="mgh">Games</p><a class="mrow" href="/" data-sec="home"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M2 2h4.6v4.6H2zM9.4 2H14v4.6H9.4zM2 9.4h4.6V14H2zM9.4 9.4H14V14H9.4z"/></svg><span class="mt">All games</span></a><a class="mrow" href="/growing" data-sec="growing"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M1.8 11.8l4.2-4.2 3 3 5.2-5.2"/><path fill="none" d="M10.2 5.4h4v4"/></svg><span class="mt">Growing</span></a><a class="mrow" href="/shrinking" data-sec="shrinking"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M1.8 4.2l4.2 4.2 3-3 5.2 5.2"/><path fill="none" d="M10.2 10.6h4v-4"/></svg><span class="mt">Shrinking</span></a><a class="mrow" href="/most-popular"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M4.6 2h6.8v3.6a3.4 3.4 0 0 1-6.8 0z"/><path fill="none" d="M4.6 3.4H2.4v.6a2.6 2.6 0 0 0 2.4 2.6"/><path fill="none" d="M11.4 3.4h2.2v.6a2.6 2.6 0 0 1-2.4 2.6"/><path fill="none" d="M8 9v3.2M5.4 14h5.2"/></svg><span class="mt">Most popular by month<small>The top games each month</small></span></a></div><div class="mg"><p class="mgh">Updates</p><a class="mrow" href="/game-updates"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M7 1.8l1.4 3.8 3.8 1.4-3.8 1.4L7 12.2 5.6 8.4 1.8 7l3.8-1.4z"/><path fill="none" d="M12.6 10.6v3.6M10.8 12.4h3.6"/></svg><span class="mt">Game updates<small>This week, then every game</small></span></a><a class="mrow" href="/this-week"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M2.6 14V9.4M6.2 14V5.6M9.8 14V7.8M13.4 14V2.6"/></svg><span class="mt">This week in numbers<small>Climbers, fallers and records</small></span></a><a class="mrow" href="/events" data-sec="events"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M1.8 3.2h12.4v11H1.8z"/><path fill="none" d="M1.8 6.6h12.4M5 1.6v3M11 1.6v3"/></svg><span class="mt">Event calendar</span></a></div><div class="mg"><p class="mgh">Tools</p><a class="mrow" href="/compare" data-sec="compare"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M1.8 12.6l3.8-4.4 2.8 2 5.8-7.4"/><path fill="none" d="M1.8 14.2h12.4"/></svg><span class="mt">Compare games</span></a><a class="mrow" href="/plan" data-sec="plan"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M8 1.6a6.4 6.4 0 1 0 0 12.8A6.4 6.4 0 1 0 8 1.6z"/><path fill="none" d="M8 4.4V8l2.6 1.6"/></svg><span class="mt">Plan a session</span></a><a class="mrow" href="/busiest-hours"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M1.4 8.6h3l2-5.2 3 9.4 2-4.2h3.2"/></svg><span class="mt">When is Roblox busiest?<small>Busy hours across Roblox</small></span></a></div></nav><div class="dbot"><a class="drow mabout" href="/about"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M8 1.6a6.4 6.4 0 1 0 0 12.8A6.4 6.4 0 1 0 8 1.6z"/><path fill="none" d="M8 7.4v3.8"/><path fill="none" d="M8 4.8v.1"/></svg><span>About</span></a><button class="drow themeic" data-themebtn type="button"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><path d="M12 1.6v3.1m0 14.6v3.1M4.6 4.6l2.2 2.2m10.4 10.4 2.2 2.2M1.6 12h3.1m14.6 0h3.1M4.6 19.4l2.2-2.2M17.2 6.8l2.2-2.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14.2A9.2 9.2 0 1 1 9.8 3 7.4 7.4 0 0 0 21 14.2z"/></svg><span class="tlab">Dark mode</span></button></div></div><div class="amenu" id="amenu" hidden></div><div class="sheet" id="sheet" hidden><div class="sheetbox"><input id="q" type="search" placeholder="Search games and pages" aria-label="Search games and pages"><div id="qout" class="qout"></div></div></div><nav class="tabbar" aria-label="Quick links"><button class="tbb" data-search type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1.5a5.5 5.5 0 1 0 3.37 9.85l3.14 3.14a1 1 0 0 0 1.42-1.42l-3.14-3.14A5.5 5.5 0 0 0 7 1.5zm0 2a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg><span>Search</span></button><a class="tbb" href="/#favs" data-tb="favs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.4l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Saved</span></a><a class="tbb" href="/events" data-tb="events"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.3" y="2.8" width="13.4" height="11.9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.3 6.4h13.4M5 1.3v2.8M11 1.3v2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Events</span></a><a class="tbb" href="/plan" data-tb="plan"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.3v4l2.6 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Plan</span></a></nav>
 <div class="shell ads"><aside class="rail" id="ad-left"><ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-5612498722015958" data-ad-slot="7173455884" data-tag-for-age-treatment="0"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({})</script></aside>
 <div class="w"><div class="topnav"><a class="back" href="/" data-back aria-label="Back to all games" title="Back to all games">&larr; Back</a><nav class="crumbs" aria-label="Breadcrumb"><a href="/">All games</a><span aria-hidden="true">&rsaquo;</span><span aria-current="page">Privacy Policy</span></nav></div><main id="content"><div class="doc"><h1>Privacy Policy</h1>
-<p class="mut">Last updated: December 4, 2026</p>
+<p class="mut">Last updated: December 10, 2026</p>
 <p>The short version: you can use all of PlayTime without telling us anything about yourself.
-Signing in is optional and only saves which games you picked. We only use Google Analytics if you say yes.</p>
+Signing in is optional and only saves which games you picked. We use Google Analytics to count visits, and you can turn it off at any time with <b>Cookie settings</b> at the bottom of every page.</p>
 <h2>What we never collect</h2>
 <ul><li>We never ask for your Roblox password. Signing in happens on Roblox's own website, and we never see it.</li>
 <li>No forms, comments, or chat.</li>
@@ -1779,9 +1792,10 @@ be a child. Roblox does not let under-13s sign in to other sites, so everyone wh
 over. <b>Delete my data</b> below removes your notification settings along with everything else, and so does
 signing out of Roblox on your account.</p>
 <h2>Cookies</h2>
-<p>If you never sign in and do not press <b>Allow</b> on the cookie box, <b>we give you no cookies at all</b>.
-Nothing we store recognises you, and we cannot tell one visitor from another. (Cloudflare, who host the site,
-may set its own security cookie to block attacks, and Google may set advertising cookies; see below.)</p>
+<p>We do not set any cookies of our own unless you sign in. Google Analytics sets its own cookies, as described
+below, unless you turn it off with <b>Cookie settings</b> (or, in the UK, the EU and Switzerland, unless you
+press <b>Allow</b>). Cloudflare, who host the site, may set its own security cookie to block attacks, and
+Google may set advertising cookies; see below.</p>
 <p>If you do sign in with Roblox, we set one cookie so the site remembers it is you on your next visit, and a
 second short-lived one that lasts a few minutes while you are being sent to Roblox and back. Both are strictly
 necessary for signing in: there is no advertising cookie and no tracking cookie, and neither is shared with
@@ -1792,18 +1806,23 @@ pages people find useful. We record the page address, the date, and that number 
 no names, no accounts, and nothing that identifies you or your device. The seconds go into one running total
 per page, so we cannot tell one visitor from another or follow anyone between pages. This counting uses no
 cookies and does not know whether you are signed in.</p>
-<h2 id="analytics">Google Analytics (only if you say yes)</h2>
-<p>The first time you visit, a small box asks if we can use Google Analytics. <b>Nothing is sent to Google
-Analytics unless you press Allow.</b> If you press No thanks, or just ignore the box, it never runs.</p>
-<p>If you press Allow, Google Analytics sets cookies on your device. They let Google count visits and tell us,
+<h2 id="analytics">Google Analytics</h2>
+<p>We use Google Analytics to see how people use the site. <b>In the UK, the EU, the rest of the European
+Economic Area and Switzerland, we ask first:</b> a small box asks if we can use it, and nothing is sent to
+Google Analytics unless you press Allow. Everywhere else it runs when you open a page, and you can turn it
+off with <b>Cookie settings</b> at the bottom of every page.</p>
+<p>To know whether to ask, the page asks our server which country your connection comes from. Our host,
+Cloudflare, already knows this for every visit; we use it once to answer "ask" or "do not ask", and we do
+not store it.</p>
+<p>When it runs, Google Analytics sets cookies on your device. They let Google count visits and tell us,
 as totals, things like which pages are read, how people found the site, what kind of device and browser they
 use, and roughly which country or city they are in. One of these cookies holds a random number so a return
 visit can be told apart from a new one, and it can last up to two years. We only ever see totals, never you.
 Google handles this data under its own rules: see
 <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</a>.</p>
-<p>If you are under 13, please press <b>No thanks</b>. You can change your answer at any time with
-<b>Cookie settings</b> at the bottom of every page. Saying no after saying yes deletes the Google Analytics
-cookies from this site. Your answer is kept in your browser and is never sent to us.</p>
+<p>If you are under 13, please turn it off with <b>Cookie settings</b> and press <b>No thanks</b>. You can
+change your answer at any time. Turning it off deletes the Google Analytics cookies from this site. Your
+answer is kept in your browser and is never sent to us.</p>
 <h2>Our hosting provider</h2>
 <p>The site is hosted by Cloudflare. Like any website host, Cloudflare automatically handles basic technical information
 (such as IP addresses and browser type) to deliver pages and protect the site from attacks. See

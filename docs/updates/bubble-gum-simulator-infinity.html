@@ -1708,7 +1708,20 @@ for(var i=1;i<host.length;i++)doms.push('.'+host.slice(i).join('.'));
 document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
 if(n.indexOf('_ga')!==0&&n.indexOf('_gid')!==0)return;
 doms.forEach(function(d){document.cookie=n+'=; Max-Age=0; path=/'+(d?'; domain='+d:'')})})}
-if(get()==='yes')load();
+/* No answer yet: ask our worker whether this visitor is somewhere that needs
+   consent first (UK, EEA, Switzerland). Elsewhere the tag runs straight away and
+   nothing is stored, so moving to Europe later still brings the box. A failed or
+   slow check counts as "ask": asking is the safe mistake. */
+var ask=null,ready=false;
+function decide(){if(ask===null)return;if(!ask){load();return}
+if(ready&&!document.getElementById('ckbox'))box()}
+var st=get();
+if(st==='yes')load();
+else if(st===null&&!navigator.webdriver){
+var done=false,tm=setTimeout(function(){if(!done){done=true;ask=true;decide()}},4000);
+fetch('/api/geo',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+if(done)return;done=true;clearTimeout(tm);ask=!!j.ask;decide()}).catch(function(){
+if(done)return;done=true;clearTimeout(tm);ask=true;decide()})}
 function box(){
 var old=document.getElementById('ckbox');if(old)old.remove();
 var d=document.createElement('div');d.className='ckbox';d.id='ckbox';
@@ -1720,10 +1733,10 @@ d.innerHTML='<p>Can we use Google Analytics cookies to see how people use this s
 '<button type="button" class="ckno">No thanks</button></div>';
 document.body.appendChild(d);
 d.querySelector('.ckyes').onclick=function(){put('yes');d.remove();load()};
-d.querySelector('.ckno').onclick=function(){var was=get()==='yes';put('no');d.remove();
+d.querySelector('.ckno').onclick=function(){var was=!!window.ptGtm;put('no');d.remove();
 if(was){wipe();location.reload()}}}
 document.addEventListener('DOMContentLoaded',function(){
-if(get()===null&&!navigator.webdriver)box();
+ready=true;decide();
 document.addEventListener('click',function(e){
 var t=e.target&&e.target.closest&&e.target.closest('[data-cookieset]');
 if(t){e.preventDefault();box()}})})
@@ -1911,7 +1924,7 @@ Unlock HEAVEN&#x27;s Door, learn about the past of The Overworld, Yourself, &amp
 🏆 The Easter Challenge Pass! Revamped, featuring a rare chance of a Secret Pet, quests can be tracked globally, &amp; better rewards!
 ⭐ The Stargazer! Complete quests for rewards, including a chance of a Secret Pet!
 ⚙️ Skip Warning when a Green Fragment is in the Gem Genie has been added!
-&amp; more to be revealed!</p></details></li><li><details><summary><span class="cnum">61</span><span class="ctitle">🥚🐰 Easter 2026!</span><span class="ptag">New content</span><span class="cdate">Fri 27 Mar &middot; 8 months ago <span class="nb">&middot; announced 20 days before</span></span></summary><p class="csub">🥚🐰 Easter is returning!</p><p>🐰The Easter Event is returning in Bubblegum Simulator Infinity!
+&amp; more to be revealed!</p></details></li><li><details><summary><span class="cnum">61</span><span class="ctitle">🥚🐰 Easter 2026!</span><span class="ptag">New content</span><span class="cdate">Fri 27 Mar &middot; 9 months ago <span class="nb">&middot; announced 20 days before</span></span></summary><p class="csub">🥚🐰 Easter is returning!</p><p>🐰The Easter Event is returning in Bubblegum Simulator Infinity!
 
 ⭐ Return to the Easter Island that&#x27;s been upgraded since last time!
 🥚 Complete the Egg Hunt to power the Island &amp; unlock the Islands Above!

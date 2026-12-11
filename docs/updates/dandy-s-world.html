@@ -1708,7 +1708,20 @@ for(var i=1;i<host.length;i++)doms.push('.'+host.slice(i).join('.'));
 document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
 if(n.indexOf('_ga')!==0&&n.indexOf('_gid')!==0)return;
 doms.forEach(function(d){document.cookie=n+'=; Max-Age=0; path=/'+(d?'; domain='+d:'')})})}
-if(get()==='yes')load();
+/* No answer yet: ask our worker whether this visitor is somewhere that needs
+   consent first (UK, EEA, Switzerland). Elsewhere the tag runs straight away and
+   nothing is stored, so moving to Europe later still brings the box. A failed or
+   slow check counts as "ask": asking is the safe mistake. */
+var ask=null,ready=false;
+function decide(){if(ask===null)return;if(!ask){load();return}
+if(ready&&!document.getElementById('ckbox'))box()}
+var st=get();
+if(st==='yes')load();
+else if(st===null&&!navigator.webdriver){
+var done=false,tm=setTimeout(function(){if(!done){done=true;ask=true;decide()}},4000);
+fetch('/api/geo',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+if(done)return;done=true;clearTimeout(tm);ask=!!j.ask;decide()}).catch(function(){
+if(done)return;done=true;clearTimeout(tm);ask=true;decide()})}
 function box(){
 var old=document.getElementById('ckbox');if(old)old.remove();
 var d=document.createElement('div');d.className='ckbox';d.id='ckbox';
@@ -1720,10 +1733,10 @@ d.innerHTML='<p>Can we use Google Analytics cookies to see how people use this s
 '<button type="button" class="ckno">No thanks</button></div>';
 document.body.appendChild(d);
 d.querySelector('.ckyes').onclick=function(){put('yes');d.remove();load()};
-d.querySelector('.ckno').onclick=function(){var was=get()==='yes';put('no');d.remove();
+d.querySelector('.ckno').onclick=function(){var was=!!window.ptGtm;put('no');d.remove();
 if(was){wipe();location.reload()}}}
 document.addEventListener('DOMContentLoaded',function(){
-if(get()===null&&!navigator.webdriver)box();
+ready=true;decide();
 document.addEventListener('click',function(e){
 var t=e.target&&e.target.closest&&e.target.closest('[data-cookieset]');
 if(t){e.preventDefault();box()}})})
@@ -1764,7 +1777,7 @@ if(t){e.preventDefault();box()}})})
 Note: The three original skins (Astro, Shelly, Shrimpo) will not be returning.</p></details></li><li><details><summary><span class="cnum">27</span><span class="ctitle">VeeMail</span><span class="ptag">New feature</span><span class="cdate">Fri 22 May &middot; 7 months ago <span class="nb">&middot; announced 23 days before</span></span></summary><p class="csub">Gift Robux items!</p><p>VeeMail is here!
 - Send gifts to friends using Robux
 - Receive updates from the Dev team
-- And More!</p></details></li><li><details><summary><span class="cnum">26</span><span class="ctitle">2-Player Machines!</span><span class="ptag">New content</span><span class="cdate">Fri 15 May &middot; 7 months ago <span class="nb">&middot; announced 16 days before</span></span></summary><p class="csub">and new Achievements!</p><p>New 2-player machine type and new achievements!</p></details></li><li><details><summary><span class="cnum">25</span><span class="ctitle">Toon of the Week #1</span><span class="ptag">New content</span><span class="cdate">Fri 1 May &middot; 7 months ago <span class="nb">&middot; announced 2 days before</span></span></summary><p class="csub">featuring... SPROUT!</p><p>Celebrate Sprout all week with quests, rewards, Twisted adjustments, and more!</p></details></li><li><details><summary><span class="cnum">24</span><span class="ctitle">Craft Sibling Skins!</span><span class="ptag">New content</span><span class="cdate">Fri 17 Apr &middot; 8 months ago <span class="nb">&middot; announced 28 days before</span></span></summary><p class="csub">and other Easter Skins!</p></details></li><li><details><summary><span class="cnum">23</span><span class="ctitle">Circus Trio Skins!</span><span class="ptag">New content</span><span class="cdate">Fri 10 Apr &middot; 8 months ago <span class="nb">&middot; announced 21 days before</span></span></summary><p class="csub">and more skins :)</p></details></li><li><details><summary><span class="cnum">22</span><span class="ctitle">Vee-ster Bunny!</span><span class="ptag">New content</span><span class="cdate">Fri 3 Apr &middot; 8 months ago <span class="nb">&middot; announced 14 days before</span></span></summary><p class="csub">and more Easter skins :)</p><p>Strawberry Paws Cocoa Calendar launches April 6th!</p></details></li><li><details><summary><span class="cnum">21</span><span class="ctitle">Bassie and Cocoa Quests!</span><span class="ptag">New content</span><span class="cdate">Fri 27 Mar &middot; 8 months ago <span class="nb">&middot; announced 7 days before</span></span></summary><p class="csub">and more eggciting skins!</p></details></li><li><details><summary><span class="cnum">20</span><span class="ctitle">Easter Event</span><span class="ptag">New content</span><span class="cdate">Fri 20 Mar &middot; 9 months ago <span class="nb">&middot; announced 27 days before</span></span></summary><p class="csub">eggs!</p></details></li><li><details><summary><span class="cnum">19</span><span class="ctitle">Achievements!</span><span class="ptag">New content</span><span class="cdate">Fri 27 Feb &middot; 9 months ago <span class="nb">&middot; announced 7 days before</span></span></summary><p class="csub">...and a new Toon!!!</p><p>- New Achievements system!
+- And More!</p></details></li><li><details><summary><span class="cnum">26</span><span class="ctitle">2-Player Machines!</span><span class="ptag">New content</span><span class="cdate">Fri 15 May &middot; 7 months ago <span class="nb">&middot; announced 16 days before</span></span></summary><p class="csub">and new Achievements!</p><p>New 2-player machine type and new achievements!</p></details></li><li><details><summary><span class="cnum">25</span><span class="ctitle">Toon of the Week #1</span><span class="ptag">New content</span><span class="cdate">Fri 1 May &middot; 7 months ago <span class="nb">&middot; announced 2 days before</span></span></summary><p class="csub">featuring... SPROUT!</p><p>Celebrate Sprout all week with quests, rewards, Twisted adjustments, and more!</p></details></li><li><details><summary><span class="cnum">24</span><span class="ctitle">Craft Sibling Skins!</span><span class="ptag">New content</span><span class="cdate">Fri 17 Apr &middot; 8 months ago <span class="nb">&middot; announced 28 days before</span></span></summary><p class="csub">and other Easter Skins!</p></details></li><li><details><summary><span class="cnum">23</span><span class="ctitle">Circus Trio Skins!</span><span class="ptag">New content</span><span class="cdate">Fri 10 Apr &middot; 8 months ago <span class="nb">&middot; announced 21 days before</span></span></summary><p class="csub">and more skins :)</p></details></li><li><details><summary><span class="cnum">22</span><span class="ctitle">Vee-ster Bunny!</span><span class="ptag">New content</span><span class="cdate">Fri 3 Apr &middot; 8 months ago <span class="nb">&middot; announced 14 days before</span></span></summary><p class="csub">and more Easter skins :)</p><p>Strawberry Paws Cocoa Calendar launches April 6th!</p></details></li><li><details><summary><span class="cnum">21</span><span class="ctitle">Bassie and Cocoa Quests!</span><span class="ptag">New content</span><span class="cdate">Fri 27 Mar &middot; 9 months ago <span class="nb">&middot; announced 7 days before</span></span></summary><p class="csub">and more eggciting skins!</p></details></li><li><details><summary><span class="cnum">20</span><span class="ctitle">Easter Event</span><span class="ptag">New content</span><span class="cdate">Fri 20 Mar &middot; 9 months ago <span class="nb">&middot; announced 27 days before</span></span></summary><p class="csub">eggs!</p></details></li><li><details><summary><span class="cnum">19</span><span class="ctitle">Achievements!</span><span class="ptag">New content</span><span class="cdate">Fri 27 Feb &middot; 9 months ago <span class="nb">&middot; announced 7 days before</span></span></summary><p class="csub">...and a new Toon!!!</p><p>- New Achievements system!
 - New Toon &amp; Twisted!
 - New Floor!</p></details></li><li><details><summary><span class="cnum">18</span><span class="ctitle">Final 3 Optimizations!</span><span class="ptag">New content</span><span class="cdate">Fri 30 Jan &middot; 10 months ago <span class="nb">&middot; announced 8 days before</span></span></summary><p class="csub">...and 2 New Floors!</p><p>Brightney, Goob, and Scraps get their model optimizations!
 
