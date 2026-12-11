@@ -4,7 +4,7 @@
 Beginner with almost no coding knowledge. Explain every step in plain language, give exact click-by-click or copy-paste instructions, and say what they should see when it works. Never assume they know Git or terminal commands.
 
 ## What this is
-A website called **PlayTime** that shows when popular Roblox games are busiest and quietest (hourly heatmaps from public player counts). Goal: grow search traffic, then earn money from ads. Not affiliated with Roblox: keep the disclaimer in the footer and never use "Roblox" in the domain name. Many visitors may be kids, so the site must work fully without signing in, and must never collect personal data from anyone who has not signed in (COPPA). The one exception is the optional "Sign in with Roblox" described below; do not add any other account, sign-up or data collection. **One exception since 4 Dec 2026, the owner's call: Google Analytics, strictly opt-in** - see "Google Analytics (opt-in only)" below before touching any of it.
+A website called **PlayTime** that shows when popular Roblox games are busiest and quietest (hourly heatmaps from public player counts). Goal: grow search traffic, then earn money from ads. Not affiliated with Roblox: keep the disclaimer in the footer and never use "Roblox" in the domain name. Many visitors may be kids, so the site must work fully without signing in, and must never collect personal data from anyone who has not signed in (COPPA). The one exception is the optional "Sign in with Roblox" described below; do not add any other account, sign-up or data collection. **One exception since 4 Dec 2026, the owner's call: Google Analytics (automatic outside the UK/EEA/Switzerland since 10 Dec 2026, opt-in inside)** - see "Google Analytics (opt-in only)" below before touching any of it.
 
 ## How it works
 1. `cloud/collector_cloud.py` (uses `collector.py`) reads universe IDs from `games.txt`, calls Roblox public APIs, and appends rows to `games.csv` and `samples.csv` on the **`data` branch**. (Icons are not stored: `build_site.py` fetches them fresh from `thumbnails.roblox.com` at build time.)
@@ -1869,21 +1869,25 @@ browser JS for these features lives in those files** (`GRAPH_CSS`, `COMPARE_CSS`
   Privacy Policy keeps its own Contact heading on purpose.
 - **/embed is on the test copy only** - see the badges notes under Files.
 
-### Google Analytics (opt-in only)
+### Google Analytics (automatic, except opt-in in the UK/EEA/Switzerland)
 The owner chose on 4 Dec 2026 to add Google Tag Manager container `GTM-542NHRGP`,
 after being shown that it breaks the old promise of no cookies for signed-out
 visitors. It was done so the promise is replaced by an honest one, not quietly broken:
-- **Nothing from Google Tag Manager loads until the visitor presses Allow** in the
-  cookie box (`feat_consent.py`). Ignoring it or pressing No thanks sends nothing.
-  Opt-in for everyone, not just the EEA/UK, because there is no way to tell a child
-  from an adult. The box asks under-13s to press No thanks.
+- **Changed 10 Dec 2026, owner's call ("my site isn't targeted to kids")**, after
+  being told the FTC judges a site's audience by its subject and visitors rather than
+  by what the owner says. Outside the UK, the EEA and Switzerland the tag loads with
+  no box; inside them nothing loads until the visitor presses Allow. `GET /api/geo`
+  in `worker/index.js` answers `{ask}` from `request.cf.country` against `ASK_FIRST`
+  and stores nothing; an unknown country, a failed check or one slower than 4s means
+  "ask". **Do not drop the box for the UK/EEA** - their law needs consent first. It
+  was opt-in for everyone from 4 to 10 Dec 2026.
 - The answer is `pt_consent` in localStorage and is never sent to us. **Cookie
   settings** in the footer reopens the box; no after yes deletes `_ga` cookies.
 - Never loaded for `navigator.webdriver` or in a preview build
   (`PT_CONSENT_TEST=1` turns it on in a preview for testing).
-- **The Privacy Policy section "Google Analytics (only if you say yes)" describes
-  this; `POLICY_DATE` moved to 4 Dec 2026.** Changing what loads means changing that
-  section and the date together. Do not make it load before consent.
+- **The Privacy Policy section "Google Analytics" (`#analytics`) describes this;
+  `POLICY_DATE` moved to 10 Dec 2026.** Changing what loads means changing that
+  section and the date together.
 - The Analytics tag itself is configured inside Tag Manager by the owner, not here.
 - Our own `views`/`dwell` counting is unchanged and still cookie-free.
 

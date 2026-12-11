@@ -808,7 +808,7 @@ page first to explain what the ad provider collects and how to turn off personal
     return f"""<div class="doc"><h1>Privacy Policy</h1>
 <p class="mut">Last updated: {POLICY_DATE}</p>
 <p>The short version: you can use all of {html.escape(SITE)} without telling us anything about yourself.
-Signing in is optional and only saves which games you picked. We only use Google Analytics if you say yes.</p>
+Signing in is optional and only saves which games you picked. We use Google Analytics to count visits, and you can turn it off at any time with <b>Cookie settings</b> at the bottom of every page.</p>
 <h2>What we never collect</h2>
 <ul><li>We never ask for your Roblox password. Signing in happens on Roblox's own website, and we never see it.</li>
 <li>No forms, comments, or chat.</li>
@@ -842,9 +842,10 @@ be a child. Roblox does not let under-13s sign in to other sites, so everyone wh
 over. <b>Delete my data</b> below removes your notification settings along with everything else, and so does
 signing out of Roblox on your account.</p>
 <h2>Cookies</h2>
-<p>If you never sign in and do not press <b>Allow</b> on the cookie box, <b>we give you no cookies at all</b>.
-Nothing we store recognises you, and we cannot tell one visitor from another. (Cloudflare, who host the site,
-may set its own security cookie to block attacks, and Google may set advertising cookies; see below.)</p>
+<p>We do not set any cookies of our own unless you sign in. Google Analytics sets its own cookies, as described
+below, unless you turn it off with <b>Cookie settings</b> (or, in the UK, the EU and Switzerland, unless you
+press <b>Allow</b>). Cloudflare, who host the site, may set its own security cookie to block attacks, and
+Google may set advertising cookies; see below.</p>
 <p>If you do sign in with Roblox, we set one cookie so the site remembers it is you on your next visit, and a
 second short-lived one that lasts a few minutes while you are being sent to Roblox and back. Both are strictly
 necessary for signing in: there is no advertising cookie and no tracking cookie, and neither is shared with
@@ -855,18 +856,23 @@ pages people find useful. We record the page address, the date, and that number 
 no names, no accounts, and nothing that identifies you or your device. The seconds go into one running total
 per page, so we cannot tell one visitor from another or follow anyone between pages. This counting uses no
 cookies and does not know whether you are signed in.</p>
-<h2 id="analytics">Google Analytics (only if you say yes)</h2>
-<p>The first time you visit, a small box asks if we can use Google Analytics. <b>Nothing is sent to Google
-Analytics unless you press Allow.</b> If you press No thanks, or just ignore the box, it never runs.</p>
-<p>If you press Allow, Google Analytics sets cookies on your device. They let Google count visits and tell us,
+<h2 id="analytics">Google Analytics</h2>
+<p>We use Google Analytics to see how people use the site. <b>In the UK, the EU, the rest of the European
+Economic Area and Switzerland, we ask first:</b> a small box asks if we can use it, and nothing is sent to
+Google Analytics unless you press Allow. Everywhere else it runs when you open a page, and you can turn it
+off with <b>Cookie settings</b> at the bottom of every page.</p>
+<p>To know whether to ask, the page asks our server which country your connection comes from. Our host,
+Cloudflare, already knows this for every visit; we use it once to answer "ask" or "do not ask", and we do
+not store it.</p>
+<p>When it runs, Google Analytics sets cookies on your device. They let Google count visits and tell us,
 as totals, things like which pages are read, how people found the site, what kind of device and browser they
 use, and roughly which country or city they are in. One of these cookies holds a random number so a return
 visit can be told apart from a new one, and it can last up to two years. We only ever see totals, never you.
 Google handles this data under its own rules: see
 <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</a>.</p>
-<p>If you are under 13, please press <b>No thanks</b>. You can change your answer at any time with
-<b>Cookie settings</b> at the bottom of every page. Saying no after saying yes deletes the Google Analytics
-cookies from this site. Your answer is kept in your browser and is never sent to us.</p>
+<p>If you are under 13, please turn it off with <b>Cookie settings</b> and press <b>No thanks</b>. You can
+change your answer at any time. Turning it off deletes the Google Analytics cookies from this site. Your
+answer is kept in your browser and is never sent to us.</p>
 <h2>Our hosting provider</h2>
 <p>The site is hosted by Cloudflare. Like any website host, Cloudflare automatically handles basic technical information
 (such as IP addresses and browser type) to deliver pages and protect the site from attacks. See

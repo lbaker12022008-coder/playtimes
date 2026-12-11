@@ -4,10 +4,12 @@ promised no cookies at all to anyone signed out, and the Privacy Policy was
 rewritten in the same change).
 
 How it works, and the parts that must not be loosened:
-- Nothing from Google Tag Manager loads until the visitor presses Allow. Ignoring
-  the box, or pressing No thanks, means the tag never runs and no analytics cookie
-  is set. That is opt-in for everyone, not just Europe and the UK, because much of
-  this audience is children and there is no way to tell who is who.
+- CHANGED 10 Dec 2026 (owner's call: "the site isn't targeted to kids"): outside
+  the UK, the EEA and Switzerland the tag loads straight away with no box, and
+  Cookie settings in the footer turns it off. Inside them nothing loads until the
+  visitor presses Allow. /api/geo in worker/index.js answers which (ASK_FIRST);
+  an unknown country, a failed check or a check slower than 4s means "ask".
+  Until 10 Dec it was opt-in for everyone.
 - The answer is kept in localStorage under pt_consent ("yes" or "no"). It is never
   sent to us.
 - "Cookie settings" in the footer brings the box back. Saying no after yes deletes
@@ -54,7 +56,20 @@ for(var i=1;i<host.length;i++)doms.push('.'+host.slice(i).join('.'));
 document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
 if(n.indexOf('_ga')!==0&&n.indexOf('_gid')!==0)return;
 doms.forEach(function(d){document.cookie=n+'=; Max-Age=0; path=/'+(d?'; domain='+d:'')})})}
-if(get()==='yes')load();
+/* No answer yet: ask our worker whether this visitor is somewhere that needs
+   consent first (UK, EEA, Switzerland). Elsewhere the tag runs straight away and
+   nothing is stored, so moving to Europe later still brings the box. A failed or
+   slow check counts as "ask": asking is the safe mistake. */
+var ask=null,ready=false;
+function decide(){if(ask===null)return;if(!ask){load();return}
+if(ready&&!document.getElementById('ckbox'))box()}
+var st=get();
+if(st==='yes')load();
+else if(st===null&&!navigator.webdriver){
+var done=false,tm=setTimeout(function(){if(!done){done=true;ask=true;decide()}},4000);
+fetch('/api/geo',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+if(done)return;done=true;clearTimeout(tm);ask=!!j.ask;decide()}).catch(function(){
+if(done)return;done=true;clearTimeout(tm);ask=true;decide()})}
 function box(){
 var old=document.getElementById('ckbox');if(old)old.remove();
 var d=document.createElement('div');d.className='ckbox';d.id='ckbox';
@@ -66,10 +81,10 @@ d.innerHTML='<p>Can we use Google Analytics cookies to see how people use this s
 '<button type="button" class="ckno">No thanks</button></div>';
 document.body.appendChild(d);
 d.querySelector('.ckyes').onclick=function(){put('yes');d.remove();load()};
-d.querySelector('.ckno').onclick=function(){var was=get()==='yes';put('no');d.remove();
+d.querySelector('.ckno').onclick=function(){var was=!!window.ptGtm;put('no');d.remove();
 if(was){wipe();location.reload()}}}
 document.addEventListener('DOMContentLoaded',function(){
-if(get()===null&&!navigator.webdriver)box();
+ready=true;decide();
 document.addEventListener('click',function(e){
 var t=e.target&&e.target.closest&&e.target.closest('[data-cookieset]');
 if(t){e.preventDefault();box()}})})

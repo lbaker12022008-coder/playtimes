@@ -4,6 +4,7 @@
  * The public site is static files in docs/, served by Cloudflare before this
  * code runs. This worker only answers two things:
  *   POST /api/hit  - counts one page view (no cookies, no IP stored)
+ *   GET /api/geo   - says whether to ask about analytics cookies (UK/EEA/CH)
  *   /admin...      - the owner's dashboard, behind an admin code
  *   /auth, /api/me, /api/favs - Sign in with Roblox (see auth.js)
  *   /api/push/*    - browser notifications (see push.js), plus a cron that sends them
@@ -44,6 +45,12 @@ const SAFE_PATH = /^\/[A-Za-z0-9/._-]*$/;
 const SITE_HOST = "playtimestats.com";
 // ...except on a computer running `wrangler dev`, which is nobody's wrong address.
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
+
+// The UK, every EEA country and Switzerland, plus Cloudflare's XX/T1 (unknown, Tor):
+// the places where analytics cookies need consent before they are set.
+const ASK_FIRST = new Set(["GB", "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE",
+  "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
+  "IS", "LI", "NO", "CH", "GG", "JE", "IM", "GI", "XX", "T1"]);
 
 export default {
   async fetch(request, env, ctx) {
@@ -104,6 +111,18 @@ export default {
       {
         const badge = await handleLiveBadge(request, url);
         if (badge) return badge;
+      }
+      // Whether this visitor must be ASKED before Google Analytics runs (10 Dec 2026,
+      // owner's call): the UK, the EEA and Switzerland need consent first; everywhere
+      // else the tag runs straight away with Cookie settings in the footer to turn it
+      // off. Cloudflare already knows the country of every request; it is read here,
+      // answered as one yes/no and not stored or logged. No country at all (a VPN,
+      // Tor, a local test) counts as "ask", because asking is the safe mistake.
+      if (path === "/api/geo") {
+        const c = (request.cf && request.cf.country) || "";
+        return new Response(JSON.stringify({ ask: !c || ASK_FIRST.has(c) }), {
+          headers: { "content-type": "application/json", "cache-control": "private, no-store" },
+        });
       }
       if (path === "/api/hit" && request.method === "POST") return await recordHit(request, env);
       if (path === "/api/time" && request.method === "POST") return await recordTime(request, env);
