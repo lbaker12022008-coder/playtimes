@@ -439,11 +439,11 @@ https://playtimestats.com/events/slap-battles
 https://playtimestats.com/passes/slap-battles
 https://playtimestats.com/game/pinkie-promise
 https://playtimestats.com/updates/pinkie-promise
-https://playtimestats.com/game/cook-pizzas
-https://playtimestats.com/updates/cook-pizzas
 https://playtimestats.com/game/fake-sick
 https://playtimestats.com/updates/fake-sick
 https://playtimestats.com/passes/fake-sick
+https://playtimestats.com/game/cook-pizzas
+https://playtimestats.com/updates/cook-pizzas
 https://playtimestats.com/game/summon-a-pet-army
 https://playtimestats.com/updates/summon-a-pet-army
 https://playtimestats.com/events/summon-a-pet-army
@@ -469,9 +469,9 @@ https://playtimestats.com/updates/ability-arena
 https://playtimestats.com/game/build-a-racetrack
 https://playtimestats.com/updates/build-a-racetrack
 https://playtimestats.com/passes/build-a-racetrack
-https://playtimestats.com/game/word-battle
 https://playtimestats.com/game/game-10769149947
 https://playtimestats.com/passes/game-10769149947
+https://playtimestats.com/game/word-battle
 https://playtimestats.com/game/mechanic-legends
 https://playtimestats.com/updates/mechanic-legends
 https://playtimestats.com/game/technical-ragdoll-mma
