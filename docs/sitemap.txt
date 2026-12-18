@@ -558,12 +558,12 @@ https://playtimestats.com/updates/catboy-cafe
 https://playtimestats.com/game/shogun-s-reign
 https://playtimestats.com/updates/shogun-s-reign
 https://playtimestats.com/passes/shogun-s-reign
+https://playtimestats.com/game/sell-fries
+https://playtimestats.com/updates/sell-fries
 https://playtimestats.com/game/primal-evolved-beta-1-01
 https://playtimestats.com/updates/primal-evolved-beta-1-01
 https://playtimestats.com/events/primal-evolved-beta-1-01
 https://playtimestats.com/passes/primal-evolved-beta-1-01
-https://playtimestats.com/game/sell-fries
-https://playtimestats.com/updates/sell-fries
 https://playtimestats.com/game/1-venom-evolution
 https://playtimestats.com/updates/1-venom-evolution
 https://playtimestats.com/passes/1-venom-evolution
@@ -610,10 +610,10 @@ https://playtimestats.com/passes/rensselaer-county
 https://playtimestats.com/game/wild-horse-islands
 https://playtimestats.com/updates/wild-horse-islands
 https://playtimestats.com/events/wild-horse-islands
-https://playtimestats.com/game/climb-for-animals-eggs
-https://playtimestats.com/updates/climb-for-animals-eggs
 https://playtimestats.com/game/grapple-sniper-arena
 https://playtimestats.com/updates/grapple-sniper-arena
+https://playtimestats.com/game/climb-for-animals-eggs
+https://playtimestats.com/updates/climb-for-animals-eggs
 https://playtimestats.com/game/the-mimic
 https://playtimestats.com/updates/the-mimic
 https://playtimestats.com/events/the-mimic
