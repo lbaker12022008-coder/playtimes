@@ -22,10 +22,11 @@ on:
   # rankings settle. The collector still reads all 310 games already in games.txt;
   # only the finding of NEW ones is paused.
   #
-  # To turn it back on: uncomment the two lines below AND put the discover entry
-  # back in JOBS in worker/kick.js, which is what actually starts it.
-  # schedule:
-  #   - cron: "0 4 * * *"
+  # TURNED BACK ON 1 Jan 2027 at the owner's request ("there is a lot of new
+  # ones"). To pause again: comment out the two lines below AND the discover entry
+  # in JOBS in worker/kick.js, which is what actually starts it.
+  schedule:
+    - cron: "0 4 * * *"
   # Run it by hand from the Actions tab any time: GitHub -> Actions -> "find new
   # games" -> Run workflow. Leave "dry run" ticked to see what it would add without
   # changing anything.

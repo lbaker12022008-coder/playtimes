@@ -15,6 +15,11 @@ A website called **PlayTime** that shows when popular Roblox games are busiest a
 6. Cloudflare Workers (project `playtimes`) auto-deploys from `main` within seconds of each push. Its deploy command must be plain `npx wrangler deploy`; settings now come from `wrangler.jsonc`.
 
 ## Finding new games (`discover.py`)
+**TURNED BACK ON 1 Jan 2027** at the owner's request ("there is a lot of new
+ones"): both starters below are live again. It had 320 IDs then, so `MAX_TOTAL`
+(400) stops it after about eight days of ten a day. The pause history below is
+kept for the reasoning.
+
 **PAUSED 1 Dec 2026, and both of its starters are off.** Google's November 2026
 core update completed on 24 Nov and the site's search impressions fell from 5,012
 a day to 13 on that same day (see "The November 2026 core update" below). Nothing
