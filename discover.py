@@ -75,7 +75,7 @@ MAX_ADD = 10
 # arrivals are added - a few a week at most. This ceiling is therefore not expected to
 # bite; it is here so that a change at Roblox's end cannot quietly grow the site to a
 # thousand pages while nobody is watching. Raise it on purpose, not by accident.
-MAX_TOTAL = 400
+MAX_TOTAL = 450
 
 # How many pages of Roblox's chart list to read. Page one is Top Trending,
 # Up-and-Coming, Top Playing Now, Fun with Friends and Top Revisited; page two adds

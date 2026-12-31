@@ -16,8 +16,10 @@ A website called **PlayTime** that shows when popular Roblox games are busiest a
 
 ## Finding new games (`discover.py`)
 **TURNED BACK ON 1 Jan 2027** at the owner's request ("there is a lot of new
-ones"): both starters below are live again. It had 320 IDs then, so `MAX_TOTAL`
-(400) stops it after about eight days of ten a day. The pause history below is
+ones"): both starters below are live again. The same day `MAX_TOTAL` went from 400 to
+450 and four games averaging 0 players were taken out of `games.txt` (owner's call):
+30 Floors Up, ASMR Troll Tower, Escape Da Cave and GET OUT. Low-but-alive games were
+deliberately kept - "is X dead?" is a search people make. The pause history below is
 kept for the reasoning.
 
 **PAUSED 1 Dec 2026, and both of its starters are off.** Google's November 2026
