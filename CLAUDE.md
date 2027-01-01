@@ -1936,6 +1936,20 @@ searches: ~1,024 impressions at position 6-8 and **zero clicks**.
 - **Judge it on Search Console from about four weeks after it goes live**, and on the
   Pages report: questions pages leaving the index is the intended effect.
 
+## Overview pages answer first (1 Jan 2027)
+The admin analytics showed people (many from chatgpt.com) landing on the overview
+pages, not on game pages, and those pages opened on a calendar or a grid with no
+sentence and nothing to click.
+- **`month_answer()`** (`sitegen/monthly.py`) opens every month page and the
+  `/most-popular` hub with a dated sentence: number one, the next two, the biggest
+  climbers (1,000+ typical players in both months and +10%), last month's number one
+  if different, then links to the top games' update logs (indexable ones only).
+- **`biggest_updated_html()`** and **`biggest_events_html()`**
+  (`sitegen/updates_events.py`) put the most played games that updated this week /
+  have an event running as tiles at the top of `/game-updates` and `/events`, four
+  on a phone like `#latestupd`.
+- Every number was already on the page; these only say it first.
+
 ## The November 2026 core update
 **Google's November 2026 core update began on 10 Nov and Google confirmed it
 complete on 24 Nov 2026. This site's search traffic collapsed on the same day.**
