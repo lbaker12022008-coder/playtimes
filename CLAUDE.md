@@ -635,6 +635,11 @@ at most hourly into `admin_meta.ga_data`; "Fetch again" posts `/admin/ga`.
   the Cloud project, and the service account added as a **Viewer** under Admin,
   Property access management. A 403 names both.
 - `GA_PROPERTY` (a Cloudflare variable) overrides the id without a code change.
+- **Source crossed with country and with landing page** (1 Jan 2027): two tables
+  with engaged share and average visit per row. Added because chatgpt.com was the top
+  source while China was the top country, and the separate lists could not say
+  whether those were the same visitors or whether they were people at all. Both
+  reports `.catch` to empty so a bad dimension cannot break the sync.
 
 #### Exports, insights and Search Console
 - **`worker/export.js`** writes CSVs that honour the dashboard's window and borrow

@@ -80,7 +80,13 @@ export async function syncGa(env) {
     ...(extra || {})
   });
 
-  const [totals, daily, pages, channels, sources, countries, devices, rt] = await Promise.all([
+  /* Source crossed with country and with landing page (1 Jan 2027, owner's request):
+     chatgpt.com was the top source while China was the top country, and the two
+     lists alone could not say whether those were the same visitors, or whether they
+     were people at all. Engaged sessions and average duration per row are what tell
+     a reader from a robot passing through. */
+  const detail = ["sessions", "engagedSessions", "averageSessionDuration"];
+  const [totals, daily, pages, channels, sources, countries, devices, rt, srcCountry, srcLanding] = await Promise.all([
     rep([], ["activeUsers", "newUsers", "sessions", "screenPageViews",
       "averageSessionDuration", "engagementRate"]),
     rep(["date"], ["activeUsers", "sessions", "screenPageViews"],
@@ -95,8 +101,16 @@ export async function syncGa(env) {
     /* Realtime is its own endpoint and covers the last 30 minutes. A failure here
        must not throw the whole sync away. */
     call(env, token, "runRealtimeReport", { metrics: [{ name: "activeUsers" }] })
+      .catch(() => null),
+    rep(["sessionSource", "country"], detail, { orderBys: byDesc("sessions"), limit: 40 })
+      .catch(() => null),
+    rep(["sessionSource", "landingPage"], detail, { orderBys: byDesc("sessions"), limit: 40 })
       .catch(() => null)
   ]);
+  const cross = (rep, second) => rep ? rows(rep, ["source", second]).map((r) => ({
+    source: r.source, [second]: r[second], sessions: r.sessions,
+    engaged: r.engagedSessions, avg: r.averageSessionDuration
+  })) : [];
 
   const t = rows(totals, [])[0] || {};
   const payload = {
@@ -114,6 +128,8 @@ export async function syncGa(env) {
     sources: rows(sources, ["source"]).map((r) => ({ label: r.source, n: r.sessions })),
     countries: rows(countries, ["country"]).map((r) => ({ label: r.country, n: r.activeUsers })),
     devices: rows(devices, ["device"]).map((r) => ({ label: r.device, n: r.activeUsers })),
+    bySourceCountry: cross(srcCountry, "country"),
+    bySourceLanding: cross(srcLanding, "landing"),
     realtime: rt ? n((((rt.rows || [])[0] || {}).metricValues || [{}])[0].value) : null
   };
   await put(env, "ga_data", JSON.stringify(payload));

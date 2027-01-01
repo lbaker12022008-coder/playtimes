@@ -1525,7 +1525,27 @@ function pAnalytics() {
     '<div class="row2">' +
     list('Sites and sources', a.sources, '', 'visits') +
     list('Countries', a.countries, 'alt', 'visitors') + '</div>' +
-    '<div class="row2">' + list('Devices', a.devices, '', 'visitors') + '<div></div></div>';
+    '<div class="row2">' + list('Devices', a.devices, '', 'visitors') + '<div></div></div>' +
+    gaCross('Where each source comes from', a.bySourceCountry, 'country', 'Country') +
+    gaCross('Where each source lands', a.bySourceLanding, 'landing', 'First page');
+}
+
+/* Source crossed with country or landing page. Engaged share and average visit per
+   row are the point: a source whose visits are all under a few seconds and never
+   engaged is unlikely to be people reading. */
+function gaCross(title, items, key, label) {
+  if (!items || !items.length) return '';
+  return '<div class="sec"><h2>' + title + '</h2><div class="card pad0"><div class="tw"><table>' +
+    '<thead><tr><th>Source</th><th>' + label + '</th><th class="n">Visits</th>' +
+    '<th class="n">Engaged</th><th class="n">Average visit</th></tr></thead><tbody>' +
+    items.map(function (r) {
+      var e = r.sessions ? Math.round(100 * (r.engaged || 0) / r.sessions) : 0;
+      return '<tr><td>' + esc(r.source || '(not set)') + '</td><td>' + esc(r[key] || '(not set)') +
+        '</td><td class="n">' + num(r.sessions) + '</td><td class="n">' + e + '%</td><td class="n">' +
+        secs(Math.round(r.avg || 0)) + '</td></tr>';
+    }).join('') + '</tbody></table></div></div>' +
+    '<p class="flag">Engaged means Google counted the visit as over 10 seconds, or 2+ pages. ' +
+    'A source with almost nothing engaged is probably not people reading.</p></div>';
 }
 
 /* ======================================================================= PEOPLE */
