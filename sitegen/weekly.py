@@ -597,21 +597,28 @@ def week_desc(s):
     return fit_desc(lead, extras, "")
 
 
+WEEK_FINAL = b"Comment\x00playtime-week-final"
+
+
 def week_images(weeks):
     """{week address: absolute picture address} for the share previews.
 
     The week we are in is redrawn on every build, since its ranking moves. A
-    finished week never changes, so its picture is drawn once and then left as it
-    is - it is already committed in docs/ - which keeps the build from redrawing
-    a growing archive four times a day. Each takes about two seconds.
+    finished week is drawn once more after it ends and then left alone, which
+    keeps the build from redrawing a growing archive four times a day. That last
+    picture carries WEEK_FINAL inside it: the file merely existing is not enough,
+    because on Monday the one there is still last night's "this week, so far".
     """
     out = {}
     for i, s in enumerate(weeks):
         path = f"img/week/{s['y']}-w{s['w']:02d}.png"
         if not s["current"] and os.path.exists(f"{OUT}/{path}"):
-            WRITTEN.add(path)
-            out[s["url"]] = abs_url("/" + path)
-            continue
+            with open(f"{OUT}/{path}", "rb") as f:
+                final = WEEK_FINAL in f.read()
+            if final:
+                WRITTEN.add(path)
+                out[s["url"]] = abs_url("/" + path)
+                continue
         prev = next((p for p in reversed(weeks[:i]) if not p["current"] and p["ranked"]),
                     None)
         try:
@@ -620,6 +627,10 @@ def week_images(weeks):
             print("  ! could not draw the share picture for", s["url"], e)
             png = None
         if png:
+            if not s["current"]:              # a text note, just before PNG's 12-byte end
+                note = b"tEXt" + WEEK_FINAL
+                png = (png[:-12] + struct.pack(">I", len(WEEK_FINAL)) + note
+                       + struct.pack(">I", zlib.crc32(note) & 0xFFFFFFFF) + png[-12:])
             write_bytes(path, png)
             out[s["url"]] = abs_url("/" + path)
     return out

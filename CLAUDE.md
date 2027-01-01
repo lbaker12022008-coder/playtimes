@@ -1985,8 +1985,9 @@ as its `og:image`, and `/this-week` uses the current week's: the top five games 
 their own icons, rank and typical players. No Pillow: text comes from
 `brand/font/glyphs.json` (Nunito, OFL, pre-rendered coverage masks at three sizes,
 ASCII plus a few marks), icons from `roblox_api.fetch_png_icons()` (150x150 PNG).
-- **A finished week's picture is drawn once and then kept** (`week_images()` skips it
-  if the file exists in the output folder), so to change the design for old weeks,
+- **A finished week's picture is drawn once after the week ends and then kept.**
+  `week_images()` looks for the `WEEK_FINAL` note inside the PNG, not just for the
+  file: the file is already there on Monday, still saying "this week, so far". So to change the design for old weeks,
   delete `docs/img/week/` and rebuild. The current week is redrawn every build.
 - It says "typical players", never live. A week with no ranking yet shows last week,
   titled "Roblox last week"; a drawing failure leaves the plain `/og.png`.
