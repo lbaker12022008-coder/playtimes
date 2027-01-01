@@ -68,6 +68,19 @@ function rows(rep, names) {
 }
 
 const RANGE = [{ startDate: "29daysAgo", endDate: "today" }];
+
+/* Countries left out of EVERY figure (1 Jan 2027, owner's call: "filter out the china
+   bots"). Measured the same day with the source-by-country table: 157 visits from
+   China arrived as (direct) plus 8 with no source, 4% engaged and 3 seconds on
+   average, while ChatGPT visitors from two dozen other countries were about half
+   engaged and stayed 30s-3m. That is a robot, not readers, and it was the top
+   "country" and dragging every average down. A real visitor from China is lost
+   too, which is the price, and the panel says the filter is on. */
+export const EXCLUDE_COUNTRIES = ["China"];
+const NOT_EXCLUDED = {
+  notExpression: { filter: { fieldName: "country",
+    inListFilter: { values: EXCLUDE_COUNTRIES } } }
+};
 const byDesc = (metric) => [{ metric: { metricName: metric }, desc: true }];
 
 export async function syncGa(env) {
@@ -77,6 +90,7 @@ export async function syncGa(env) {
     dateRanges: RANGE,
     dimensions: dims.map((d) => ({ name: d })),
     metrics: metrics.map((m) => ({ name: m })),
+    dimensionFilter: NOT_EXCLUDED,
     ...(extra || {})
   });
 
@@ -100,7 +114,8 @@ export async function syncGa(env) {
     rep(["deviceCategory"], ["activeUsers"], { orderBys: byDesc("activeUsers"), limit: 5 }),
     /* Realtime is its own endpoint and covers the last 30 minutes. A failure here
        must not throw the whole sync away. */
-    call(env, token, "runRealtimeReport", { metrics: [{ name: "activeUsers" }] })
+    call(env, token, "runRealtimeReport",
+      { metrics: [{ name: "activeUsers" }], dimensionFilter: NOT_EXCLUDED })
       .catch(() => null),
     rep(["sessionSource", "country"], detail, { orderBys: byDesc("sessions"), limit: 40 })
       .catch(() => null),
@@ -114,7 +129,7 @@ export async function syncGa(env) {
 
   const t = rows(totals, [])[0] || {};
   const payload = {
-    property: prop(env), fetched: now(),
+    property: prop(env), fetched: now(), excluded: EXCLUDE_COUNTRIES,
     totals: {
       users: t.activeUsers || 0, newUsers: t.newUsers || 0, sessions: t.sessions || 0,
       views: t.screenPageViews || 0, avgSession: t.averageSessionDuration || 0,

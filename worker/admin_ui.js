@@ -1497,7 +1497,10 @@ function pAnalytics() {
     (a.error ? '<p class="flag">The last refresh failed, so these are older figures: ' + esc(a.error) + '</p>' : '') +
     '<p class="flag">Only visitors who pressed <b>Allow</b> on the cookie box are counted here, ' +
     'so these numbers are always lower than your real traffic. Days are cut in the timezone ' +
-    'set on your Google Analytics property.</p>' +
+    'set on your Google Analytics property.' +
+    ((a.excluded || []).length ? ' Visits from ' + esc(a.excluded.join(', ')) + ' are left out of ' +
+      'every figure: they were almost all an automated program (3-second visits, almost none engaged).' : '') +
+    '</p>' +
     '<div class="cards">' +
     kpi({ label: 'On the site now', value: a.realtime === null || a.realtime === undefined ? 'no data' : num(a.realtime),
       change: null, why: 'Visitors active in the last 30 minutes, as of the last fetch. Press Fetch again for a fresh count.' }) +

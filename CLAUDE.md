@@ -640,6 +640,11 @@ at most hourly into `admin_meta.ga_data`; "Fetch again" posts `/admin/ga`.
   source while China was the top country, and the separate lists could not say
   whether those were the same visitors or whether they were people at all. Both
   reports `.catch` to empty so a bad dimension cannot break the sync.
+- **China is filtered out of every GA figure** (`EXCLUDE_COUNTRIES` in `ga.js`,
+  1 Jan 2027, owner's call). The breakdown showed 157 China visits as (direct), 4%
+  engaged, 3 seconds average - a robot - while ChatGPT visitors from ~25 other
+  countries were ~50% engaged at 30s-3m, so they are real. The panel says the filter
+  is on. Our own `views` counter is unaffected.
 
 #### Exports, insights and Search Console
 - **`worker/export.js`** writes CSVs that honour the dashboard's window and borrow
