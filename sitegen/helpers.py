@@ -464,6 +464,14 @@ def trend_html(t):
     return '<span class="mut">Steady</span>'
 
 
+# A Share button (1 Jan 2027, owner's request). It shares the page's canonical
+# address: the phone's own share sheet where the browser has one, otherwise the
+# address is copied and the button says so. CHROME_JS binds every [data-share] by
+# delegation, so a copy added anywhere needs no script. Nothing is sent to us or to
+# anybody else: no counter, no third-party share widget.
+SHARE_BTN = '<button class="fav" type="button" data-share>Share</button>'
+
+
 def tile(c, i=0, href=None, meta=None):
     """One game as a tile.
 

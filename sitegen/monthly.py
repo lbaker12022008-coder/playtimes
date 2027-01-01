@@ -377,7 +377,8 @@ def month_body(s):
         h1 = f"Most popular Roblox games of {name}"
         lede = (f'The {n} games we track that had the most players at a typical moment '
                 f'in {name}. The month is over, so this list will not change.')
-    out = (f'<div class="hero"><h1>{h1}</h1><p class="lede">{lede}</p></div>'
+    out = (f'<div class="hero"><h1>{h1}</h1><p class="lede">{lede}</p>'
+           f'<div class="actions">{SHARE_BTN}</div></div>'
            + month_answer(s) + month_note(s))
     if s["ranked"]:
         out += (row_head("", f'<span class="mut small">{n} game{"s" if n != 1 else ""} ranked</span>')

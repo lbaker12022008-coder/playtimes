@@ -450,6 +450,27 @@ var want=ptIOS()?'ios'
 :/Android/i.test(navigator.userAgent)?'android':'desktop';
 Array.prototype.forEach.call(devs,function(d){
 if(d.dataset.dev===want)d.open=true})}
+})();
+/* Share (1 Jan 2027). The phone share sheet where there is one, otherwise copy the
+   page address. Bound by delegation so every [data-share] works, including ones
+   added later. Nothing is recorded anywhere. */
+(function(){
+function addr(){var c=document.querySelector('link[rel=canonical]');return c&&c.href?c.href:location.href}
+function said(b,t){if(!b.dataset.lbl)b.dataset.lbl=b.textContent;b.textContent=t;
+clearTimeout(b._t);b._t=setTimeout(function(){b.textContent=b.dataset.lbl},2200)}
+function fallback(u,b){var ta=document.createElement('textarea');ta.value=u;
+ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';
+document.body.appendChild(ta);ta.select();var ok=false;
+try{ok=document.execCommand('copy')}catch(x){}
+document.body.removeChild(ta);said(b,ok?'Link copied':'Copy this page address')}
+document.addEventListener('click',function(e){
+var b=e.target&&e.target.closest&&e.target.closest('[data-share]');if(!b)return;
+e.preventDefault();var u=addr();
+if(navigator.share&&matchMedia('(pointer:coarse)').matches){
+navigator.share({title:document.title,url:u}).catch(function(){});return}
+if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(u).then(function(){said(b,'Link copied')},function(){fallback(u,b)})}
+else fallback(u,b)})
 })();"""
 
 # Shared by every page that draws a week of player counts.

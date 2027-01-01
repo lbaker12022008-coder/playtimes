@@ -568,7 +568,7 @@ def main():
             + upd_lede(name, started_ev, ahead_ev, nxt, n_upd) +
             f'<div class="actions">{play}<span data-bell="all"></span>'
             f'<button class="fav" id="fav" data-s="{s}" aria-pressed="false">'
-            f'&#9734; Save</button></div>'
+            f'&#9734; Save</button>{SHARE_BTN}</div>'
             f'{game_tabs(s, has, "updates")}</div></div>'
             + checked_line(now)
             # The answer first: what is announced, the latest one, the usual rhythm.

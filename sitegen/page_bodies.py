@@ -57,7 +57,7 @@ def side_page(c, slug_folder, h1, intro, body, play, trail, extra_schema=None,
                 f'<p class="mut">{intro}</p>'
                 f'<div class="actions">{play}<span data-bell="all"></span>'
                 f'<button class="fav" id="fav" data-s="{s_}" aria-pressed="false">'
-                f'&#9734; Save</button></div>'
+                f'&#9734; Save</button>{SHARE_BTN}</div>'
                 f'{game_tabs(s_, have or {}, slug_folder)}</div></div>'
                 + body
                 + f'<p><a href="/game/{s_}">&larr; Back to {html.escape(name)}</a></p>'),
@@ -129,6 +129,7 @@ GAME = """<div class="ghead rise">__ICON__<div><h1>__NAME__ player count and bes
 <p class="mut">__LEAD__</p>__CAT__
 <div class="actions">__PLAY__<span data-bell="all"></span>
 <button class="fav" id="fav" data-s="__SLUG__" aria-pressed="false">&#9734; Save</button>
+<button class="fav" type="button" data-share>Share</button>
 </div>__GTABS__</div></div>
 __ABOUT__
 <div class="bento">

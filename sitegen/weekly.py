@@ -543,7 +543,8 @@ def week_body(s, hub=False, instead=""):
         lede = (f'{name}. The most played Roblox games we track that week, the biggest '
                 'climbers, and the biggest number we saw. The week is over, so this '
                 'page will not change.')
-    out = f'<div class="hero"><h1>{h1}</h1><p class="lede">{lede}</p></div>'
+    out = (f'<div class="hero"><h1>{h1}</h1><p class="lede">{lede}</p>'
+           f'<div class="actions">{SHARE_BTN}</div></div>')
     out += week_gap_note(s)
     if s["ranked"]:
         out += week_top_html(s)

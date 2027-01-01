@@ -1972,6 +1972,12 @@ Webmaster Tools (imported from Search Console) the same day.
   page heading with a dated answer: latest update and date with the year, then the
   announced next one (a fact) or the rhythm's guess (called a guess), then how many
   are listed. It uses the same `nxt` as `next_update_card()`, so the two agree.
+- **Share buttons** (`SHARE_BTN` in `helpers.py`, script at the end of `CHROME_JS`)
+  on every game page and side page (beside Save), every monthly ranking and every
+  weekly recap. They share the page's canonical address: the share sheet on a touch
+  screen, otherwise the address is copied and the button says "Link copied". Bound
+  by delegation on `[data-share]`. Nothing is recorded - no counter, no third-party
+  share widget, which would load trackers on a site read by children.
 
 ## The November 2026 core update
 **Google's November 2026 core update began on 10 Nov and Google confirmed it
