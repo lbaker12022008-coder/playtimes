@@ -781,10 +781,50 @@ def week_updates_page(items, expected, cards, now):
     return body, len(items)
 
 
+def biggest_updated_html(items, cards, now, n=8):
+    """The most played games among this week's updates, as tiles, at the top of
+    /game-updates (1 Jan 2027). The page otherwise opens on a calendar drawn by
+    script and a list folded away, so somebody arriving - often from an AI
+    assistant - had no game to click until they worked the calendar. Each tile
+    goes to that game's update log, and only logs Google is asked to index are
+    offered, the rule latest_updates_html follows."""
+    last = {}
+    for e in items:
+        last[e["slug"]] = max(last.get(e["slug"], 0), e["start"])
+    picks = sorted((c for c in cards if c["slug"] in last
+                    and (c.get("index_side") or {}).get("updates")),
+                   key=lambda c: -(c.get("avg") or 0))[:n]
+    if len(picks) < 3:
+        return ""
+    return (row_head("Big games that updated this week",
+                     '<a class="small" href="#this-week">Every update this week &rarr;</a>')
+            + grid(picks, "bigupd", href=lambda c: f'/updates/{c["slug"]}',
+                   meta=lambda c: f'<span>updated {ago(last[c["slug"]], now)}</span>'))
+
+
+def biggest_events_html(live, cards, now, n=8):
+    """The most played games with an event running right now, as tiles, at the top
+    of /events (1 Jan 2027), for the same reason as biggest_updated_html: the
+    page opened on a calendar with nothing to click. Each tile goes to that game's
+    events page, which always exists for a game with an event."""
+    title = {}
+    for e in live:
+        if (e.get("end") or e["start"]) > now:
+            title.setdefault(e["slug"], e["title"])
+    picks = sorted((c for c in cards if c["slug"] in title),
+                   key=lambda c: -(c.get("avg") or 0))[:n]
+    if len(picks) < 3:
+        return ""
+    cut = lambda t: html.escape(t if len(t) <= 38 else t[:37].rsplit(" ", 1)[0] + "…")
+    return (row_head("Happening now in the biggest games")
+            + grid(picks, "bigevt", href=lambda c: f'/events/{c["slug"]}',
+                   meta=lambda c: f'<span>{cut(title[c["slug"]])}</span>'))
+
+
 ALL_UPDATES_URL = "/game-updates"
 
 
-def all_updates_page(rows, now, week_html="", week_n=0, cal=""):
+def all_updates_page(rows, now, week_html="", week_n=0, cal="", top=""):
     """/game-updates: this week's updates first (week_html, from week_updates_page),
     then every game we have an update log for, most recently updated first.
 
@@ -832,6 +872,7 @@ def all_updates_page(rows, now, week_html="", week_n=0, cal=""):
             f'<p class="lede">{lede}</p>'
             f'<p class="mut small">Refreshed four times a day from the updates the game '
             f'creators post on Roblox. Dates are in UTC.</p></div>'
+            + top
             # The month calendar of updates (sitegen/feat_calendar.py), when built.
             + cal
             + week_html

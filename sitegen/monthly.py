@@ -318,6 +318,53 @@ def month_tiles(s, n):
             + '</ul>')
 
 
+def month_answer(s):
+    """The answer in one short paragraph, before any tile or table (1 Jan 2027).
+
+    The analytics showed people - many sent by AI assistants - landing on these
+    pages first, and an assistant quotes a plain dated sentence far more readily
+    than it reads a grid. Every number here is already on the page below; this only
+    says it first. Climbers need 1,000+ typical players in BOTH months and a 10%
+    move, the same floor the weekly recap uses, so a tiny game doubling from 40 to
+    80 cannot lead the page. Then the update logs of the top games, because "what
+    changed in the biggest games" is the next question and those are the pages
+    Search Console says people want.
+    """
+    r = s["ranked"]
+    if not r:
+        return ""
+    name = html.escape(s["name"])
+    link = lambda g: f'<a href="/game/{g["c"]["slug"]}">{html.escape(g["c"]["name"])}</a>'
+    top = r[0]
+    bits = [f'The most popular Roblox game we tracked in {name}'
+            f'{" so far" if s["current"] else ""} was <b>{link(top)}</b>, with about '
+            f'{top["typ"]:,} players at a typical moment']
+    if len(r) >= 3:
+        bits[0] += f', ahead of {link(r[1])} ({r[1]["typ"]:,}) and {link(r[2])} ({r[2]["typ"]:,}).'
+    else:
+        bits[0] += '.'
+    prev = s.get("prev")
+    if prev and (prev["y"], prev["m"]) == month_prev(s["y"], s["m"]):
+        before = {g["c"]["uid"]: g["typ"] for g in prev["ranked"]}
+        up = sorted((g for g in r if g.get("chg") is not None and g["chg"] >= 10
+                     and g["typ"] >= 1000 and before.get(g["c"]["uid"], 0) >= 1000),
+                    key=lambda g: -g["chg"])[:3]
+        if up:
+            parts = [f'{link(g)} (up {g["chg"]:.0f}%)' for g in up]
+            said = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+            bits.append(f'The biggest climbers since {html.escape(prev["name"].split()[0])} were {said}.')
+        if prev["ranked"] and prev["ranked"][0]["c"]["uid"] != top["c"]["uid"]:
+            bits.append(f'Last month&rsquo;s number one was {html.escape(prev["ranked"][0]["c"]["name"])}.')
+    logs = [g for g in r[:8] if (g["c"].get("index_side") or {}).get("updates")][:5]
+    more = ""
+    if len(logs) >= 2:
+        more = ('<p class="small">What changed in the top games: '
+                + " &middot; ".join(f'<a href="/updates/{g["c"]["slug"]}">'
+                                    f'{html.escape(g["c"]["name"])} updates</a>' for g in logs)
+                + '</p>')
+    return f'<div class="card answer"><p>{" ".join(bits)}</p>{more}</div>'
+
+
 def month_body(s):
     name = html.escape(s["name"])
     n = len(s["ranked"])
@@ -330,7 +377,8 @@ def month_body(s):
         h1 = f"Most popular Roblox games of {name}"
         lede = (f'The {n} games we track that had the most players at a typical moment '
                 f'in {name}. The month is over, so this list will not change.')
-    out = f'<div class="hero"><h1>{h1}</h1><p class="lede">{lede}</p></div>' + month_note(s)
+    out = (f'<div class="hero"><h1>{h1}</h1><p class="lede">{lede}</p></div>'
+           + month_answer(s) + month_note(s))
     if s["ranked"]:
         out += (row_head("", f'<span class="mut small">{n} game{"s" if n != 1 else ""} ranked</span>')
                 + month_tiles(s, 12) + month_table(s))
@@ -417,6 +465,7 @@ def month_hub_body(months):
         if cur and cur is not shown and cur["current"]:
             out += (f'<p class="mut small">{html.escape(cur["name"])} is too new to rank '
                     f'yet, so here is {html.escape(shown["name"])}.</p>')
+        out += month_answer(shown)
         out += (row_head(f"Top 10 of {html.escape(label)}")
                 + month_tiles(shown, 10)
                 + f'<p><a class="btn" href="{shown["url"]}">See all {len(shown["ranked"])} '

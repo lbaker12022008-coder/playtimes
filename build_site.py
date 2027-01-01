@@ -877,7 +877,8 @@ def main():
     upd_json, upd_games = update_days_json(upd_cal, now)
     write(UPD_FILE, upd_json)
     au_body, au_n, au_schema = all_updates_page(all_upd_rows, now, wk_body, wk_n,
-                                                cal_shell("updates") if upd_games else "")
+                                                cal_shell("updates") if upd_games else "",
+                                                biggest_updated_html(week_items, cards, now))
     write("game-updates.html", page(
         seo_title("Roblox Game Updates This Week & Every Update Log",
                   "Roblox Game Updates This Week & Update Logs",
@@ -901,6 +902,7 @@ def main():
                   "Roblox Events Today & Next"),
         '<div class="hero"><h1>Roblox events today and coming up</h1><p class="lede">Events and updates the game creators '
         'themselves have put on the Roblox calendar, for every game we track. Expect these hours to be busy.</p></div>'
+        + biggest_events_html(live, cards, now)
         # The month calendar, then the day it has selected, then the full list it
         # is built from, folded (sitegen/feat_calendar.py says why each is so).
         + (cal_shell("events") if live or soon else "")

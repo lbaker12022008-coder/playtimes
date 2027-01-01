@@ -221,7 +221,8 @@ font-size:.9rem;line-height:1.2}
    a whole screen further for somebody who came to browse. An id, so it outranks
    the one-class grid rules whatever their order. The two hidden tiles stay in the
    page, so their links still count for a search engine. */
-@media(max-width:620px){#latestupd li:nth-child(n+5){display:none}}
+@media(max-width:620px){#latestupd li:nth-child(n+5),#bigupd li:nth-child(n+5),#bigevt li:nth-child(n+5){display:none}}
+.card.answer{margin:0 0 18px}.card.answer p{margin:0 0 8px}.card.answer p:last-child{margin:0}
 
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;
 grid-template-columns:repeat(4,minmax(0,1fr));background:var(--glass);
