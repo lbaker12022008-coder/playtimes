@@ -36,6 +36,13 @@ jobs:
       # this job's log if search traffic ever looks wrong.
       - name: Check the built pages for search-engine mistakes
         run: python3 check_seo.py docs || true
+      # IndexNow, part 1: which sitemap pages changed date since the build we started
+      # from. Worked out here because HEAD still holds the old sitemap until the commit
+      # below. Never fails the job - see indexnow.py.
+      - name: Work out which pages changed (IndexNow)
+        run: |
+          git show HEAD:docs/sitemap.xml > "$RUNNER_TEMP/old_sitemap.xml" || true
+          python3 indexnow.py diff "$RUNNER_TEMP/old_sitemap.xml" docs/sitemap.xml "$RUNNER_TEMP/indexnow.json"
       # main moves while this job runs - another session pushing, or the collector -
       # and the site is already built and checked by the time we get here, so anything
       # that fails at this step throws a perfectly good site away and leaves the live
@@ -64,3 +71,11 @@ jobs:
           done
           echo "gave up after 3 tries"
           exit 1
+      # IndexNow, part 2: tell Bing (ChatGPT's search leans on it) about those pages,
+      # only once the commit above has pushed - a failed push skips this step - and
+      # after a minute, so Cloudflare has deployed them. Never fails the job.
+      - name: Tell search engines what changed (IndexNow)
+        continue-on-error: true
+        run: |
+          sleep 60
+          python3 indexnow.py send "$RUNNER_TEMP/indexnow.json"

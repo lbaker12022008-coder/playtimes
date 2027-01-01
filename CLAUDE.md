@@ -1955,6 +1955,24 @@ sentence and nothing to click.
   on a phone like `#latestupd`.
 - Every number was already on the page; these only say it first.
 
+## IndexNow, and update logs that answer first (1 Jan 2027)
+ChatGPT is the biggest source of real visitors (~64% of GA visits, China's bots
+excluded) and ChatGPT's search leans on Bing. The owner added the site to Bing
+Webmaster Tools (imported from Search Console) the same day.
+- **`indexnow.py`** runs in `build.yml`: `diff` before the commit (HEAD still holds
+  the old sitemap) lists sitemap addresses whose `lastmod` changed or that are new;
+  `send` after the push, with a 60s wait for Cloudflare, POSTs them to
+  api.indexnow.org. Only the live domain's addresses, never a preview's. **It always
+  exits 0** and the send step is `continue-on-error`, because a missed ping costs
+  nothing. It relies on `lastmod` being honest - if that ever goes back to "today"
+  on every page, this would spam every page four times a day.
+- **`INDEXNOW_KEY`** in `settings.py` is public by design; the build writes it to
+  `/<key>.txt` (top level, so `prune()` leaves it). `staging.yml` does not ping.
+- **`upd_lede()`** (`build_site.py`) replaced the identical line under every updates
+  page heading with a dated answer: latest update and date with the year, then the
+  announced next one (a fact) or the rhythm's guess (called a guess), then how many
+  are listed. It uses the same `nxt` as `next_update_card()`, so the two agree.
+
 ## The November 2026 core update
 **Google's November 2026 core update began on 10 Nov and Google confirmed it
 complete on 24 Nov 2026. This site's search traffic collapsed on the same day.**

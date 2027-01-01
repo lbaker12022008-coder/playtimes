@@ -35,6 +35,39 @@ for _part in PARTS:
 del _part, _path, _f
 
 
+def upd_lede(name, started_ev, ahead_ev, nxt, n_upd):
+    """The line under an updates page's heading, as a dated answer (1 Jan 2027).
+
+    It was the same sentence on every one of these pages ("The X update log: the
+    updates the creators have announced..."). ChatGPT sends many of the site's real
+    visitors here, and an assistant quotes a plain dated fact - the latest update,
+    when, and the next one - far more readily than a description of the page. Full
+    dates with the year, because a quoted "Thu 17 Dec" is ambiguous a year later.
+    Announced is stated as fact; the rhythm guess is called a guess, as the card
+    below it does.
+    """
+    n = html.escape(name)
+    day = lambda t: (lambda d: f"{d.day} {d.strftime('%B %Y')}")(
+        datetime.fromtimestamp(t, timezone.utc))
+    bits = []
+    if started_ev:
+        e = started_ev[0]
+        bits.append(f'The latest {n} update is <b>{html.escape(e["title"])}</b>, '
+                    f'released {day(e["start"])}.')
+    if ahead_ev:
+        e = ahead_ev[0]
+        bits.append(f'The next one, <b>{html.escape(e["title"])}</b>, is on the Roblox '
+                    f'calendar for {day(e["start"])}.')
+    elif nxt:
+        bits.append(f'Going by past updates, the next is likely around {day(nxt)}. '
+                    f'The creators have not promised it.')
+    if n_upd:
+        bits.append(f'All {n_upd:,} of its announced updates are listed below, in order.')
+    if not bits:
+        bits.append(f'The {n} update log: the updates the creators have announced on '
+                    f'Roblox, in order.')
+    return f'<p class="mut">{" ".join(bits)}</p>'
+
 def main():
     started = time.time()
     now = int(time.time())
@@ -532,9 +565,7 @@ def main():
                          f"{name} Updates"]),
             f'<div class="ghead rise">{thumb(name, c["icon"], icon_alt(name), eager=True)}<div>'
             f'<h1>{html.escape(name)} updates in order</h1>'
-            f'<p class="mut">The {html.escape(name)} update log: the updates the creators have '
-            f'announced on Roblox, in order, with when the next one is likely and what each did to the '
-            f'player count.</p>'
+            + upd_lede(name, started_ev, ahead_ev, nxt, n_upd) +
             f'<div class="actions">{play}<span data-bell="all"></span>'
             f'<button class="fav" id="fav" data-s="{s}" aria-pressed="false">'
             f'&#9734; Save</button></div>'
@@ -1281,6 +1312,10 @@ def main():
     if AD_CLIENT:
         seller = AD_CLIENT[3:] if AD_CLIENT.startswith("ca-") else AD_CLIENT
         write("ads.txt", f"google.com, {seller}, DIRECT, f08c47fec0942fa0" + "\n")
+    # IndexNow's proof of ownership: the key, alone, at /<key>.txt (see indexnow.py).
+    # Top level and .txt, so prune() never touches it.
+    if INDEXNOW_KEY:
+        write(f"{INDEXNOW_KEY}.txt", INDEXNOW_KEY)
 
     write_stats(db, games, cards, waiting)
     write_theme()

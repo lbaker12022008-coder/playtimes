@@ -39,6 +39,11 @@ OUT = os.environ.get("SITE_OUT") or "docs"   # which folder to write the site in
 # playtimestats.com/badge/... and a partner's badge must keep loading.
 DEV = os.environ.get("PT_DEV") == "1"
 DOMAIN = "https://playtimestats.com"   # no slash on the end; this is what makes the sitemap real
+# IndexNow (1 Jan 2027): after each live build, indexnow.py tells Bing (which
+# ChatGPT's search leans on) which sitemap pages changed. The key is PUBLIC by design
+# - the protocol proves we own the site by serving it at /<key>.txt - so it is not a
+# secret and belongs in the repo. Changing it only means the next ping uses the new one.
+INDEXNOW_KEY = "c3504995b91ef496a7f69458de3418bc"
 ROBUX_USD = 0.0125         # rough dollars per Robux (800 Robux costs $9.99)
 CONTACT = "contact@playtimestats.com"  # forwarded to the owner by Cloudflare Email Routing
 POLICY_DATE = "December 10, 2026"  # change this whenever you edit the Privacy Policy
