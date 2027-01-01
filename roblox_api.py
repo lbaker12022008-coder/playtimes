@@ -426,6 +426,52 @@ def fetch_icon_hues(ids):
     return out
 
 
+BIG_PNG_ICON_API = ("https://thumbnails.roblox.com/v1/games/icons"
+                    "?size=150x150&format=Png&isCircular=false&universeIds=")
+
+
+def fetch_png_icons(ids):
+    """{universe_id: (pixels, width, height)} - bigger PNG icons, read by hand.
+
+    For the picture a week page shows when it is shared (sitegen/share_image.py),
+    which draws only five, so this is asked for five at a time. A game whose icon
+    cannot be fetched or read is left out and gets a plain card instead.
+    """
+    def pull():
+        out = {}
+        try:
+            for t in get_json(BIG_PNG_ICON_API + ",".join(map(str, ids))).get("data", []):
+                if t.get("state") == "Completed" and t.get("imageUrl"):
+                    out[str(t["targetId"])] = t["imageUrl"]
+        except Exception as e:
+            print("  ! could not load share-picture icons:", e)
+        return out
+
+    urls = cached("bigpngicons:" + ",".join(map(str, ids)), ARTWORK, pull)
+    out = {}
+    for uid, url in urls.items():
+        path = os.path.join(CACHE_DIR, "png_" + hashlib.sha1(url.encode()).hexdigest()[:20] + ".png")
+        data = None
+        try:
+            with open(path, "rb") as f:
+                data = f.read()
+        except OSError:
+            try:
+                req = urllib.request.Request(url, headers=HEADERS)
+                with urllib.request.urlopen(req, timeout=25) as r:
+                    data = r.read(600000)
+                with open(path, "wb") as f:
+                    f.write(data)
+            except Exception:
+                data = None
+        px = _png_rgba(data)
+        if px:
+            side = int(round(math.sqrt(len(px))))
+            if side * side == len(px):
+                out[int(uid)] = (px, side, side)
+    return out
+
+
 def fetch_events(uid):
     """Roblox events for one game, oldest first.
 

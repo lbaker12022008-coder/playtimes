@@ -24,7 +24,7 @@ import roblox_api
 # anything defined anywhere. A new part goes into this list.
 PARTS = ["settings", "style", "head", "app_files", "layout", "helpers", "stats",
          "game_sections", "updates_events", "scripts", "page_bodies", "output",
-         "list_pages", "monthly", "versus", "badges", "weekly",
+         "list_pages", "monthly", "versus", "badges", "share_image", "weekly",
          "records", "feat_graphs", "feat_compare", "feat_busy", "feat_calendar",
          "feat_menu", "feat_consent"]
 _HERE = os.path.dirname(os.path.abspath(__file__))

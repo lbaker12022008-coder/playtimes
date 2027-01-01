@@ -1979,6 +1979,18 @@ Webmaster Tools (imported from Search Console) the same day.
   by delegation on `[data-share]`. Nothing is recorded - no counter, no third-party
   share widget, which would load trackers on a site read by children.
 
+## Week share pictures (1 Jan 2027)
+`sitegen/share_image.py` draws a 1200x630 PNG per week page (`/img/week/<YYYY>-wNN.png`)
+as its `og:image`, and `/this-week` uses the current week's: the top five games with
+their own icons, rank and typical players. No Pillow: text comes from
+`brand/font/glyphs.json` (Nunito, OFL, pre-rendered coverage masks at three sizes,
+ASCII plus a few marks), icons from `roblox_api.fetch_png_icons()` (150x150 PNG).
+- **A finished week's picture is drawn once and then kept** (`week_images()` skips it
+  if the file exists in the output folder), so to change the design for old weeks,
+  delete `docs/img/week/` and rebuild. The current week is redrawn every build.
+- It says "typical players", never live. A week with no ranking yet shows last week,
+  titled "Roblox last week"; a drawing failure leaves the plain `/og.png`.
+
 ## The November 2026 core update
 **Google's November 2026 core update began on 10 Nov and Google confirmed it
 complete on 24 Nov 2026. This site's search traffic collapsed on the same day.**

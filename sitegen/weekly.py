@@ -597,12 +597,41 @@ def week_desc(s):
     return fit_desc(lead, extras, "")
 
 
+def week_images(weeks):
+    """{week address: absolute picture address} for the share previews.
+
+    The week we are in is redrawn on every build, since its ranking moves. A
+    finished week never changes, so its picture is drawn once and then left as it
+    is - it is already committed in docs/ - which keeps the build from redrawing
+    a growing archive four times a day. Each takes about two seconds.
+    """
+    out = {}
+    for i, s in enumerate(weeks):
+        path = f"img/week/{s['y']}-w{s['w']:02d}.png"
+        if not s["current"] and os.path.exists(f"{OUT}/{path}"):
+            WRITTEN.add(path)
+            out[s["url"]] = abs_url("/" + path)
+            continue
+        prev = next((p for p in reversed(weeks[:i]) if not p["current"] and p["ranked"]),
+                    None)
+        try:
+            png = week_share_image(s, prev)
+        except Exception as e:                # a picture must never stop the build
+            print("  ! could not draw the share picture for", s["url"], e)
+            png = None
+        if png:
+            write_bytes(path, png)
+            out[s["url"]] = abs_url("/" + path)
+    return out
+
+
 def write_week_pages(db, cards, now):
     """Writes /this-week and every week page. Returns the sitemap entries for the
     ones worth indexing, as (address, priority, lastmod)."""
     weeks = weeks_to_build(db, cards, now)
     entries = []
     tail = f"<script>{WEEK_JS}</script>"
+    images = week_images(weeks)
     for s in weeks:
         schema = ([item_list([g["c"] for g in s["ranked"][:WEEK_TOP]],
                              f"Most played Roblox games, {s['title']}")]
@@ -619,7 +648,8 @@ def write_week_pages(db, cards, now):
             week_desc(s), wide=True, canon=s["url"],
             trail=[("All games", "/"), ("Roblox this week", WEEK_HUB),
                    (s["title"], s["url"])],
-            schema=schema, noindex=not idx, modified=s["lastmod"], tail=tail))
+            schema=schema, noindex=not idx, modified=s["lastmod"], tail=tail,
+            image=images.get(s["url"], "")))
         if idx:
             entries.append((s["url"], "0.6", s["lastmod"]))
     if not weeks:
@@ -640,7 +670,8 @@ def write_week_pages(db, cards, now):
         schema=([item_list([g["c"] for g in cur["ranked"][:WEEK_TOP]],
                            "Most played Roblox games this week")]
                 if cur["ranked"] else None),
-        noindex=not any(s["index"] for s in weeks), modified=iso_day(now), tail=tail))
+        noindex=not any(s["index"] for s in weeks), modified=iso_day(now), tail=tail,
+        image=images.get(cur["url"], "")))
     if any(s["index"] for s in weeks):
         entries.insert(0, (WEEK_HUB, "0.8", iso_day(now)))
     return entries
